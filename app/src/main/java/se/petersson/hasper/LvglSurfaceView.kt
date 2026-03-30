@@ -1,0 +1,136 @@
+package se.petersson.hasper
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Rect
+import android.util.AttributeSet
+import android.util.Log
+import android.view.MotionEvent
+import android.view.SurfaceHolder
+import android.view.SurfaceView
+
+class LvglSurfaceView @JvmOverloads constructor(
+    context: Context,
+    attrs: AttributeSet? = null,
+    defStyleAttr: Int = 0
+) : SurfaceView(context, attrs, defStyleAttr), SurfaceHolder.Callback {
+
+    companion object {
+        private const val TAG = "Hasper-Surface"
+        init {
+            System.loadLibrary("hasper")
+        }
+    }
+
+    var onAction: ((type: String, entityId: String, domain: String, service: String) -> Unit)? = null
+
+    private var lvglWidth = 480
+    private var lvglHeight = 480
+    private var bitmap: Bitmap? = null
+    private var renderThread: RenderThread? = null
+    private var initialized = false
+
+    init {
+        holder.addCallback(this)
+    }
+
+    fun initialize(width: Int, height: Int) {
+        lvglWidth = width
+        lvglHeight = height
+        bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+        NativeBridge.init(width, height)
+        initialized = true
+    }
+
+    fun onResume() {
+        if (initialized) {
+            startRenderThread()
+        }
+    }
+
+    fun onPause() {
+        stopRenderThread()
+    }
+
+    override fun surfaceCreated(holder: SurfaceHolder) {
+        if (initialized) {
+            startRenderThread()
+        }
+    }
+
+    override fun surfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) {}
+
+    override fun surfaceDestroyed(holder: SurfaceHolder) {
+        stopRenderThread()
+    }
+
+    override fun onTouchEvent(event: MotionEvent): Boolean {
+        if (!initialized) return false
+
+        val scaleX = lvglWidth.toFloat() / width
+        val scaleY = lvglHeight.toFloat() / height
+        val lvglX = (event.x * scaleX).toInt().coerceIn(0, lvglWidth - 1)
+        val lvglY = (event.y * scaleY).toInt().coerceIn(0, lvglHeight - 1)
+
+        val pressed = when (event.action) {
+            MotionEvent.ACTION_DOWN, MotionEvent.ACTION_MOVE -> true
+            else -> false
+        }
+
+        NativeBridge.touchEvent(lvglX, lvglY, pressed)
+        return true
+    }
+
+    private fun startRenderThread() {
+        if (renderThread?.running == true) return
+        renderThread = RenderThread().also { it.start() }
+    }
+
+    private fun stopRenderThread() {
+        renderThread?.running = false
+        renderThread?.join(500)
+        renderThread = null
+    }
+
+    private inner class RenderThread : Thread("LVGL-Render") {
+        @Volatile
+        var running = true
+
+        override fun run() {
+            while (running) {
+                NativeBridge.timerHandler()
+
+                // Poll for actions from LVGL button clicks
+                var action = NativeBridge.pollAction()
+                while (action != null) {
+                    val parts = action.split("|", limit = 4)
+                    if (parts.size == 4) {
+                        Log.d(TAG, "Action: ${parts[0]} ${parts[1]}")
+                        onAction?.invoke(parts[0], parts[1], parts[2], parts[3])
+                    }
+                    action = NativeBridge.pollAction()
+                }
+
+                val bmp = bitmap ?: continue
+                NativeBridge.flushToBitmap(bmp)
+
+                val canvas: Canvas? = try {
+                    holder.lockCanvas()
+                } catch (e: Exception) {
+                    null
+                }
+                if (canvas != null) {
+                    try {
+                        val dst = Rect(0, 0, canvas.width, canvas.height)
+                        canvas.drawBitmap(bmp, null, dst, null)
+                    } finally {
+                        holder.unlockCanvasAndPost(canvas)
+                    }
+                }
+
+                sleep(16) // ~60fps
+            }
+        }
+    }
+}

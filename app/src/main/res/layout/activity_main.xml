@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#000000">
+
+    <se.petersson.hasper.LvglSurfaceView
+        android:id="@+id/lvgl_surface"
+        android:layout_width="480dp"
+        android:layout_height="480dp"
+        android:layout_gravity="center" />
+
+</FrameLayout>

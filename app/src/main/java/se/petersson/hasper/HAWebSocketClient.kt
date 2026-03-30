@@ -1,0 +1,260 @@
+package se.petersson.hasper
+
+import android.util.Log
+import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.StateFlow
+import okhttp3.*
+import org.json.JSONArray
+import org.json.JSONObject
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
+
+class HAWebSocketClient(
+    private val scope: CoroutineScope
+) {
+    companion object {
+        private const val TAG = "Hasper-WS"
+        private const val INITIAL_BACKOFF_MS = 1000L
+        private const val MAX_BACKOFF_MS = 30000L
+    }
+
+    data class EntityState(
+        val entityId: String,
+        val state: String,
+        val attributes: Map<String, Any?> = emptyMap(),
+        val lastChanged: String = ""
+    )
+
+    sealed class ConnectionState {
+        data object Disconnected : ConnectionState()
+        data object Connecting : ConnectionState()
+        data object Authenticating : ConnectionState()
+        data object Connected : ConnectionState()
+        data class Error(val message: String) : ConnectionState()
+    }
+
+    private val _connectionState = MutableStateFlow<ConnectionState>(ConnectionState.Disconnected)
+    val connectionState: StateFlow<ConnectionState> = _connectionState
+
+    private val _entityStates = MutableStateFlow<Map<String, EntityState>>(emptyMap())
+    val entityStates: StateFlow<Map<String, EntityState>> = _entityStates
+
+    private val _events = MutableSharedFlow<EntityState>(extraBufferCapacity = 64)
+    val events: SharedFlow<EntityState> = _events
+
+    private val msgId = AtomicInteger(1)
+    private var webSocket: WebSocket? = null
+    private var host: String = ""
+    private var token: String = ""
+    private var reconnectJob: Job? = null
+    private var shouldReconnect = true
+
+    private val client = OkHttpClient.Builder()
+        .readTimeout(0, TimeUnit.MILLISECONDS)
+        .pingInterval(30, TimeUnit.SECONDS)
+        .build()
+
+    fun connect(host: String, token: String) {
+        this.host = host
+        this.token = token
+        shouldReconnect = true
+        doConnect()
+    }
+
+    fun disconnect() {
+        shouldReconnect = false
+        reconnectJob?.cancel()
+        webSocket?.close(1000, "App closing")
+        webSocket = null
+        _connectionState.value = ConnectionState.Disconnected
+    }
+
+    fun callService(domain: String, service: String, entityId: String? = null, data: Map<String, Any> = emptyMap()) {
+        val ws = webSocket ?: return
+        val id = msgId.getAndIncrement()
+        val msg = JSONObject().apply {
+            put("id", id)
+            put("type", "call_service")
+            put("domain", domain)
+            put("service", service)
+            val serviceData = JSONObject()
+            for ((k, v) in data) serviceData.put(k, v)
+            if (entityId != null) serviceData.put("entity_id", entityId)
+            put("service_data", serviceData)
+        }
+        Log.d(TAG, "call_service: $domain.$service ${entityId ?: ""}")
+        ws.send(msg.toString())
+    }
+
+    fun toggleEntity(entityId: String) {
+        val domain = entityId.substringBefore(".")
+        callService(domain, "toggle", entityId)
+    }
+
+    private fun doConnect() {
+        _connectionState.value = ConnectionState.Connecting
+
+        val scheme = if (host.startsWith("https")) "wss" else "ws"
+        val cleanHost = host.removePrefix("https://").removePrefix("http://").trimEnd('/')
+        val url = "$scheme://$cleanHost/api/websocket"
+
+        Log.i(TAG, "Connecting to $url")
+
+        val request = Request.Builder().url(url).build()
+        webSocket = client.newWebSocket(request, Listener())
+    }
+
+    private fun scheduleReconnect() {
+        if (!shouldReconnect) return
+        reconnectJob?.cancel()
+        reconnectJob = scope.launch {
+            var backoff = INITIAL_BACKOFF_MS
+            while (shouldReconnect && isActive) {
+                _connectionState.value = ConnectionState.Error("Reconnecting in ${backoff / 1000}s...")
+                Log.i(TAG, "Reconnecting in ${backoff}ms")
+                delay(backoff)
+                if (shouldReconnect && isActive) {
+                    doConnect()
+                    return@launch
+                }
+                backoff = (backoff * 2).coerceAtMost(MAX_BACKOFF_MS)
+            }
+        }
+    }
+
+    private fun handleMessage(text: String) {
+        val json = JSONObject(text)
+        when (json.optString("type")) {
+            "auth_required" -> {
+                _connectionState.value = ConnectionState.Authenticating
+                val auth = JSONObject().apply {
+                    put("type", "auth")
+                    put("access_token", token)
+                }
+                webSocket?.send(auth.toString())
+            }
+            "auth_ok" -> {
+                Log.i(TAG, "Authenticated successfully")
+                _connectionState.value = ConnectionState.Connected
+                subscribeToStateChanges()
+                fetchAllStates()
+            }
+            "auth_invalid" -> {
+                Log.e(TAG, "Authentication failed: ${json.optString("message")}")
+                _connectionState.value = ConnectionState.Error("Auth failed: ${json.optString("message")}")
+                shouldReconnect = false
+            }
+            "event" -> handleEvent(json)
+            "result" -> handleResult(json)
+        }
+    }
+
+    private fun subscribeToStateChanges() {
+        val id = msgId.getAndIncrement()
+        val msg = JSONObject().apply {
+            put("id", id)
+            put("type", "subscribe_events")
+            put("event_type", "state_changed")
+        }
+        webSocket?.send(msg.toString())
+    }
+
+    private fun fetchAllStates() {
+        val id = msgId.getAndIncrement()
+        val msg = JSONObject().apply {
+            put("id", id)
+            put("type", "get_states")
+        }
+        webSocket?.send(msg.toString())
+    }
+
+    private fun handleResult(json: JSONObject) {
+        if (!json.optBoolean("success", false)) return
+        val result = json.opt("result") ?: return
+
+        if (result is JSONArray) {
+            // Likely a get_states response
+            val states = mutableMapOf<String, EntityState>()
+            for (i in 0 until result.length()) {
+                val entity = result.getJSONObject(i)
+                val entityId = entity.getString("entity_id")
+                states[entityId] = EntityState(
+                    entityId = entityId,
+                    state = entity.getString("state"),
+                    attributes = jsonObjectToMap(entity.optJSONObject("attributes")),
+                    lastChanged = entity.optString("last_changed", "")
+                )
+            }
+            _entityStates.value = states
+            Log.i(TAG, "Loaded ${states.size} entity states")
+        }
+    }
+
+    private fun handleEvent(json: JSONObject) {
+        val event = json.optJSONObject("event") ?: return
+        val data = event.optJSONObject("data") ?: return
+        val newState = data.optJSONObject("new_state") ?: return
+
+        val entityId = newState.getString("entity_id")
+        val state = EntityState(
+            entityId = entityId,
+            state = newState.getString("state"),
+            attributes = jsonObjectToMap(newState.optJSONObject("attributes")),
+            lastChanged = newState.optString("last_changed", "")
+        )
+
+        // Update map
+        _entityStates.value = _entityStates.value.toMutableMap().apply {
+            put(entityId, state)
+        }
+
+        // Emit event
+        _events.tryEmit(state)
+    }
+
+    private fun jsonObjectToMap(obj: JSONObject?): Map<String, Any?> {
+        if (obj == null) return emptyMap()
+        val map = mutableMapOf<String, Any?>()
+        for (key in obj.keys()) {
+            map[key] = when (val v = obj.get(key)) {
+                JSONObject.NULL -> null
+                is JSONObject -> jsonObjectToMap(v)
+                is JSONArray -> (0 until v.length()).map { v.get(it) }
+                else -> v
+            }
+        }
+        return map
+    }
+
+    private inner class Listener : WebSocketListener() {
+        override fun onOpen(webSocket: WebSocket, response: Response) {
+            Log.i(TAG, "WebSocket opened")
+        }
+
+        override fun onMessage(webSocket: WebSocket, text: String) {
+            handleMessage(text)
+        }
+
+        override fun onClosing(webSocket: WebSocket, code: Int, reason: String) {
+            Log.i(TAG, "WebSocket closing: $code $reason")
+            webSocket.close(1000, null)
+        }
+
+        override fun onClosed(webSocket: WebSocket, code: Int, reason: String) {
+            Log.i(TAG, "WebSocket closed: $code $reason")
+            this@HAWebSocketClient.webSocket = null
+            _connectionState.value = ConnectionState.Disconnected
+            scheduleReconnect()
+        }
+
+        override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
+            Log.e(TAG, "WebSocket failure: ${t.message}")
+            this@HAWebSocketClient.webSocket = null
+            _connectionState.value = ConnectionState.Error(t.message ?: "Connection failed")
+            scheduleReconnect()
+        }
+    }
+}

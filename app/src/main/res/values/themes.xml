@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.Hasper" parent="Theme.MaterialComponents.NoActionBar">
+        <item name="colorPrimary">#FFD60A</item>
+        <item name="colorPrimaryDark">#000000</item>
+        <item name="colorAccent">#FFD60A</item>
+        <item name="android:windowBackground">#FF000000</item>
+        <item name="android:statusBarColor">#FF000000</item>
+        <item name="android:navigationBarColor">#FF000000</item>
+    </style>
+</resources>
