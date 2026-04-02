@@ -1,15 +1,22 @@
 package se.petersson.hasper
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
 import android.content.Intent
+import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
 import android.view.WindowManager
+import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.viewModels
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
+import com.google.android.material.snackbar.Snackbar
 import se.petersson.hasper.databinding.ActivityMainBinding
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
@@ -23,12 +30,18 @@ class MainActivity : AppCompatActivity() {
     }
 
     private lateinit var binding: ActivityMainBinding
+    private lateinit var layoutManager: LayoutManager
+    private var currentLayoutId: String? = null
+    private var clockWidgetIds = listOf("lbl_time")
     private val viewModel: PanelViewModel by viewModels()
     private val clockHandler = Handler(Looper.getMainLooper())
     private val clockRunnable = object : Runnable {
         private val fmt = SimpleDateFormat("HH:mm", Locale.getDefault())
         override fun run() {
-            NativeBridge.updateWidgetText("lbl_time", fmt.format(Date()))
+            val time = fmt.format(Date())
+            for (wid in clockWidgetIds) {
+                NativeBridge.updateWidgetText(wid, time)
+            }
             clockHandler.postDelayed(this, 15_000)
         }
     }
@@ -44,6 +57,8 @@ class MainActivity : AppCompatActivity() {
         }
 
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+
+        layoutManager = LayoutManager(this)
 
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
@@ -85,6 +100,13 @@ class MainActivity : AppCompatActivity() {
                 }
                 Log.d(TAG, status)
                 NativeBridge.updateStatusText(status)
+                val color = when (state) {
+                    is HAWebSocketClient.ConnectionState.Connected -> 0xFF30D158.toInt()
+                    is HAWebSocketClient.ConnectionState.Connecting,
+                    is HAWebSocketClient.ConnectionState.Authenticating -> 0xFFFFD60A.toInt()
+                    else -> 0xFFFF453A.toInt()
+                }
+                (binding.connectionIndicator.background as? GradientDrawable)?.setColor(color)
             }
         }
 
@@ -107,8 +129,8 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        // Long press to open settings
-        binding.lvglSurface.setOnLongClickListener {
+        // Long press title bar to open settings
+        binding.titleBar.setOnLongClickListener {
             startActivity(Intent(this, SettingsActivity::class.java))
             true
         }
@@ -126,32 +148,59 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun loadLayout() {
-        // Use panel.yaml from internal storage, or fall back to bundled asset
-        val yamlFile = filesDir.resolve("panel.yaml")
-        val yamlContent: String = if (yamlFile.exists()) {
-            Log.i(TAG, "Loading layout from ${yamlFile.absolutePath}")
-            yamlFile.readText()
-        } else {
-            Log.i(TAG, "Loading bundled esp-display.yaml")
-            try {
-                assets.open("esp-display.yaml").bufferedReader().readText()
-            } catch (e: Exception) {
-                Log.e(TAG, "Failed to load bundled YAML: ${e.message}")
-                return
-            }
+        val layoutId = layoutManager.activeLayoutId
+        currentLayoutId = layoutId
+        val yamlContent = layoutManager.getLayoutContent(layoutId)
+        if (yamlContent == null) {
+            Log.e(TAG, "Failed to load layout: $layoutId")
+            return
         }
 
+        Log.i(TAG, "Loading layout: $layoutId")
+        updateTitleBar(layoutId)
         try {
-            val parser = YamlLayoutParser()
-            parser.parse(yamlContent)
+            val warnings: List<String>
+            if (yamlContent.contains("\nlvgl:") || yamlContent.startsWith("lvgl:")) {
+                clockWidgetIds = listOf("lbl_time")
+                warnings = YamlLayoutParser().parse(yamlContent)
+            } else if (yamlContent.contains("\ndisplay:") && yamlContent.contains("lambda:")) {
+                val parser = DisplayLambdaParser()
+                warnings = parser.parse(yamlContent)
+                clockWidgetIds = parser.timeWidgetIds.ifEmpty { listOf("lbl_time") }
+            } else {
+                Log.e(TAG, "Unknown layout format in $layoutId")
+                warnings = listOf("Unknown layout format in $layoutId")
+            }
+            for (w in warnings) {
+                WarningLog.add(w)
+            }
+            if (warnings.isNotEmpty()) {
+                showSnackbar("${warnings.size} parse warning(s)")
+            }
         } catch (e: Exception) {
             Log.e(TAG, "Layout parse error: ${e.message}", e)
+            WarningLog.add("Parse error: ${e.message}")
+            showSnackbar("Parse error: ${e.message?.take(80)}")
         }
+    }
+
+    private fun updateTitleBar(layoutId: String) {
+        val layouts = layoutManager.getLayouts()
+        val name = layouts.find { it.id == layoutId }?.name ?: layoutId
+        binding.txtLayoutName.text = name
     }
 
     override fun onResume() {
         super.onResume()
-        if (::binding.isInitialized) {
+        if (::binding.isInitialized && ::layoutManager.isInitialized) {
+            // Check if the active layout changed while in settings
+            val newLayoutId = layoutManager.activeLayoutId
+            if (currentLayoutId != null && currentLayoutId != newLayoutId) {
+                Log.i(TAG, "Layout changed from $currentLayoutId to $newLayoutId")
+                binding.lvglSurface.resetAndReload { loadLayout() }
+                // Re-push all cached entity states
+                viewModel.pushAllEntityStates()
+            }
             binding.lvglSurface.onResume()
             clockRunnable.run()
         }
@@ -163,5 +212,36 @@ class MainActivity : AppCompatActivity() {
         if (::binding.isInitialized) {
             binding.lvglSurface.onPause()
         }
+    }
+
+    private fun showSnackbar(message: String) {
+        val snackbar = Snackbar.make(binding.root, message, Snackbar.LENGTH_INDEFINITE)
+            .setAction("Dismiss") { /* auto-dismisses */ }
+        snackbar.show()
+        // Long-press on the snackbar text area opens the warning log dialog
+        val snackbarView = snackbar.view
+        val textView = snackbarView.findViewById<android.widget.TextView>(
+            com.google.android.material.R.id.snackbar_text
+        )
+        textView?.setOnLongClickListener {
+            showWarningLogDialog()
+            true
+        }
+    }
+
+    private fun showWarningLogDialog() {
+        val entries = WarningLog.getAll()
+        if (entries.isEmpty()) return
+        val items = entries.reversed().map { it.toString() }.toTypedArray()
+        AlertDialog.Builder(this, androidx.appcompat.R.style.Theme_AppCompat_Dialog)
+            .setTitle("Warning Log (${entries.size})")
+            .setItems(items) { _, which ->
+                val text = items[which]
+                val clip = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                clip.setPrimaryClip(ClipData.newPlainText("Hasper Warning", text))
+                Toast.makeText(this, "Copied to clipboard", Toast.LENGTH_SHORT).show()
+            }
+            .setNegativeButton("Clear") { _, _ -> WarningLog.clear() }
+            .show()
     }
 }

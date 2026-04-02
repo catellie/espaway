@@ -2,9 +2,56 @@
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
-    android:viewportWidth="108"
-    android:viewportHeight="108">
+    android:viewportWidth="512"
+    android:viewportHeight="512">
+
+    <!-- Head dome -->
     <path
-        android:fillColor="#FFD60A"
-        android:pathData="M42,42h24v24h-24z" />
+        android:fillColor="#3DDC84"
+        android:pathData="M66,375 A190,152 0 0,1 446,375 Z" />
+
+    <!-- Antenna left -->
+    <path
+        android:strokeColor="#3DDC84"
+        android:strokeWidth="13"
+        android:strokeLineCap="round"
+        android:pathData="M196,242 L148,168" />
+
+    <!-- Antenna right -->
+    <path
+        android:strokeColor="#3DDC84"
+        android:strokeWidth="13"
+        android:strokeLineCap="round"
+        android:pathData="M316,242 L364,168" />
+
+    <!-- Eye left -->
+    <path
+        android:fillColor="#111111"
+        android:pathData="M192,278 m-16,0 a16,16 0,1 1,32 0 a16,16 0,1 1,-32 0" />
+
+    <!-- Eye right -->
+    <path
+        android:fillColor="#111111"
+        android:pathData="M320,278 m-16,0 a16,16 0,1 1,32 0 a16,16 0,1 1,-32 0" />
+
+    <!-- Hasp: ring staple (oval) -->
+    <path
+        android:strokeColor="#0a2e18"
+        android:strokeWidth="10"
+        android:pathData="M168,362 m-17,0 a17,8 0,1 1,34 0 a17,8 0,1 1,-34 0" />
+
+    <!-- Hasp: L-bar -->
+    <path
+        android:strokeColor="#0a2e18"
+        android:strokeWidth="11"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M322,348 L168,348 L168,372" />
+
+    <!-- Hasp: eye ring on right -->
+    <path
+        android:strokeColor="#0a2e18"
+        android:strokeWidth="11"
+        android:pathData="M334,343 m-14,0 a14,14 0,1 1,28 0 a14,14 0,1 1,-28 0" />
+
 </vector>

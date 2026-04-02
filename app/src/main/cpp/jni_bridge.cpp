@@ -61,6 +61,9 @@ static std::map<lv_obj_t*, std::vector<std::string>> dot_widget_entities_map;
 /* Entity type hints from sensor ID patterns (e.g. "temperature", "humidity", "light") */
 static std::map<std::string, std::string> entity_type_hints;
 
+/* Media display names: entity_id → friendly room name (e.g. "Vardagsrum") */
+static std::map<std::string, std::string> media_display_names;
+
 /* Widget format hints extracted from lambda format strings (widget_id → format like "%.1f°") */
 static std::map<std::string, std::string> widget_format_hints;  // keyed by widget_id
 static std::map<lv_obj_t*, std::string> widget_ptr_format_map;  // resolved after layout finalize
@@ -72,6 +75,7 @@ static lv_obj_t *home_page = nullptr;
 
 /* Track navigation for back key */
 static lv_obj_t *current_page = nullptr;
+static lv_obj_t *temp_blank_screen = nullptr;
 
 /* Last widget that had a service action set — for auto-binding */
 static lv_obj_t *last_action_widget = nullptr;
@@ -163,7 +167,8 @@ static void format_multi_entity_label(lv_obj_t *label, const std::vector<std::st
     bool has_temp = false, has_hum = false, has_aqi = false, has_pm25 = false;
     bool has_media = false, has_energy = false, has_cost = false, has_light = false;
     bool has_timestamp = false, has_rpm = false, has_toothbrush = false;
-    int temp_count = 0, media_count = 0, light_count = 0, ts_count = 0;
+    bool has_phase_current = false, has_alarm = false;
+    int temp_count = 0, media_count = 0, light_count = 0, ts_count = 0, phase_count = 0;
 
     auto get_type = [](const std::string &eid) -> std::string {
         auto hit = entity_type_hints.find(eid);
@@ -193,20 +198,28 @@ static void format_multi_entity_label(lv_obj_t *label, const std::vector<std::st
         else if (t == "timestamp") { has_timestamp = true; ts_count++; }
         else if (t == "rpm") has_rpm = true;
         else if (t == "toothbrush") has_toothbrush = true;
+        else if (t == "phase_current") { has_phase_current = true; phase_count++; }
+        else if (t == "alarm") has_alarm = true;
     }
 
     char buf[64];
 
-    /* Media players: count playing, show status */
+    /* Media players: count playing, show status with room name for single player */
     if (has_media && media_count >= 2) {
         int playing = 0;
+        std::string who;
         for (auto &eid : entities) {
             if (eid.find("media_player.") == std::string::npos) continue;
             auto sit = entity_state_cache.find(eid);
             if (sit == entity_state_cache.end()) continue;
-            if (sit->second == "playing" || sit->second == "on") playing++;
+            if (sit->second == "playing" || sit->second == "on") {
+                playing++;
+                auto dn = media_display_names.find(eid);
+                if (dn != media_display_names.end()) who = dn->second;
+            }
         }
         if (playing == 0) snprintf(buf, sizeof(buf), "Nothing playing");
+        else if (playing == 1 && !who.empty()) snprintf(buf, sizeof(buf), "%s", who.c_str());
         else if (playing == 1) snprintf(buf, sizeof(buf), "1 playing");
         else snprintf(buf, sizeof(buf), "%d playing", playing);
         lv_label_set_text(label, buf);
@@ -243,6 +256,24 @@ static void format_multi_entity_label(lv_obj_t *label, const std::vector<std::st
         if (got_kwh && got_cost) snprintf(buf, sizeof(buf), "%.1f kWh %.0f kr", kwh, cost);
         else if (got_kwh) snprintf(buf, sizeof(buf), "%.1f kWh", kwh);
         else snprintf(buf, sizeof(buf), "...");
+        lv_label_set_text(label, buf);
+        return;
+    }
+
+    /* Three-phase energy current (e.g. "L1 5  L2 3  L3 4 A") */
+    if (has_phase_current && phase_count >= 2) {
+        double phases[3] = {0, 0, 0};
+        int idx = 0;
+        for (auto &eid : entities) {
+            if (get_type(eid) != "phase_current") continue;
+            auto sit = entity_state_cache.find(eid);
+            if (sit != entity_state_cache.end() && idx < 3) {
+                phases[idx++] = atof(sit->second.c_str());
+            }
+        }
+        if (idx >= 3) snprintf(buf, sizeof(buf), "L1 %.1f  L2 %.1f  L3 %.1f A", phases[0], phases[1], phases[2]);
+        else if (idx == 2) snprintf(buf, sizeof(buf), "L1 %.1f  L2 %.1f A", phases[0], phases[1]);
+        else snprintf(buf, sizeof(buf), "%.1f A", phases[0]);
         lv_label_set_text(label, buf);
         return;
     }
@@ -470,6 +501,7 @@ static void update_icon_colors(const std::string &changed_entity) {
     if (it == entity_icon_map.end()) return;
 
     lv_color_t off_color = lv_color_hex(0x3A3A3C);   // dark gray
+    lv_color_t err_color = lv_color_hex(0xFF453A);    // red for unavailable/unknown
 
     for (auto *icon : it->second) {
         // Check if ANY entity bound to this icon is "on"
@@ -477,32 +509,114 @@ static void update_icon_colors(const std::string &changed_entity) {
         if (ie_it == icon_widget_entities_map.end()) continue;
 
         bool any_on = false;
-        bool is_green_icon = false;  /* rpm, toothbrush, presence use green */
+        bool any_unavail = false;
+        bool is_light = false;       /* lights use yellow */
         bool is_presence = false;
+        bool is_door = false;
+        bool is_smoke = false;
+        bool is_motion = false;
+        bool is_climate = false;
+        bool is_media = false;
+        bool is_button_icon = false; /* fix() pattern: icon is first child of button */
+        std::string door_state;      /* track first door entity state for glyph swap */
+        std::string motion_state;
+
         for (auto &eid : ie_it->second) {
             auto sit = entity_state_cache.find(eid);
             if (sit == entity_state_cache.end()) continue;
+            const std::string &val = sit->second;
+            if (val == "unavailable" || val == "unknown") {
+                any_unavail = true;
+                continue;
+            }
             auto hint_it = entity_type_hints.find(eid);
             std::string type = (hint_it != entity_type_hints.end()) ? hint_it->second : "";
-            if (type == "rpm") {
-                is_green_icon = true;
-                if (atof(sit->second.c_str()) > 0) { any_on = true; break; }
-            } else if (type == "toothbrush") {
-                is_green_icon = true;
-                if (sit->second == "running") { any_on = true; break; }
+            if (type == "light") {
+                is_light = true;
             } else if (type == "presence") {
-                is_green_icon = true;
                 is_presence = true;
-                if (sit->second == "on") { any_on = true; break; }
-            } else if (sit->second == "on" || sit->second == "playing") {
-                any_on = true; break;
+            } else if (type == "door") {
+                is_door = true;
+                if (door_state.empty()) door_state = val;
+            } else if (type == "smoke") {
+                is_smoke = true;
+            } else if (type == "motion") {
+                is_motion = true;
+                if (motion_state.empty()) motion_state = val;
+            } else if (type == "climate") {
+                is_climate = true;
+            } else if (type == "media_player") {
+                is_media = true;
+            }
+            if (type == "rpm") {
+                if (atof(val.c_str()) > 0) { any_on = true; }
+            } else if (type == "toothbrush") {
+                if (val == "running") { any_on = true; }
+            } else if (type == "presence") {
+                if (val == "on") { any_on = true; }
+            } else if (type == "door") {
+                if (val == "on") { any_on = true; } /* on = open */
+            } else if (type == "smoke") {
+                if (val == "on") { any_on = true; } /* on = alarm */
+            } else if (type == "motion") {
+                if (val == "on") { any_on = true; } /* on = motion detected */
+            } else if (type == "climate") {
+                if (val != "off") { any_on = true; } /* anything not "off" is active */
+            } else if (type == "media_player") {
+                if (val == "playing" || val == "on") { any_on = true; }
+            } else if (val == "on" || val == "playing") {
+                any_on = true;
             }
         }
-        lv_color_t on_color = is_green_icon ? lv_color_hex(0x30D158) : lv_color_hex(0xFFE0B2);
-        lv_obj_set_style_text_color(icon, any_on ? on_color : off_color, LV_PART_MAIN);
-        /* Presence icons also swap text: person ↔ person-slash */
+
+        /* Determine on_color based on type */
+        lv_color_t on_color;
+        if (is_light) on_color = lv_color_hex(0xFFD60A);       // yellow
+        else if (is_media) on_color = lv_color_hex(0x5AC8FA);  // blue
+        else if (is_smoke) on_color = err_color;                // red for alarm
+        else if (is_door) on_color = err_color;                 // red for open door
+        else on_color = lv_color_hex(0x30D158);                 // green default
+
+        lv_color_t color = any_on ? on_color : (any_unavail && !any_on) ? err_color : off_color;
+
+        /* Check if this "icon" is actually a button container (fix() pattern) */
+        /* In that case, color the first child label instead of the obj itself */
+        if (lv_obj_get_child_cnt(icon) > 0) {
+            lv_obj_t *child = lv_obj_get_child(icon, 0);
+            /* If the child is a label (has text), it's the icon inside a button */
+            if (child && lv_obj_check_type(child, &lv_label_class)) {
+                lv_obj_set_style_text_color(child, color, LV_PART_MAIN);
+                is_button_icon = true;
+            }
+        }
+        if (!is_button_icon) {
+            lv_obj_set_style_text_color(icon, color, LV_PART_MAIN);
+        }
+
+        /* Presence icons: swap person ↔ person-slash glyph */
         if (is_presence) {
             lv_label_set_text(icon, any_on ? "\xEF\x80\x87" : "\xEF\x94\x86");
+        }
+        /* Door icons: swap open-door (F52B) ↔ closed-door (F52A) glyph */
+        if (is_door && !is_button_icon) {
+            if (any_unavail && !any_on) {
+                /* Unavailable: show closed door in red (already set above) */
+                lv_label_set_text(icon, "\xEF\x94\xAA"); /* U+F52A */
+            } else if (door_state == "on") {
+                lv_label_set_text(icon, "\xEF\x94\xAB"); /* U+F52B = open */
+            } else {
+                lv_label_set_text(icon, "\xEF\x94\xAA"); /* U+F52A = closed */
+            }
+        }
+        /* Motion icons: swap walking (F554) ↔ person-slash (F506) glyph */
+        if (is_motion && !is_button_icon) {
+            if (any_unavail && !any_on) {
+                lv_label_set_text(icon, "\xEF\x94\x86"); /* U+F506 = person-slash (unavail) */
+            } else if (motion_state == "on") {
+                lv_label_set_text(icon, "\xEF\x95\x94"); /* U+F554 = walking */
+            } else {
+                lv_label_set_text(icon, "\xEF\x94\x86"); /* U+F506 = person-slash (idle) */
+            }
         }
     }
 }
@@ -702,7 +816,10 @@ Java_se_petersson_hasper_NativeBridge_layoutSetScrollbarOff(JNIEnv *env, jobject
     std::lock_guard<std::mutex> lock(lvgl_mutex);
     lv_obj_t *obj = (lv_obj_t *)(intptr_t)handle;
     if (!obj) return;
-    lv_obj_clear_flag(obj, LV_OBJ_FLAG_SCROLLABLE);
+    /* ESPHome scrollbar_mode: "off" hides the bar but still allows scrolling */
+    lv_obj_add_flag(obj, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_set_scrollbar_mode(obj, LV_SCROLLBAR_MODE_OFF);
+    lv_obj_set_scroll_dir(obj, LV_DIR_VER);
 }
 
 JNIEXPORT void JNICALL
@@ -926,6 +1043,23 @@ Java_se_petersson_hasper_NativeBridge_layoutSetWidgetFormat(JNIEnv *env, jobject
 }
 
 JNIEXPORT void JNICALL
+Java_se_petersson_hasper_NativeBridge_layoutSetMediaDisplayName(JNIEnv *env, jobject thiz,
+    jstring entityId, jstring displayName)
+{
+    const char *eid = env->GetStringUTFChars(entityId, nullptr);
+    const char *name = env->GetStringUTFChars(displayName, nullptr);
+    if (!eid || !name) {
+        if (eid) env->ReleaseStringUTFChars(entityId, eid);
+        if (name) env->ReleaseStringUTFChars(displayName, name);
+        return;
+    }
+    media_display_names[eid] = name;
+    __android_log_print(ANDROID_LOG_DEBUG, TAG, "Media display name: %s → %s", eid, name);
+    env->ReleaseStringUTFChars(entityId, eid);
+    env->ReleaseStringUTFChars(displayName, name);
+}
+
+JNIEXPORT void JNICALL
 Java_se_petersson_hasper_NativeBridge_layoutFinalize(JNIEnv *env, jobject thiz,
     jstring homePageId)
 {
@@ -939,6 +1073,12 @@ Java_se_petersson_hasper_NativeBridge_layoutFinalize(JNIEnv *env, jobject thiz,
         home_page = it->second;
         current_page = home_page;
         lv_scr_load(home_page);
+    }
+
+    /* Clean up temporary blank screen from resetLayout */
+    if (temp_blank_screen) {
+        lv_obj_del(temp_blank_screen);
+        temp_blank_screen = nullptr;
     }
 
     /* Resolve widget format hints: string ID → lv_obj_t* */
@@ -1094,17 +1234,26 @@ Java_se_petersson_hasper_NativeBridge_updateEntityState(JNIEnv *env, jobject thi
                         std::string type = (hint_it != entity_type_hints.end()) ? hint_it->second : "";
                         if (type == "timestamp") {
                             char rel[32] = "";
-                            struct tm tm = {};
-                            bool parsed = sscanf(val, "%d-%d-%dT%d:%d:%d",
-                                &tm.tm_year, &tm.tm_mon, &tm.tm_mday,
-                                &tm.tm_hour, &tm.tm_min, &tm.tm_sec) >= 6;
-                            if (!parsed) parsed = sscanf(val, "%d-%d-%d %d:%d:%d",
-                                &tm.tm_year, &tm.tm_mon, &tm.tm_mday,
-                                &tm.tm_hour, &tm.tm_min, &tm.tm_sec) >= 6;
-                            if (parsed) {
-                                tm.tm_year -= 1900; tm.tm_mon -= 1; tm.tm_isdst = -1;
-                                int diff = (int)(time(nullptr) - mktime(&tm));
-                                if (diff < 0) diff = 0;
+                            int diff = -1;
+                            /* Try unix epoch first (pure number) */
+                            long epoch = atol(val);
+                            if (epoch > 1000000000L) {
+                                diff = (int)(time(nullptr) - (time_t)epoch);
+                            } else {
+                                /* Try ISO timestamp */
+                                struct tm tm = {};
+                                bool parsed = sscanf(val, "%d-%d-%dT%d:%d:%d",
+                                    &tm.tm_year, &tm.tm_mon, &tm.tm_mday,
+                                    &tm.tm_hour, &tm.tm_min, &tm.tm_sec) >= 6;
+                                if (!parsed) parsed = sscanf(val, "%d-%d-%d %d:%d:%d",
+                                    &tm.tm_year, &tm.tm_mon, &tm.tm_mday,
+                                    &tm.tm_hour, &tm.tm_min, &tm.tm_sec) >= 6;
+                                if (parsed) {
+                                    tm.tm_year -= 1900; tm.tm_mon -= 1; tm.tm_isdst = -1;
+                                    diff = (int)(time(nullptr) - mktime(&tm));
+                                }
+                            }
+                            if (diff >= 0) {
                                 if (diff < 60) snprintf(rel, sizeof(rel), "%ds sedan", diff);
                                 else if (diff < 3600) snprintf(rel, sizeof(rel), "%dm sedan", diff / 60);
                                 else if (diff < 86400) snprintf(rel, sizeof(rel), "%dh sedan", diff / 3600);
@@ -1138,17 +1287,25 @@ Java_se_petersson_hasper_NativeBridge_updateEntityState(JNIEnv *env, jobject thi
                     } else if (type == "energy") {
                         snprintf(buf, sizeof(buf), "%.1f kWh", atof(val));
                     } else if (type == "timestamp") {
-                        /* Parse ISO timestamp → relative time */
-                        struct tm tm = {};
-                        bool parsed = sscanf(val, "%d-%d-%dT%d:%d:%d",
-                            &tm.tm_year, &tm.tm_mon, &tm.tm_mday,
-                            &tm.tm_hour, &tm.tm_min, &tm.tm_sec) >= 6;
-                        if (!parsed) parsed = sscanf(val, "%d-%d-%d %d:%d:%d",
-                            &tm.tm_year, &tm.tm_mon, &tm.tm_mday,
-                            &tm.tm_hour, &tm.tm_min, &tm.tm_sec) >= 6;
-                        if (parsed) {
-                            tm.tm_year -= 1900; tm.tm_mon -= 1; tm.tm_isdst = -1;
-                            int diff = (int)(time(nullptr) - mktime(&tm));
+                        /* Parse timestamp → relative time (unix epoch or ISO) */
+                        int diff = -1;
+                        long epoch = atol(val);
+                        if (epoch > 1000000000L) {
+                            diff = (int)(time(nullptr) - (time_t)epoch);
+                        } else {
+                            struct tm tm = {};
+                            bool parsed = sscanf(val, "%d-%d-%dT%d:%d:%d",
+                                &tm.tm_year, &tm.tm_mon, &tm.tm_mday,
+                                &tm.tm_hour, &tm.tm_min, &tm.tm_sec) >= 6;
+                            if (!parsed) parsed = sscanf(val, "%d-%d-%d %d:%d:%d",
+                                &tm.tm_year, &tm.tm_mon, &tm.tm_mday,
+                                &tm.tm_hour, &tm.tm_min, &tm.tm_sec) >= 6;
+                            if (parsed) {
+                                tm.tm_year -= 1900; tm.tm_mon -= 1; tm.tm_isdst = -1;
+                                diff = (int)(time(nullptr) - mktime(&tm));
+                            }
+                        }
+                        if (diff >= 0) {
                             if (diff < 0) diff = 0;
                             if (diff < 60) snprintf(buf, sizeof(buf), "%ds sedan", diff);
                             else if (diff < 3600) snprintf(buf, sizeof(buf), "%dm sedan", diff / 60);
@@ -1160,6 +1317,38 @@ Java_se_petersson_hasper_NativeBridge_updateEntityState(JNIEnv *env, jobject thi
                     } else if (type == "smoke") {
                         if (strcmp(val, "on") == 0) snprintf(buf, sizeof(buf), "ALARM!");
                         else snprintf(buf, sizeof(buf), "OK");
+                    } else if (type == "alarm") {
+                        if (strcmp(val, "disarmed") == 0) snprintf(buf, sizeof(buf), "Disarmed");
+                        else if (strcmp(val, "armed_away") == 0) snprintf(buf, sizeof(buf), "Armed");
+                        else if (strcmp(val, "armed_home") == 0) snprintf(buf, sizeof(buf), "Home");
+                        else if (strcmp(val, "armed_night") == 0) snprintf(buf, sizeof(buf), "Night");
+                        else if (strcmp(val, "arming") == 0) snprintf(buf, sizeof(buf), "Arming...");
+                        else if (strcmp(val, "pending") == 0) snprintf(buf, sizeof(buf), "Pending");
+                        else if (strcmp(val, "triggered") == 0) snprintf(buf, sizeof(buf), "TRIGGERED!");
+                        else snprintf(buf, sizeof(buf), "%s", val);
+                    } else if (type == "media_player") {
+                        /* Media detail label: show display name + state */
+                        auto dn = media_display_names.find(eid);
+                        if (strcmp(val, "playing") == 0 || strcmp(val, "on") == 0) {
+                            if (dn != media_display_names.end())
+                                snprintf(buf, sizeof(buf), "%s", dn->second.c_str());
+                            else
+                                snprintf(buf, sizeof(buf), "Playing");
+                        } else if (strcmp(val, "paused") == 0) {
+                            snprintf(buf, sizeof(buf), "Paused");
+                        } else if (strcmp(val, "idle") == 0 || strcmp(val, "standby") == 0) {
+                            snprintf(buf, sizeof(buf), "Idle");
+                        } else if (strcmp(val, "off") == 0) {
+                            snprintf(buf, sizeof(buf), "Off");
+                        } else if (strcmp(val, "unavailable") == 0) {
+                            snprintf(buf, sizeof(buf), "ej tillg\xC3\xA4nglig");
+                        } else {
+                            snprintf(buf, sizeof(buf), "%s", val);
+                        }
+                    } else if (type == "door") {
+                        if (strcmp(val, "on") == 0) snprintf(buf, sizeof(buf), "OPEN");
+                        else if (strcmp(val, "off") == 0) snprintf(buf, sizeof(buf), "Closed");
+                        else snprintf(buf, sizeof(buf), "%s", val);
                     } else if (strncmp(eid, "binary_sensor.", 14) == 0) {
                         if (strcmp(val, "off") == 0) snprintf(buf, sizeof(buf), "Closed");
                         else if (strcmp(val, "on") == 0) snprintf(buf, sizeof(buf), "Open");
@@ -1237,6 +1426,7 @@ Java_se_petersson_hasper_NativeBridge_destroy(JNIEnv *env, jobject thiz) {
     entity_type_hints.clear();
     widget_format_hints.clear();
     widget_ptr_format_map.clear();
+    media_display_names.clear();
     entity_state_cache.clear();
     page_map.clear();
     widget_id_map.clear();
@@ -1244,6 +1434,44 @@ Java_se_petersson_hasper_NativeBridge_destroy(JNIEnv *env, jobject thiz) {
     current_page = nullptr;
     last_action_widget = nullptr;
     lvgl_initialized = false;
+}
+
+/* ── Reset layout: tear down all pages but keep LVGL alive ── */
+JNIEXPORT void JNICALL
+Java_se_petersson_hasper_NativeBridge_resetLayout(JNIEnv *env, jobject thiz) {
+    if (!lvgl_initialized) return;
+    std::lock_guard<std::mutex> lock(lvgl_mutex);
+
+    // Switch to a temporary blank screen so we can safely delete old pages
+    temp_blank_screen = lv_obj_create(NULL);
+    lv_obj_set_style_bg_color(temp_blank_screen, lv_color_hex(0x000000), LV_PART_MAIN);
+    lv_scr_load(temp_blank_screen);
+
+    // Now safe to delete all old page (screen) objects
+    for (auto &kv : page_map) {
+        if (kv.second) lv_obj_del(kv.second);
+    }
+
+    // Clear all maps
+    entity_label_map.clear();
+    entity_button_map.clear();
+    entity_icon_map.clear();
+    entity_dot_map.clear();
+    widget_entities_map.clear();
+    icon_widget_entities_map.clear();
+    dot_widget_entities_map.clear();
+    entity_type_hints.clear();
+    widget_format_hints.clear();
+    widget_ptr_format_map.clear();
+    media_display_names.clear();
+    entity_state_cache.clear();
+    page_map.clear();
+    widget_id_map.clear();
+    home_page = nullptr;
+    current_page = nullptr;
+    last_action_widget = nullptr;
+
+    __android_log_print(ANDROID_LOG_INFO, TAG, "Layout reset — ready for new layout");
 }
 
 } // extern "C"

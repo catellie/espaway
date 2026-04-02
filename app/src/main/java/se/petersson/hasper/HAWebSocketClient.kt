@@ -91,7 +91,13 @@ class HAWebSocketClient(
 
     fun toggleEntity(entityId: String) {
         val domain = entityId.substringBefore(".")
-        callService(domain, "toggle", entityId)
+        val state = _entityStates.value[entityId]?.state
+        // 433 devices in unknown/unavailable state are typically on — send turn_on
+        if (state == "unknown" || state == "unavailable") {
+            callService(domain, "turn_on", entityId)
+        } else {
+            callService(domain, "toggle", entityId)
+        }
     }
 
     private fun doConnect() {

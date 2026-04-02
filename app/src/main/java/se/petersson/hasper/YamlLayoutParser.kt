@@ -43,7 +43,10 @@ class YamlLayoutParser {
     // Style definitions from YAML
     private val styleDefinitions = mutableMapOf<String, Map<*, *>>()
 
-    fun parse(yamlContent: String) {
+    // Warnings for unparsed or partially parsed lambdas
+    private val _warnings = mutableListOf<String>()
+
+    fun parse(yamlContent: String): List<String> {
         // Preprocess: strip !lambda, !secret, !include tags
         val cleaned = yamlContent
             .replace(Regex("!lambda\\s+"), "")
@@ -57,11 +60,12 @@ class YamlLayoutParser {
             @Suppress("UNCHECKED_CAST")
             root = yaml.load(cleaned) as? Map<String, Any> ?: run {
                 Log.e(TAG, "YAML root is not a map")
-                return
+                return _warnings
             }
         } catch (e: Exception) {
             Log.e(TAG, "YAML parse error: ${e.message}")
-            return
+            _warnings.add("YAML parse error: ${e.message}")
+            return _warnings
         }
 
         // Extract sensor → entity_id mappings
@@ -76,12 +80,14 @@ class YamlLayoutParser {
         // Process LVGL pages
         val lvgl = asMap(root["lvgl"]) ?: run {
             Log.e(TAG, "No lvgl section found")
-            return
+            _warnings.add("No lvgl section found")
+            return _warnings
         }
 
         val pages = asList(lvgl["pages"]) ?: run {
             Log.e(TAG, "No pages found in lvgl section")
-            return
+            _warnings.add("No pages found in lvgl section")
+            return _warnings
         }
 
         // Pass 1: Create all pages (empty)
@@ -123,7 +129,8 @@ class YamlLayoutParser {
 
         // Finalize
         NativeBridge.layoutFinalize("page_home")
-        Log.i(TAG, "Layout loaded: ${pages.size} pages, ${widgetEntityBindings.size} entity bindings")
+        Log.i(TAG, "Layout loaded: ${pages.size} pages, ${widgetEntityBindings.size} entity bindings, ${_warnings.size} warnings")
+        return _warnings
     }
 
     private fun extractSensorMappings(root: Map<String, Any>) {
@@ -152,14 +159,21 @@ class YamlLayoutParser {
                 id == "st_senaste_borstning" -> "timestamp"
                 id == "st_toothbrush" -> "toothbrush"
                 id == "st_bad_state" || id == "st_toa_state" -> "pax_state"
+                id == "alarm_state" -> "alarm"
                 id.startsWith("temp_") -> "temperature"
                 id.startsWith("hum_") -> "humidity"
                 id.startsWith("pr_") -> "presence"
-                id.startsWith("ls_") || id.startsWith("st_") -> "light"
+                id.startsWith("ls_") -> "light"
+                id.startsWith("door_") -> "door"
+                id.startsWith("st_motion_") -> "motion"
+                id.startsWith("st_entredorr") || id.startsWith("st_kallardorr") || id.startsWith("st_fridge_door") -> "door"
+                id.startsWith("cl_") -> "climate"
+                id.startsWith("st_") -> if (entityId.startsWith("light.")) "light" else "switch"
                 id.startsWith("rpm_") -> "rpm"
                 id.startsWith("smoke_") -> "smoke"
                 id.startsWith("mp_") -> "media_player"
                 id.startsWith("power_") -> "power"
+                id.startsWith("energy_current_") -> "phase_current"
                 id.startsWith("energy_") || id.startsWith("cost_") -> "energy"
                 id.startsWith("aqi_") || id.startsWith("pm25_") -> "air_quality"
                 id.startsWith("postladan_") -> "timestamp"
@@ -201,10 +215,19 @@ class YamlLayoutParser {
                     // Parse raw lambda for icon color, dot, and pax fan bindings
                     val lambda = actionMap["lambda"]?.toString()
                     if (lambda != null) {
+                        val bindingsBefore = iconEntityBindings.size + dotEntityBindings.size +
+                            widgetEntityBindings.size
                         extractIconBindingsFromLambda(lambda)
                         extractDotBindingsFromLambda(lambda)
                         extractPaxFanBindingsFromLambda(lambda)
                         extractPresenceBindingsFromLambda(lambda)
+                        val bindingsAfter = iconEntityBindings.size + dotEntityBindings.size +
+                            widgetEntityBindings.size
+                        if (bindingsAfter == bindingsBefore) {
+                            val preview = lambda.trim().replace('\n', ' ')
+                            _warnings.add("Unparsed lambda: $preview")
+                            Log.w(TAG, "Unparsed lambda: $preview")
+                        }
                     }
                 }
             }
@@ -219,7 +242,12 @@ class YamlLayoutParser {
 
         // Parse lambda to extract referenced sensor ID
         // Pattern: id(sensor_name).state or id(sensor_name).has_state()
-        val sensorRefs = Regex("id\\((\\w+)\\)").findAll(text).map { it.groupValues[1] }.toList()
+        // Exclude known non-sensor IDs: time components, widget IDs referenced via id()
+        val knownNonSensors = setOf("ha_time")
+        val sensorRefs = Regex("id\\((\\w+)\\)").findAll(text)
+            .map { it.groupValues[1] }
+            .filter { it !in knownNonSensors }
+            .toList()
         if (sensorRefs.isEmpty()) {
             Log.d(TAG, "  No sensor refs in $widgetId: ${text.take(60)}")
             return
@@ -237,7 +265,9 @@ class YamlLayoutParser {
         if (entities.isNotEmpty()) {
             Log.d(TAG, "  Bound $widgetId → ${entities.size} entities: ${entities.joinToString()}")
         } else {
-            Log.d(TAG, "  No entity mapping for $widgetId sensors: $sensorRefs")
+            val preview = text.trim().replace('\n', ' ')
+            _warnings.add("Unresolved label $widgetId: refs=$sensorRefs lambda=$preview")
+            Log.w(TAG, "  No entity mapping for $widgetId sensors: $sensorRefs")
         }
 
         // Extract format string from lambda for single-entity simple cases
@@ -282,13 +312,12 @@ class YamlLayoutParser {
     }
 
     private fun extractIconBindingsFromLambda(lambda: String) {
-        // Parse: lv_obj_set_style_text_color(id(ico_rt_X), ... is_on(id(ls_Y)) ...
-        // Each line has one icon widget and one or more sensor refs
-        val linePattern = Regex("""lv_obj_set_style_text_color\(id\((\w+)\),\s*(.+?)\?\s*on_c""")
-        for (match in linePattern.findAll(lambda)) {
+        // Pattern 1: ternary with on_c
+        // lv_obj_set_style_text_color(id(ico_rt_X), (is_on(id(ls_Y)) || ...) ? on_c : off_c, 0);
+        val ternaryPattern = Regex("""lv_obj_set_style_text_color\(id\((\w+)\),\s*(.+?)\?\s*on_c""")
+        for (match in ternaryPattern.findAll(lambda)) {
             val iconWidgetId = match.groupValues[1]
             val conditionPart = match.groupValues[2]
-            // Extract sensor refs from is_on(id(sensor)) or id(sensor)
             val sensorRefs = Regex("""id\((\w+)\)""").findAll(conditionPart)
                 .map { it.groupValues[1] }
                 .toList()
@@ -298,8 +327,112 @@ class YamlLayoutParser {
                 if (entityId !in entities) entities.add(entityId)
             }
             if (entities.isNotEmpty()) {
-                Log.d(TAG, "  Icon $iconWidgetId bound to ${entities.size} entities")
+                Log.d(TAG, "  Icon $iconWidgetId bound to ${entities.size} entities (ternary)")
             }
+        }
+
+        // Pattern 2: col_sw(id(sensor)), col_lt(id(sensor)), col(id(sensor))
+        // lv_obj_set_style_text_color(id(ico_X), col_sw(id(st_Y)), 0);
+        // lv_obj_set_style_text_color(id(ico_X), col_lt(id(ls_Y)), 0);
+        // lv_obj_set_style_text_color(id(ico_X), col(id(ls_Y)), 0);
+        val colFnPattern = Regex("""lv_obj_set_style_text_color\(id\((\w+)\),\s*(col_sw|col_lt|col)\(id\((\w+)\)\)""")
+        for (match in colFnPattern.findAll(lambda)) {
+            val iconWidgetId = match.groupValues[1]
+            val colorFn = match.groupValues[2]
+            val sensorId = match.groupValues[3]
+            val entityId = sensorEntityMap[sensorId] ?: continue
+            val entities = iconEntityBindings.getOrPut(iconWidgetId) { mutableListOf() }
+            if (entityId !in entities) entities.add(entityId)
+            // Override type hint based on the color function used in the lambda
+            val typeFromLambda = if (colorFn == "col_lt" || colorFn == "col") "light" else "switch"
+            NativeBridge.layoutSetEntityTypeHint(entityId, typeFromLambda)
+            Log.d(TAG, "  Icon $iconWidgetId bound to $entityId via $colorFn ($typeFromLambda)")
+        }
+
+        // Pattern 3: Door/window sensor icons — variable block with F52B/F52A glyph swap
+        // auto* XX = id(SENSOR); ... lv_label_set_text(id(ICON), open ? "\uF52B" : "\uF52A")
+        // Build variable → sensor map from auto* assignments
+        val varSensorMap = mutableMapOf<String, String>()
+        val autoPattern = Regex("""auto\*?\s+(\w+)\s*=\s*id\((\w+)\)""")
+        for (match in autoPattern.findAll(lambda)) {
+            varSensorMap[match.groupValues[1]] = match.groupValues[2]
+        }
+
+        // Door icons: lv_label_set_text(id(ICON), ... "\uF52B" ... "\uF52A")
+        val doorIconPattern = Regex("""lv_label_set_text\(id\((\w+)\),\s*\w+\s*\?\s*"\\uF52B"\s*:\s*"\\uF52A"\)""")
+        for (match in doorIconPattern.findAll(lambda)) {
+            val iconWidgetId = match.groupValues[1]
+            // Find the sensor from the surrounding block's auto* variable
+            val blockBefore = lambda.substring(0, match.range.first)
+            val lastAuto = Regex("""auto\*?\s+(\w+)\s*=\s*id\((\w+)\)""").findAll(blockBefore).lastOrNull()
+            if (lastAuto != null) {
+                val sensorId = lastAuto.groupValues[2]
+                val entityId = sensorEntityMap[sensorId] ?: continue
+                val entities = iconEntityBindings.getOrPut(iconWidgetId) { mutableListOf() }
+                if (entityId !in entities) entities.add(entityId)
+                NativeBridge.layoutSetEntityTypeHint(entityId, "door")
+                Log.d(TAG, "  Door icon $iconWidgetId bound to $entityId")
+            }
+        }
+
+        // Pattern 4: Smoke detector icons — unavail(VAR) ? c_err : (VAR->state == "on" ? c_err : off_c)
+        val smokeIconPattern = Regex("""lv_obj_set_style_text_color\(id\((\w+)\),\s*unavail\((\w+)\)\s*\?\s*c_err\s*:\s*\(\2->state\s*==\s*"on"\s*\?\s*c_err""")
+        for (match in smokeIconPattern.findAll(lambda)) {
+            val iconWidgetId = match.groupValues[1]
+            val varName = match.groupValues[2]
+            val sensorId = varSensorMap[varName] ?: continue
+            val entityId = sensorEntityMap[sensorId] ?: continue
+            val entities = iconEntityBindings.getOrPut(iconWidgetId) { mutableListOf() }
+            if (entityId !in entities) entities.add(entityId)
+            NativeBridge.layoutSetEntityTypeHint(entityId, "smoke")
+            Log.d(TAG, "  Smoke icon $iconWidgetId bound to $entityId")
+        }
+
+        // Pattern 5: Motion sensor icons — lv_label_set_text(id(ICON), motion ? "\uF554" : "\uF506")
+        val motionIconPattern = Regex("""lv_label_set_text\(id\((\w+)\),\s*\w+\s*\?\s*"\\uF554"\s*:\s*"\\uF506"\)""")
+        for (match in motionIconPattern.findAll(lambda)) {
+            val iconWidgetId = match.groupValues[1]
+            val blockBefore = lambda.substring(0, match.range.first)
+            val lastAuto = Regex("""auto\*?\s+(\w+)\s*=\s*id\((\w+)\)""").findAll(blockBefore).lastOrNull()
+            if (lastAuto != null) {
+                val sensorId = lastAuto.groupValues[2]
+                val entityId = sensorEntityMap[sensorId] ?: continue
+                val entities = iconEntityBindings.getOrPut(iconWidgetId) { mutableListOf() }
+                if (entityId !in entities) entities.add(entityId)
+                NativeBridge.layoutSetEntityTypeHint(entityId, "motion")
+                Log.d(TAG, "  Motion icon $iconWidgetId bound to $entityId")
+            }
+        }
+
+        // Pattern 6: Cortina climate icon — unavail(cl) ? c_err : (cl->state != "off" ? on_c : off_c)
+        val climateIconPattern = Regex("""lv_obj_set_style_text_color\(id\((\w+)\),\s*unavail\(\w+\)\s*\?\s*c_err\s*:\s*\(\w+->state\s*!=\s*"off"\s*\?\s*on_c""")
+        for (match in climateIconPattern.findAll(lambda)) {
+            val iconWidgetId = match.groupValues[1]
+            // Find the variable used, then map to sensor
+            val blockBefore = lambda.substring(0, match.range.first)
+            val lastAuto = Regex("""auto\s+(\w+)\s*=\s*id\((\w+)\)""").findAll(blockBefore).lastOrNull()
+            if (lastAuto != null) {
+                val sensorId = lastAuto.groupValues[2]
+                val entityId = sensorEntityMap[sensorId] ?: continue
+                val entities = iconEntityBindings.getOrPut(iconWidgetId) { mutableListOf() }
+                if (entityId !in entities) entities.add(entityId)
+                NativeBridge.layoutSetEntityTypeHint(entityId, "climate")
+                Log.d(TAG, "  Climate icon $iconWidgetId bound to $entityId")
+            }
+        }
+
+        // Pattern 7: Lights overview button fix — fix(id(bl_X), id(ls_Y))
+        // The icon is the first child of bl_X; bind it via icon map
+        val fixPattern = Regex("""fix\(id\((\w+)\),\s*id\((\w+)\)\)""")
+        for (match in fixPattern.findAll(lambda)) {
+            val buttonWidgetId = match.groupValues[1]
+            val sensorId = match.groupValues[2]
+            val entityId = sensorEntityMap[sensorId] ?: continue
+            // Bind the button itself as an icon target — C++ will color its first child
+            val entities = iconEntityBindings.getOrPut(buttonWidgetId) { mutableListOf() }
+            if (entityId !in entities) entities.add(entityId)
+            NativeBridge.layoutSetEntityTypeHint(entityId, "light")
+            Log.d(TAG, "  Button icon $buttonWidgetId bound to $entityId via fix()")
         }
     }
 
@@ -326,6 +459,37 @@ class YamlLayoutParser {
                 if (boostEntityId !in iconEntities) iconEntities.add(boostEntityId)
                 Log.d(TAG, "  Pax boost icon $boostIcoId bound to $boostEntityId")
             }
+        }
+
+        // Media detail: mp_update(id(ico_lbl_X), id(lbl_X), id(mp_Y), "Name")
+        val mpUpdatePattern = Regex("""mp_update\(id\((\w+)\),\s*id\((\w+)\),\s*id\((\w+)\),\s*"([^"]+)"\)""")
+        for (match in mpUpdatePattern.findAll(lambda)) {
+            val icoWidgetId = match.groupValues[1]
+            val lblWidgetId = match.groupValues[2]
+            val sensorId = match.groupValues[3]
+            val displayName = match.groupValues[4]
+            val entityId = sensorEntityMap[sensorId] ?: continue
+            // Bind icon for color updates
+            val iconEntities = iconEntityBindings.getOrPut(icoWidgetId) { mutableListOf() }
+            if (entityId !in iconEntities) iconEntities.add(entityId)
+            NativeBridge.layoutSetEntityTypeHint(entityId, "media_player")
+            // Bind label for text updates
+            val labelEntities = widgetEntityBindings.getOrPut(lblWidgetId) { mutableListOf() }
+            if (entityId !in labelEntities) labelEntities.add(entityId)
+            // Store display name for media summary and detail formatting
+            NativeBridge.layoutSetMediaDisplayName(entityId, displayName)
+            Log.d(TAG, "  Media detail: ico=$icoWidgetId lbl=$lblWidgetId entity=$entityId name=$displayName")
+        }
+
+        // Media summary: extract entity→room name from playing count lambda
+        // Pattern: id(mp_X).state == "playing") { playing++; who = "Name"; }
+        val mediaSummaryPattern = Regex("""id\((\w+)\)\.(?:has_state\(\)\s*&&\s*(?:id\(\1\)\.)?state\s*==\s*"(?:playing|on)"\))\s*\{\s*playing\+\+;\s*who\s*=\s*"([^"]+)"""")
+        for (match in mediaSummaryPattern.findAll(lambda)) {
+            val sensorId = match.groupValues[1]
+            val displayName = match.groupValues[2]
+            val entityId = sensorEntityMap[sensorId] ?: continue
+            NativeBridge.layoutSetMediaDisplayName(entityId, displayName)
+            Log.d(TAG, "  Media summary: $entityId → $displayName")
         }
 
         // Toothbrush: complex lambda with st_toothbrush + st_senaste_borstning → lbl_toothbrush, ico_toothbrush

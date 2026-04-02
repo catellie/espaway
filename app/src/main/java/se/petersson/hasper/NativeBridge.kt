@@ -13,6 +13,7 @@ object NativeBridge {
     external fun pollAction(): String?
     external fun navigateBack(): Boolean
     external fun destroy()
+    external fun resetLayout()
 
     // ── Layout builder methods (called from YamlLayoutParser) ──
     external fun layoutCreatePage(pageId: String, bgColor: Int)
@@ -39,6 +40,7 @@ object NativeBridge {
     external fun layoutBindEntityDot(entityId: String, widgetId: String)
     external fun layoutSetEntityTypeHint(entityId: String, typeHint: String)
     external fun layoutSetWidgetFormat(widgetId: String, format: String)
+    external fun layoutSetMediaDisplayName(entityId: String, displayName: String)
     external fun layoutFinalize(homePageId: String)
     external fun updateWidgetText(widgetId: String, text: String)
 }

@@ -35,12 +35,27 @@ class LvglSurfaceView @JvmOverloads constructor(
         holder.addCallback(this)
     }
 
+    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+        val width = MeasureSpec.getSize(widthMeasureSpec)
+        // Square: height = width (capped by available height)
+        val maxH = MeasureSpec.getSize(heightMeasureSpec)
+        val size = minOf(width, maxH)
+        setMeasuredDimension(size, size)
+    }
+
     fun initialize(width: Int, height: Int) {
         lvglWidth = width
         lvglHeight = height
         bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
         NativeBridge.init(width, height)
         initialized = true
+    }
+
+    fun resetAndReload(loadLayout: () -> Unit) {
+        stopRenderThread()
+        NativeBridge.resetLayout()
+        loadLayout()
+        startRenderThread()
     }
 
     fun onResume() {

@@ -53,6 +53,12 @@ class PanelViewModel(application: Application) : AndroidViewModel(application) {
         return entityStates.value[entityId]
     }
 
+    fun pushAllEntityStates() {
+        for ((entityId, entity) in entityStates.value) {
+            NativeBridge.updateEntityState(entityId, entity.state)
+        }
+    }
+
     fun getSettings(): Pair<String, String> {
         return Pair(settings.host, settings.token)
     }
