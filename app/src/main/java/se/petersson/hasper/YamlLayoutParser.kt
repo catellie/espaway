@@ -28,6 +28,9 @@ class YamlLayoutParser {
     // Maps ESPHome internal sensor ID → HA entity_id
     private val sensorEntityMap = mutableMapOf<String, String>()
 
+    // Font name → size mapping extracted from font: section
+    private val fontSizeMap = mutableMapOf<String, Int>()
+
     // Maps widget ID → list of entity_ids (for label text bindings, supports multi-entity)
     private val widgetEntityBindings = mutableMapOf<String, MutableList<String>>()
 
@@ -43,12 +46,20 @@ class YamlLayoutParser {
     // Style definitions from YAML
     private val styleDefinitions = mutableMapOf<String, Map<*, *>>()
 
+    // Track objects with hidden: true so we can hide non-bound ones after parsing
+    private val hiddenHandles = mutableListOf<Long>()
+
     // Warnings for unparsed or partially parsed lambdas
     private val _warnings = mutableListOf<String>()
 
     fun parse(yamlContent: String): List<String> {
-        // Preprocess: strip !lambda, !secret, !include tags
-        val cleaned = yamlContent
+        // Preprocess: resolve ESPHome substitutions
+        val resolved = resolveSubstitutions(yamlContent)
+
+        // Extract font definitions before stripping (font: section has id/size pairs)
+        extractFontDefinitions(resolved)
+
+        val cleaned = stripNonUiSections(resolved)
             .replace(Regex("!lambda\\s+"), "")
             .replace(Regex("!secret\\s+"), "")
             .replace(Regex("!include\\s+"), "")
@@ -91,9 +102,11 @@ class YamlLayoutParser {
         }
 
         // Pass 1: Create all pages (empty)
+        var firstPageId: String? = null
         for (page in pages) {
             val pageMap = asMap(page) ?: continue
             val id = pageMap["id"]?.toString() ?: continue
+            if (firstPageId == null) firstPageId = id
             val bgColor = parseColor(pageMap["bg_color"])
             NativeBridge.layoutCreatePage(id, bgColor)
         }
@@ -108,6 +121,9 @@ class YamlLayoutParser {
                 Log.w(TAG, "Page handle is 0 for $id — skipping")
                 continue
             }
+
+            // Apply layout properties to the page itself (grid, flex, padding)
+            applyPageLayout(parentHandle, pageMap)
 
             val widgets = asList(pageMap["widgets"])
             if (widgets == null) {
@@ -127,10 +143,215 @@ class YamlLayoutParser {
         // Pass 3: Register entity bindings
         registerEntityBindings()
 
-        // Finalize
-        NativeBridge.layoutFinalize("page_home")
+        // Finalize — use first page as home
+        val homePageId = firstPageId ?: "page_home"
+        NativeBridge.layoutFinalize(homePageId)
         Log.i(TAG, "Layout loaded: ${pages.size} pages, ${widgetEntityBindings.size} entity bindings, ${_warnings.size} warnings")
+
+        // Collect all unique entity IDs for demo data
+        _allEntityIds.clear()
+        for (entityIds in widgetEntityBindings.values) _allEntityIds.addAll(entityIds)
+        for (entityIds in iconEntityBindings.values) _allEntityIds.addAll(entityIds)
+        for (entityIds in dotEntityBindings.values) _allEntityIds.addAll(entityIds)
+
         return _warnings
+    }
+
+    /** All entity IDs referenced by this layout (available after parse()) */
+    val allEntityIds: Set<String> get() = _allEntityIds
+    private val _allEntityIds = mutableSetOf<String>()
+
+    /** Push demo/placeholder values for all bound entities so pages look populated */
+    fun pushDemoData() {
+        if (_allEntityIds.isEmpty()) return
+        Log.i(TAG, "Pushing demo data for ${_allEntityIds.size} entities")
+        for (entityId in _allEntityIds) {
+            val value = generateDemoValue(entityId)
+            NativeBridge.updateEntityState(entityId, value)
+        }
+    }
+
+    private fun generateDemoValue(entityId: String): String {
+        val id = entityId.lowercase()
+        return when {
+            // Climate / temperature
+            id.contains("temperature") || id.contains("_temp") -> "21.${(3..8).random()}"
+            id.contains("humidity") -> "${(38..65).random()}"
+            id.contains("climate.") -> "22.${(0..9).random()}"  // climate sensors report temperature
+            // Lights
+            id.startsWith("light.") -> listOf("on", "off").random()
+            // Switches
+            id.startsWith("switch.") -> listOf("on", "off").random()
+            // Media players
+            id.startsWith("media_player.") -> listOf("playing", "idle", "paused").random()
+            // Binary sensors (doors, motion, presence)
+            id.contains("door") || id.contains("lock") -> listOf("on", "off").random()
+            id.contains("motion") || id.contains("presence") || id.contains("occupancy") -> listOf("on", "off").random()
+            id.startsWith("binary_sensor.") -> listOf("on", "off").random()
+            // Alarm
+            id.contains("alarm") -> "disarmed"
+            // Energy / power
+            id.contains("power") || id.contains("watt") -> "${(50..2500).random()}"
+            id.contains("energy") || id.contains("kwh") -> "${(1..150).random()}.${(0..9).random()}"
+            id.contains("cost") -> "${(0..50).random()}.${(10..99).random()}"
+            // Air quality
+            id.contains("pm2") || id.contains("pm25") -> "${(3..35).random()}"
+            id.contains("air_quality") || id.contains("aqi") -> "${(20..80).random()}"
+            // Fan / RPM
+            id.contains("fan") || id.contains("rpm") -> "${(800..2200).random()}"
+            // Sensors with units
+            id.startsWith("sensor.") -> when {
+                id.contains("battery") -> "${(40..100).random()}"
+                id.contains("illumin") || id.contains("lux") -> "${(50..500).random()}"
+                id.contains("pressure") -> "1013.${(0..9).random()}"
+                else -> "${(15..25).random()}.${(0..9).random()}"
+            }
+            // Default
+            else -> "on"
+        }
+    }
+
+    /** Strip top-level YAML sections that are ESPHome compile-time only and may
+     *  contain values that break the YAML parser after substitution expansion. */
+    /** Extract font id→size mappings from font: section before it gets stripped */
+    private fun extractFontDefinitions(yaml: String) {
+        val lines = yaml.lines()
+        val fontStart = lines.indexOfFirst { it.trimStart() == "font:" || it.trimStart().startsWith("font:") }
+        if (fontStart < 0) return
+        var currentId: String? = null
+        var currentSize: Int? = null
+        var isIcon = false
+        for (i in (fontStart + 1) until lines.size) {
+            val line = lines[i]
+            if (line.isNotEmpty() && !line[0].isWhitespace() && !line.startsWith("#")) break
+            val trimmed = line.trim()
+            if (trimmed.startsWith("- ")) {
+                // Save previous font
+                if (currentId != null && currentSize != null) {
+                    fontSizeMap[currentId] = if (isIcon) -currentSize else currentSize
+                }
+                currentId = null; currentSize = null; isIcon = false
+                // The first field may be on the same line as "- "
+                val rest = trimmed.removePrefix("- ").trim()
+                if (rest.startsWith("file:")) {
+                    val file = rest.substringAfter("file:").trim().lowercase()
+                    if (file.contains("icon") || file.contains("mdi") || file.contains("materialdesign")) {
+                        isIcon = true
+                    }
+                }
+            }
+            if (trimmed.startsWith("id:")) {
+                currentId = trimmed.substringAfter("id:").trim()
+            } else if (trimmed.startsWith("size:")) {
+                currentSize = trimmed.substringAfter("size:").trim().toIntOrNull()
+            } else if (trimmed.startsWith("file:")) {
+                val file = trimmed.substringAfter("file:").trim().lowercase()
+                if (file.contains("icon") || file.contains("mdi") || file.contains("materialdesign")) {
+                    isIcon = true
+                }
+            }
+        }
+        // Save last font
+        if (currentId != null && currentSize != null) {
+            fontSizeMap[currentId] = if (isIcon) -currentSize else currentSize
+        }
+        Log.i(TAG, "Extracted ${fontSizeMap.size} font definitions: $fontSizeMap")
+    }
+
+    private fun stripNonUiSections(yaml: String): String {
+        val skip = setOf("font", "image", "animation", "audio", "i2s_audio",
+            "speaker", "microphone", "voice_assistant", "media_player",
+            "esp32", "esphome", "wifi", "ota", "api", "logger", "web_server",
+            "ethernet", "captive_portal", "external_components", "packages",
+            "display", "spi", "i2c", "uart", "output", "light", "power_supply")
+        val lines = yaml.lines()
+        val result = StringBuilder()
+        var skipping = false
+        for (line in lines) {
+            if (line.isNotEmpty() && !line[0].isWhitespace() && !line.startsWith("#")) {
+                val key = line.substringBefore(':').trim()
+                skipping = key in skip
+            }
+            if (!skipping) result.appendLine(line)
+        }
+        return result.toString()
+    }
+
+    private fun resolveSubstitutions(yaml: String): String {
+        // Extract substitutions: block — collect all indented lines (including blanks/comments)
+        // until a non-indented, non-blank line is found
+        val lines = yaml.lines()
+        val subsStart = lines.indexOfFirst { it.trimStart().startsWith("substitutions:") }
+        if (subsStart < 0) return yaml
+
+        val subsMap = mutableMapOf<String, String>()
+        for (i in (subsStart + 1) until lines.size) {
+            val line = lines[i]
+            // Stop at next top-level key (non-indented, non-blank, non-comment)
+            if (line.isNotEmpty() && !line[0].isWhitespace() && !line.startsWith("#")) break
+            val trimmed = line.trim()
+            if (trimmed.isEmpty() || trimmed.startsWith("#") || !trimmed.contains(':')) continue
+            val key = trimmed.substringBefore(':').trim()
+            var value = trimmed.substringAfter(':').trim()
+            // Strip inline comments
+            val commentIdx = value.indexOf(" #")
+            if (commentIdx >= 0) value = value.substring(0, commentIdx).trim()
+            // Strip quotes and resolve YAML escape sequences in double-quoted strings
+            if (value.startsWith("\"") && value.endsWith("\"")) {
+                value = resolveYamlEscapes(value.substring(1, value.length - 1))
+            } else if (value.startsWith("'") && value.endsWith("'")) {
+                value = value.substring(1, value.length - 1)
+            }
+            if (key.isNotEmpty()) subsMap[key] = value
+        }
+        if (subsMap.isEmpty()) return yaml
+        Log.i(TAG, "Resolved ${subsMap.size} substitutions")
+        var result = yaml
+        // Sort keys by length descending to avoid partial matches (e.g. $light before $lights)
+        val sortedKeys = subsMap.keys.sortedByDescending { it.length }
+        for (key in sortedKeys) {
+            val value = subsMap[key]!!
+            result = result.replace("\${$key}", value)
+            // Also handle bare $key (without braces) — match only when not followed by more word chars
+            result = result.replace(Regex("\\$$key(?!\\w)"), value)
+        }
+        return result
+    }
+
+    /** Resolve YAML double-quoted escape sequences (\uXXXX, \UXXXXXXXX, \n, \t, \\, etc.) */
+    private fun resolveYamlEscapes(s: String): String {
+        val sb = StringBuilder(s.length)
+        var i = 0
+        while (i < s.length) {
+            if (s[i] == '\\' && i + 1 < s.length) {
+                when (s[i + 1]) {
+                    'U' -> { // \UXXXXXXXX — 8-digit Unicode
+                        if (i + 10 <= s.length) {
+                            val hex = s.substring(i + 2, i + 10)
+                            val cp = hex.toIntOrNull(16)
+                            if (cp != null) { sb.appendCodePoint(cp); i += 10; continue }
+                        }
+                        sb.append(s[i]); i++
+                    }
+                    'u' -> { // \uXXXX — 4-digit Unicode
+                        if (i + 6 <= s.length) {
+                            val hex = s.substring(i + 2, i + 6)
+                            val cp = hex.toIntOrNull(16)
+                            if (cp != null) { sb.appendCodePoint(cp); i += 6; continue }
+                        }
+                        sb.append(s[i]); i++
+                    }
+                    'n' -> { sb.append('\n'); i += 2 }
+                    't' -> { sb.append('\t'); i += 2 }
+                    '\\' -> { sb.append('\\'); i += 2 }
+                    '"' -> { sb.append('"'); i += 2 }
+                    else -> { sb.append(s[i]); i++ }
+                }
+            } else {
+                sb.append(s[i]); i++
+            }
+        }
+        return sb.toString()
     }
 
     private fun extractSensorMappings(root: Map<String, Any>) {
@@ -181,6 +402,59 @@ class YamlLayoutParser {
             }
             if (typeHint != null) {
                 NativeBridge.layoutSetEntityTypeHint(entityId, typeHint)
+            }
+
+            // Extract widget bindings from on_value: → then: → lvgl.label.update:
+            extractSensorOnValueBindings(m, entityId)
+        }
+    }
+
+    /** Parse on_value: handlers in sensor definitions to find lvgl.label.update bindings */
+    private fun extractSensorOnValueBindings(sensorMap: Map<*, *>, entityId: String) {
+        val onValue = sensorMap["on_value"] ?: return
+        val thenItems = when {
+            asMap(onValue) != null -> asList(asMap(onValue)!!["then"])
+            asList(onValue) != null -> {
+                // on_value can be a list of action maps, each with optional "then:"
+                val all = mutableListOf<Any?>()
+                for (item in asList(onValue)!!) {
+                    val m = asMap(item)
+                    if (m != null) {
+                        val inner = asList(m["then"])
+                        if (inner != null) all.addAll(inner)
+                        else all.add(item)
+                    }
+                }
+                all
+            }
+            else -> null
+        } ?: return
+
+        for (action in thenItems) {
+            val actionMap = asMap(action) ?: continue
+            val update = actionMap["lvgl.label.update"]
+            if (update != null) {
+                val m = asMap(update) ?: continue
+                val widgetId = m["id"]?.toString() ?: continue
+                val entities = widgetEntityBindings.getOrPut(widgetId) { mutableListOf() }
+                if (entityId !in entities) {
+                    entities.add(entityId)
+                    Log.d(TAG, "  Sensor on_value binding: $widgetId → $entityId")
+                }
+                // Extract format hint from lambda text
+                val text = m["text"]?.toString()
+                if (text != null && widgetId !in widgetFormatHints) {
+                    val fmtMatch = Regex("""sprintf\(buf,\s*"([^"]+)"""").find(text)
+                    if (fmtMatch != null) {
+                        // Simplify multi-placeholder formats like "%.1f%s" where %s is a unit suffix
+                        // Replace trailing %s (°C/°F unit) with a fixed °C
+                        var fmt = fmtMatch.groupValues[1]
+                        if (fmt.contains("%s")) {
+                            fmt = fmt.replace("%s", "\u00B0C")
+                        }
+                        widgetFormatHints[widgetId] = fmt
+                    }
+                }
             }
         }
     }
@@ -604,11 +878,58 @@ class YamlLayoutParser {
         Log.i(TAG, "Registered $fmtCount format hints")
     }
 
+    /** Apply layout properties (grid, flex, padding, scrollbar) directly to a page */
+    private fun applyPageLayout(pageHandle: Long, pageMap: Map<*, *>) {
+        val layout = asMap(pageMap["layout"])
+        if (layout != null) {
+            val layoutType = layout["type"]?.toString()?.uppercase()
+            val flexFlowStr = layout["flex_flow"]?.toString()
+            if (layoutType == "GRID") {
+                val cols = parseGridTrack(asList(layout["grid_columns"]))
+                val rows = parseGridTrack(asList(layout["grid_rows"]))
+                val padCol = asInt(layout["pad_column"], 0)
+                val padRow = asInt(layout["pad_row"], 0)
+                if (cols.isNotEmpty() && rows.isNotEmpty()) {
+                    NativeBridge.layoutSetGrid(pageHandle, cols, rows, padCol, padRow)
+                }
+            } else if (layoutType == "FLEX" || flexFlowStr != null) {
+                val flow = FLEX_FLOW_MAP[flexFlowStr] ?: -1
+                if (flow >= 0) NativeBridge.layoutSetFlex(pageHandle, flow)
+            }
+        }
+
+        // Padding
+        val padTop = asInt(pageMap["pad_top"])
+        val padBottom = asInt(pageMap["pad_bottom"])
+        val padLeft = asInt(pageMap["pad_left"])
+        val padRight = asInt(pageMap["pad_right"])
+        val padAll = asInt(pageMap["pad_all"])
+        if (padTop != 0 || padBottom != 0 || padLeft != 0 || padRight != 0) {
+            NativeBridge.layoutSetPadding(pageHandle, padTop, padBottom, padLeft, padRight)
+        } else if (padAll != 0) {
+            NativeBridge.layoutSetPadding(pageHandle, padAll, padAll, padAll, padAll)
+        }
+
+        // Scrollbar
+        val scrollMode = pageMap["scrollbar_mode"]?.toString()?.lowercase()
+        if (scrollMode == "off") NativeBridge.layoutSetScrollbarOff(pageHandle)
+    }
+
     private fun processWidget(parentHandle: Long, widgetDef: Any?) {
         val m = asMap(widgetDef) ?: return
 
+        // Skip unsupported widget types that would render as black boxes
+        val UNSUPPORTED_WIDGETS = setOf("bar", "dropdown", "spinbox", "slider",
+            "arc", "switch", "checkbox", "roller", "textarea", "keyboard",
+            "buttonmatrix", "btnmatrix", "msgbox", "tabview", "tileview")
+        for (key in UNSUPPORTED_WIDGETS) {
+            if (m.containsKey(key)) return
+        }
+
         when {
             m.containsKey("obj") -> processObj(parentHandle, asMap(m["obj"]) ?: return)
+            m.containsKey("button") -> processObj(parentHandle, asMap(m["button"]) ?: return)
+            m.containsKey("btn") -> processObj(parentHandle, asMap(m["btn"]) ?: return)
             m.containsKey("label") -> processLabel(parentHandle, asMap(m["label"]) ?: return)
             // Direct obj (has widgets key or positioning but no text-only)
             m.containsKey("widgets") -> processObj(parentHandle, m)
@@ -623,10 +944,11 @@ class YamlLayoutParser {
         // Resolve style if referenced
         val resolved = resolveStyle(props)
 
+
         val x = asInt(resolved["x"])
         val y = asInt(resolved["y"])
-        val width = asInt(resolved["width"])
-        val height = asInt(resolved["height"])
+        val width = parseSize(resolved["width"])
+        val height = parseSize(resolved["height"])
         val bgColor = parseColor(resolved["bg_color"])
         val bgOpa = parseOpa(resolved["bg_opa"])
         val radius = asInt(resolved["radius"])
@@ -640,16 +962,36 @@ class YamlLayoutParser {
             bgColor, bgOpa, radius, borderWidth, borderColor, padAll, align
         )
 
+        // Gradient
+        val gradColor = resolved["bg_grad_color"]
+        if (gradColor != null) {
+            val gradDir = when (resolved["bg_grad_dir"]?.toString()?.uppercase()) {
+                "VER" -> 1  // LV_GRAD_DIR_VER
+                "HOR" -> 2  // LV_GRAD_DIR_HOR
+                else -> 1
+            }
+            NativeBridge.layoutSetGradient(handle, parseColor(gradColor), gradDir)
+        }
+
         // Widget ID
         val id = resolved["id"]?.toString()
         if (id != null) {
             NativeBridge.layoutSetWidgetId(handle, id)
         }
 
-        // Flex layout
+        // Layout: flex or grid
         val layout = asMap(resolved["layout"])
+        val layoutType = layout?.get("type")?.toString()?.uppercase()
         val flexFlowStr = layout?.get("flex_flow")?.toString()
-        if (flexFlowStr != null) {
+        if (layoutType == "GRID" && layout != null) {
+            val cols = parseGridTrack(asList(layout["grid_columns"]))
+            val rows = parseGridTrack(asList(layout["grid_rows"]))
+            val padCol = asInt(layout["pad_column"], 0)
+            val padRow = asInt(layout["pad_row"], 0)
+            if (cols.isNotEmpty() && rows.isNotEmpty()) {
+                NativeBridge.layoutSetGrid(handle, cols, rows, padCol, padRow)
+            }
+        } else if (flexFlowStr != null) {
             val flow = FLEX_FLOW_MAP[flexFlowStr] ?: -1
             if (flow >= 0) NativeBridge.layoutSetFlex(handle, flow)
         }
@@ -665,42 +1007,98 @@ class YamlLayoutParser {
             }
         }
 
+        // Grid cell placement (for children of grid containers)
+        val gridColPos = resolved["grid_cell_column_pos"]
+        val gridRowPos = resolved["grid_cell_row_pos"]
+        if (gridColPos != null || gridRowPos != null) {
+            NativeBridge.layoutSetGridCell(
+                handle,
+                asInt(gridColPos), asInt(gridRowPos),
+                asInt(resolved["grid_cell_column_span"], 1),
+                asInt(resolved["grid_cell_row_span"], 1),
+                parseGridAlign(resolved["grid_cell_x_align"]?.toString()),
+                parseGridAlign(resolved["grid_cell_y_align"]?.toString())
+            )
+        }
+
         // Actions (on_press, on_click)
         processActions(handle, resolved)
 
         // Recurse into children
         val children = asList(resolved["widgets"])
         if (children != null) {
-            val id = resolved["id"]?.toString() ?: "anon"
-            Log.d(TAG, "  obj $id: ${children.size} children, w=$width h=$height flex=${asMap(resolved["layout"])?.get("flex_flow")} scroll=$scrollMode")
+            val widgetId = resolved["id"]?.toString() ?: "anon"
+            Log.d(TAG, "  obj $widgetId: ${children.size} children, w=$width h=$height flex=${asMap(resolved["layout"])?.get("flex_flow")} scroll=$scrollMode")
             for (child in children) {
                 processWidget(handle, child)
             }
         }
+
     }
 
     private fun processLabel(parentHandle: Long, props: Map<*, *>) {
-        val text = props["text"]?.toString() ?: ""
-        val textColor = parseColor(props["text_color"])
-        val fontSize = parseFontSize(props["text_font"]?.toString())
-        val align = parseAlign(props["align"]?.toString())
-        val x = asInt(props["x"])
-        val y = asInt(props["y"])
+        val resolved = resolveStyle(props)
+        val text = resolved["text"]?.toString() ?: ""
+        val textColor = if (resolved["text_color"] != null) parseColor(resolved["text_color"]) else 0xFFFFFF
+        val fontSize = parseFontSize(resolved["text_font"]?.toString())
+        val align = parseAlign(resolved["align"]?.toString())
+        val x = asInt(resolved["x"])
+        val y = asInt(resolved["y"])
 
         val handle = NativeBridge.layoutCreateLabel(
             parentHandle, text, textColor, fontSize, align, x, y
         )
 
-        val id = props["id"]?.toString()
+        val id = resolved["id"]?.toString()
         if (id != null) {
             NativeBridge.layoutSetWidgetId(handle, id)
         }
+
+        // Text alignment within label
+        val textAlign = resolved["text_align"]?.toString()?.uppercase()
+        if (textAlign != null) {
+            val ta = when (textAlign) {
+                "LEFT" -> 1
+                "CENTER" -> 2
+                "RIGHT" -> 3
+                else -> 0
+            }
+            if (ta > 0) NativeBridge.layoutSetTextAlign(handle, ta)
+        }
+
+        // Grid cell placement (labels can be direct grid children)
+        val gridColPos = resolved["grid_cell_column_pos"]
+        val gridRowPos = resolved["grid_cell_row_pos"]
+        if (gridColPos != null || gridRowPos != null) {
+            NativeBridge.layoutSetGridCell(
+                handle,
+                asInt(gridColPos), asInt(gridRowPos),
+                asInt(resolved["grid_cell_column_span"], 1),
+                asInt(resolved["grid_cell_row_span"], 1),
+                parseGridAlign(resolved["grid_cell_x_align"]?.toString()),
+                parseGridAlign(resolved["grid_cell_y_align"]?.toString())
+            )
+        }
+
     }
 
     private fun processActions(handle: Long, props: Map<*, *>) {
-        val action = props["on_press"] ?: props["on_click"] ?: return
-        val actionMap = asMap(action) ?: return
-        processActionMap(handle, actionMap)
+        val action = props["on_press"] ?: props["on_click"] ?: props["on_release"] ?: return
+        // Action can be a map or a list of maps
+        val actionMap = asMap(action)
+        if (actionMap != null) {
+            processActionMap(handle, actionMap)
+            return
+        }
+        val actionList = asList(action)
+        if (actionList != null) {
+            for (item in actionList) {
+                val itemMap = asMap(item)
+                if (itemMap != null) {
+                    processActionMap(handle, itemMap)
+                }
+            }
+        }
     }
 
     private fun processActionMap(handle: Long, action: Map<*, *>) {
@@ -732,13 +1130,21 @@ class YamlLayoutParser {
             return
         }
 
-        // Then-list: { then: [...] }
-        val thenList = asList(action["then"])
-        if (thenList != null) {
-            for (item in thenList) {
-                val itemMap = asMap(item)
-                if (itemMap != null) {
-                    processActionMap(handle, itemMap)
+        // Then block: can be a list or a single map
+        val thenVal = action["then"]
+        if (thenVal != null) {
+            val thenMap = asMap(thenVal)
+            if (thenMap != null) {
+                processActionMap(handle, thenMap)
+            } else {
+                val thenList = asList(thenVal)
+                if (thenList != null) {
+                    for (item in thenList) {
+                        val itemMap = asMap(item)
+                        if (itemMap != null) {
+                            processActionMap(handle, itemMap)
+                        }
+                    }
                 }
             }
         }
@@ -765,24 +1171,51 @@ class YamlLayoutParser {
 
     // ── Parsing helpers ──
 
+    private val NAMED_COLORS = mapOf(
+        "white" to 0xFFFFFF, "black" to 0x000000, "red" to 0xFF0000,
+        "green" to 0x00FF00, "blue" to 0x4488FF, "yellow" to 0xFFFF00,
+        "cyan" to 0x00FFFF, "magenta" to 0xFF00FF, "orange" to 0xFFA500,
+        "purple" to 0x800080, "pink" to 0xFFC0CB, "gray" to 0x808080,
+        "grey" to 0x808080, "lightblue" to 0xADD8E6, "darkblue" to 0x00008B,
+        "lightgreen" to 0x90EE90, "darkgreen" to 0x006400,
+        "lightgray" to 0xD3D3D3, "lightgrey" to 0xD3D3D3,
+        "darkgray" to 0xA9A9A9, "darkgrey" to 0xA9A9A9,
+        "silver" to 0xC0C0C0, "gold" to 0xFFD700, "brown" to 0xA52A2A,
+        "fuchsia" to 0xFF00FF, "aqua" to 0x00FFFF, "lime" to 0x00FF00,
+        "navy" to 0x000080, "teal" to 0x008080, "maroon" to 0x800000,
+        "olive" to 0x808000, "coral" to 0xFF7F50, "salmon" to 0xFA8072,
+        "tomato" to 0xFF6347, "turquoise" to 0x40E0D0, "violet" to 0xEE82EE,
+        "indigo" to 0x4B0082, "ivory" to 0xFFFFF0, "khaki" to 0xF0E68C,
+        "lavender" to 0xE6E6FA, "lemon" to 0xFFF44F, "tan" to 0xD2B48C,
+        "wheat" to 0xF5DEB3, "crimson" to 0xDC143C, "chartreuse" to 0x7FFF00,
+    )
+
     private fun parseColor(value: Any?): Int {
         if (value == null) return 0
-        val str = value.toString()
+        val str = value.toString().trim()
         return when {
             str.startsWith("0x") || str.startsWith("0X") ->
                 str.removePrefix("0x").removePrefix("0X").toIntOrNull(16) ?: 0
             str.startsWith("#") ->
                 str.removePrefix("#").toIntOrNull(16) ?: 0
-            else -> str.toIntOrNull() ?: 0
+            else -> NAMED_COLORS[str.lowercase()] ?: str.toIntOrNull() ?: 0
         }
     }
 
     private fun parseOpa(value: Any?): Int {
         if (value == null) return 255 // default COVER
-        return when (value.toString().uppercase()) {
+        val str = value.toString().trim()
+        return when (str.uppercase()) {
             "TRANSP" -> 0
             "COVER" -> 255
-            else -> value.toString().toIntOrNull() ?: 255
+            else -> {
+                if (str.endsWith("%")) {
+                    val pct = str.removeSuffix("%").trim().toIntOrNull() ?: 100
+                    (pct * 255 / 100).coerceIn(0, 255)
+                } else {
+                    str.toIntOrNull() ?: 255
+                }
+            }
         }
     }
 
@@ -791,11 +1224,61 @@ class YamlLayoutParser {
         return ALIGN_MAP[value.uppercase()] ?: 0
     }
 
+    /** Parse font name to a size. Positive = text font, negative = icon (MDI) font.
+     *  E.g. "montserrat_22" → 22, "icon_font_55" → -48, "iconfont_small" → -28 */
     private fun parseFontSize(fontName: String?): Int {
         if (fontName == null) return 14
-        // Extract number from "roboto_14", "roboto_28", etc.
+        // Check font definitions extracted from font: section first
+        val mapped = fontSizeMap[fontName]
+        if (mapped != null) return mapped
+        // Fallback: infer from name
+        val lower = fontName.lowercase()
+        val isIcon = lower.contains("icon") || lower.contains("mdi")
         val match = Regex("(\\d+)$").find(fontName)
-        return match?.groupValues?.get(1)?.toIntOrNull() ?: 14
+        val size = match?.groupValues?.get(1)?.toIntOrNull() ?: if (isIcon) 28 else 14
+        return if (isIcon) -size else size
+    }
+
+    /** Parse grid track definitions like [FR(1), FR(1), FR(1)] or [100, 200].
+     *  FR(n) maps to LV_GRID_FR(n) which is (LV_COORD_MAX - n - 99) in LVGL 8.3 */
+    private fun parseGridTrack(items: List<*>?): IntArray {
+        if (items == null) return intArrayOf()
+        return items.mapNotNull { item ->
+            val str = item.toString().trim()
+            val frMatch = Regex("""FR\((\d+)\)""", RegexOption.IGNORE_CASE).find(str)
+            if (frMatch != null) {
+                val n = frMatch.groupValues[1].toInt()
+                // LV_GRID_FR(x) = LV_COORD_MAX - 100 + x  (LVGL 8.3)
+                8191 - 100 + n // LV_COORD_MAX = (1 << 13) - 1 = 8191
+            } else {
+                str.toIntOrNull()
+            }
+        }.toIntArray()
+    }
+
+    private fun parseGridAlign(value: String?): Int {
+        if (value == null) return 0 // LV_GRID_ALIGN_START
+        return when (value.uppercase()) {
+            "START" -> 0
+            "CENTER" -> 1
+            "END" -> 2
+            "STRETCH" -> 3
+            else -> 0
+        }
+    }
+
+    /** Parse a size value: pixels (int), percentage ("100%"), or SIZE_CONTENT.
+     *  Encoding: >0 = pixels, -1..-1000 = percentage (negated), -1001 = SIZE_CONTENT, 0 = unset */
+    private fun parseSize(value: Any?): Int {
+        if (value == null) return 0
+        if (value is Number) return value.toInt()
+        val str = value.toString().trim()
+        if (str.equals("SIZE_CONTENT", ignoreCase = true)) return -1001
+        if (str.endsWith("%")) {
+            val pct = str.removeSuffix("%").trim().toIntOrNull()
+            if (pct != null && pct in 1..1000) return -pct
+        }
+        return str.toIntOrNull() ?: 0
     }
 
     private fun asInt(value: Any?, default: Int = 0): Int {

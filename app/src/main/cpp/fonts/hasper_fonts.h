@@ -14,4 +14,8 @@ LV_FONT_DECLARE(hasper_font_24)
 LV_FONT_DECLARE(hasper_font_28)
 LV_FONT_DECLARE(hasper_font_48)
 
+/* Material Design Icons */
+LV_FONT_DECLARE(mdi_icons_28)
+LV_FONT_DECLARE(mdi_icons_48)
+
 #endif /* HASPER_FONTS_H */

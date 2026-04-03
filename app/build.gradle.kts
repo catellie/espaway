@@ -5,12 +5,12 @@ plugins {
 
 android {
     namespace = "se.petersson.hasper"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "se.petersson.hasper"
-        minSdk = 26
-        targetSdk = 35
+        minSdk = 28
+        targetSdk = 36
         versionCode = 1
         versionName = "0.1.0"
 
@@ -18,12 +18,11 @@ android {
             abiFilters += listOf("arm64-v8a", "x86_64")
         }
 
+        @Suppress("UnstableApiUsage")
         externalNativeBuild {
             cmake {
                 cppFlags += "-std=c++17"
-                arguments += listOf(
-                    "-DANDROID_STL=c++_shared"
-                )
+                arguments += "-DANDROID_STL=c++_shared"
             }
         }
     }
@@ -50,16 +49,17 @@ android {
 }
 
 dependencies {
-    implementation("androidx.activity:activity-ktx:1.9.3")
-    implementation("androidx.core:core-ktx:1.15.0")
-    implementation("androidx.appcompat:appcompat:1.7.0")
-    implementation("androidx.lifecycle:lifecycle-viewmodel-ktx:2.8.7")
-    implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.7")
-    implementation("com.google.android.material:material:1.12.0")
-    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
-    implementation("com.squareup.okhttp3:okhttp:4.12.0")
-    implementation("org.json:json:20240303")
-    implementation("androidx.security:security-crypto:1.1.0-alpha06")
+    implementation("androidx.activity:activity-ktx:1.13.0")
+    implementation("androidx.core:core-ktx:1.18.0")
+    implementation("androidx.appcompat:appcompat:1.7.1")
+    implementation("androidx.lifecycle:lifecycle-viewmodel-ktx:2.10.0")
+    implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.10.0")
+    implementation("com.google.android.material:material:1.13.0")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
+    implementation("com.squareup.okhttp3:okhttp:5.3.2")
+    implementation("org.json:json:20251224")
+    implementation("androidx.security:security-crypto:1.1.0")
+    implementation("com.google.crypto.tink:tink-android:1.21.0")
     implementation("androidx.constraintlayout:constraintlayout:2.2.1")
-    implementation("org.yaml:snakeyaml:2.2")
+    implementation("org.yaml:snakeyaml:2.6")
 }

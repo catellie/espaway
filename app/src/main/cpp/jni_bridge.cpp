@@ -144,7 +144,14 @@ static void nav_click_cb(lv_event_t *e) {
 }
 
 /* ── Font helper ── */
+/* Positive size = text font, negative size = MDI icon font */
 static const lv_font_t* get_font(int size) {
+    if (size < 0) {
+        /* Icon font: use closest MDI size */
+        int icon_size = -size;
+        if (icon_size <= 36) return &mdi_icons_28;
+        return &mdi_icons_48;
+    }
     switch (size) {
         case 10: return &hasper_font_10;
         case 12: return &hasper_font_12;
@@ -682,7 +689,10 @@ Java_se_petersson_hasper_NativeBridge_layoutCreatePage(JNIEnv *env, jobject thiz
     std::lock_guard<std::mutex> lock(lvgl_mutex);
 
     lv_obj_t *page = lv_obj_create(nullptr);
-    lv_obj_set_size(page, 480, 480);
+    lv_disp_t *disp = lv_disp_get_default();
+    lv_coord_t dw = lv_disp_get_hor_res(disp);
+    lv_coord_t dh = lv_disp_get_ver_res(disp);
+    lv_obj_set_size(page, dw, dh);
     lv_obj_set_style_bg_color(page, lv_color_hex(bgColor), LV_PART_MAIN);
     lv_obj_set_style_bg_opa(page, LV_OPA_COVER, LV_PART_MAIN);
     lv_obj_set_style_pad_all(page, 0, LV_PART_MAIN);
@@ -727,9 +737,15 @@ Java_se_petersson_hasper_NativeBridge_layoutCreateObj(JNIEnv *env, jobject thiz,
         return 0;
     }
 
-    if (width > 0 && height > 0) {
-        lv_obj_set_size(obj, width, height);
-    }
+    /* Size encoding: >0 = pixels, -1 to -1000 = percentage (negate to get %),
+       -1001 = LV_SIZE_CONTENT, 0 = not set (inherit from parent/content) */
+    auto decode_size = [](int val) -> lv_coord_t {
+        if (val == -1001) return LV_SIZE_CONTENT;
+        if (val <= -1 && val >= -1000) return lv_pct(-val);
+        return (lv_coord_t)val;
+    };
+    if (width != 0) lv_obj_set_width(obj, decode_size(width));
+    if (height != 0) lv_obj_set_height(obj, decode_size(height));
 
     if (align > 0) {
         lv_obj_align(obj, (lv_align_t)align, x, y);
@@ -807,6 +823,71 @@ Java_se_petersson_hasper_NativeBridge_layoutSetFlex(JNIEnv *env, jobject thiz,
     if (!obj) return;
     lv_obj_set_flex_flow(obj, (lv_flex_flow_t)flow);
     lv_obj_set_flex_align(obj, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_START);
+}
+
+JNIEXPORT void JNICALL
+Java_se_petersson_hasper_NativeBridge_layoutSetGradient(JNIEnv *env, jobject thiz,
+    jlong handle, jint gradColor, jint gradDir)
+{
+    std::lock_guard<std::mutex> lock(lvgl_mutex);
+    lv_obj_t *obj = (lv_obj_t *)(intptr_t)handle;
+    if (!obj) return;
+    lv_obj_set_style_bg_grad_color(obj, lv_color_hex(gradColor), LV_PART_MAIN);
+    lv_obj_set_style_bg_grad_dir(obj, (lv_grad_dir_t)gradDir, LV_PART_MAIN);
+}
+
+/* Grid column/row descriptors are stored here so they outlive the JNI call.
+   LVGL keeps a pointer to the arrays passed to lv_obj_set_grid_dsc_array(). */
+static std::vector<std::vector<lv_coord_t>> grid_col_dscs;
+static std::vector<std::vector<lv_coord_t>> grid_row_dscs;
+
+JNIEXPORT void JNICALL
+Java_se_petersson_hasper_NativeBridge_layoutSetGrid(JNIEnv *env, jobject thiz,
+    jlong handle, jintArray columns, jintArray rows, jint padColumn, jint padRow)
+{
+    std::lock_guard<std::mutex> lock(lvgl_mutex);
+    lv_obj_t *obj = (lv_obj_t *)(intptr_t)handle;
+    if (!obj) return;
+
+    jint *cols = env->GetIntArrayElements(columns, nullptr);
+    jint colLen = env->GetArrayLength(columns);
+    jint *rowData = env->GetIntArrayElements(rows, nullptr);
+    jint rowLen = env->GetArrayLength(rows);
+
+    // Build column descriptor (terminated with LV_GRID_TEMPLATE_LAST)
+    std::vector<lv_coord_t> colDsc(colLen + 1);
+    for (int i = 0; i < colLen; i++) colDsc[i] = (lv_coord_t)cols[i];
+    colDsc[colLen] = LV_GRID_TEMPLATE_LAST;
+
+    std::vector<lv_coord_t> rowDsc(rowLen + 1);
+    for (int i = 0; i < rowLen; i++) rowDsc[i] = (lv_coord_t)rowData[i];
+    rowDsc[rowLen] = LV_GRID_TEMPLATE_LAST;
+
+    env->ReleaseIntArrayElements(columns, cols, 0);
+    env->ReleaseIntArrayElements(rows, rowData, 0);
+
+    // Store persistently — LVGL holds a pointer to these
+    grid_col_dscs.push_back(std::move(colDsc));
+    grid_row_dscs.push_back(std::move(rowDsc));
+
+    lv_obj_set_grid_dsc_array(obj,
+        grid_col_dscs.back().data(),
+        grid_row_dscs.back().data());
+    lv_obj_set_style_pad_column(obj, padColumn, LV_PART_MAIN);
+    lv_obj_set_style_pad_row(obj, padRow, LV_PART_MAIN);
+}
+
+JNIEXPORT void JNICALL
+Java_se_petersson_hasper_NativeBridge_layoutSetGridCell(JNIEnv *env, jobject thiz,
+    jlong handle, jint colPos, jint rowPos, jint colSpan, jint rowSpan,
+    jint colAlign, jint rowAlign)
+{
+    std::lock_guard<std::mutex> lock(lvgl_mutex);
+    lv_obj_t *obj = (lv_obj_t *)(intptr_t)handle;
+    if (!obj) return;
+    lv_obj_set_grid_cell(obj,
+        (lv_grid_align_t)colAlign, colPos, colSpan,
+        (lv_grid_align_t)rowAlign, rowPos, rowSpan);
 }
 
 JNIEXPORT void JNICALL
@@ -1043,6 +1124,60 @@ Java_se_petersson_hasper_NativeBridge_layoutSetWidgetFormat(JNIEnv *env, jobject
 }
 
 JNIEXPORT void JNICALL
+Java_se_petersson_hasper_NativeBridge_layoutSetPadding(JNIEnv *env, jobject thiz,
+    jlong handle, jint top, jint bottom, jint left, jint right)
+{
+    std::lock_guard<std::mutex> lock(lvgl_mutex);
+    lv_obj_t *obj = (lv_obj_t *)(intptr_t)handle;
+    if (!obj) return;
+    lv_obj_set_style_pad_top(obj, top, LV_PART_MAIN);
+    lv_obj_set_style_pad_bottom(obj, bottom, LV_PART_MAIN);
+    lv_obj_set_style_pad_left(obj, left, LV_PART_MAIN);
+    lv_obj_set_style_pad_right(obj, right, LV_PART_MAIN);
+}
+
+JNIEXPORT void JNICALL
+Java_se_petersson_hasper_NativeBridge_layoutSetHidden(JNIEnv *env, jobject thiz, jlong handle)
+{
+    std::lock_guard<std::mutex> lock(lvgl_mutex);
+    lv_obj_t *obj = (lv_obj_t *)(intptr_t)handle;
+    if (!obj) return;
+    lv_obj_add_flag(obj, LV_OBJ_FLAG_HIDDEN);
+}
+
+JNIEXPORT void JNICALL
+Java_se_petersson_hasper_NativeBridge_layoutShowWidget(JNIEnv *env, jobject thiz, jstring widgetId)
+{
+    const char *wid = env->GetStringUTFChars(widgetId, nullptr);
+    if (!wid) return;
+    std::lock_guard<std::mutex> lock(lvgl_mutex);
+    auto it = widget_id_map.find(wid);
+    if (it != widget_id_map.end() && it->second) {
+        lv_obj_clear_flag(it->second, LV_OBJ_FLAG_HIDDEN);
+    }
+    env->ReleaseStringUTFChars(widgetId, wid);
+}
+
+JNIEXPORT void JNICALL
+Java_se_petersson_hasper_NativeBridge_layoutSetTextAlign(JNIEnv *env, jobject thiz,
+    jlong handle, jint align)
+{
+    std::lock_guard<std::mutex> lock(lvgl_mutex);
+    lv_obj_t *obj = (lv_obj_t *)(intptr_t)handle;
+    if (!obj) return;
+    // 0=AUTO, 1=LEFT, 2=CENTER, 3=RIGHT
+    lv_text_align_t ta = LV_TEXT_ALIGN_AUTO;
+    if (align == 1) ta = LV_TEXT_ALIGN_LEFT;
+    else if (align == 2) ta = LV_TEXT_ALIGN_CENTER;
+    else if (align == 3) ta = LV_TEXT_ALIGN_RIGHT;
+    lv_obj_set_style_text_align(obj, ta, LV_PART_MAIN);
+    // For centered text in grid cells, the label needs full width
+    if (ta == LV_TEXT_ALIGN_CENTER) {
+        lv_obj_set_width(obj, LV_PCT(100));
+    }
+}
+
+JNIEXPORT void JNICALL
 Java_se_petersson_hasper_NativeBridge_layoutSetMediaDisplayName(JNIEnv *env, jobject thiz,
     jstring entityId, jstring displayName)
 {
@@ -1073,6 +1208,17 @@ Java_se_petersson_hasper_NativeBridge_layoutFinalize(JNIEnv *env, jobject thiz,
         home_page = it->second;
         current_page = home_page;
         lv_scr_load(home_page);
+    } else if (!page_map.empty()) {
+        /* Requested home page not found — fall back to first page */
+        home_page = page_map.begin()->second;
+        current_page = home_page;
+        lv_scr_load(home_page);
+        __android_log_print(ANDROID_LOG_WARN, TAG,
+            "Home page '%s' not found, falling back to '%s'",
+            id, page_map.begin()->first.c_str());
+    } else {
+        __android_log_print(ANDROID_LOG_ERROR, TAG,
+            "No pages created — cannot finalize layout");
     }
 
     /* Clean up temporary blank screen from resetLayout */
@@ -1428,6 +1574,8 @@ Java_se_petersson_hasper_NativeBridge_destroy(JNIEnv *env, jobject thiz) {
     widget_ptr_format_map.clear();
     media_display_names.clear();
     entity_state_cache.clear();
+    grid_col_dscs.clear();
+    grid_row_dscs.clear();
     page_map.clear();
     widget_id_map.clear();
     home_page = nullptr;
@@ -1465,6 +1613,8 @@ Java_se_petersson_hasper_NativeBridge_resetLayout(JNIEnv *env, jobject thiz) {
     widget_ptr_format_map.clear();
     media_display_names.clear();
     entity_state_cache.clear();
+    grid_col_dscs.clear();
+    grid_row_dscs.clear();
     page_map.clear();
     widget_id_map.clear();
     home_page = nullptr;

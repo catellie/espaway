@@ -18,15 +18,20 @@ class LayoutManager(private val context: Context) {
         private const val TAG = "Hasper-Layout"
         private const val PREFS_NAME = "hasper_layouts"
         private const val KEY_ACTIVE = "active_layout_id"
-        private const val BUILTIN_ID = "builtin_demo"
         private const val LAYOUT_DIR = "layouts"
+
+        private val BUILTINS = listOf(
+            LayoutInfo("builtin_demo", "Demo Panel", "esp-display.yaml", isBuiltin = true),
+            LayoutInfo("builtin_wall_panel", "Wall Panel (12 pages)", "demo_wall_panel.yaml", isBuiltin = true),
+            LayoutInfo("builtin_smart_home", "Smart Home Dashboard", "demo_smart_home.yaml", isBuiltin = true),
+        )
     }
 
     private val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
     private val layoutDir = File(context.filesDir, LAYOUT_DIR).also { it.mkdirs() }
 
     val activeLayoutId: String
-        get() = prefs.getString(KEY_ACTIVE, BUILTIN_ID) ?: BUILTIN_ID
+        get() = prefs.getString(KEY_ACTIVE, BUILTINS[0].id) ?: BUILTINS[0].id
 
     fun setActiveLayoutId(id: String) {
         prefs.edit().putString(KEY_ACTIVE, id).apply()
@@ -35,8 +40,8 @@ class LayoutManager(private val context: Context) {
     fun getLayouts(): List<LayoutInfo> {
         val list = mutableListOf<LayoutInfo>()
 
-        // Built-in demo layout
-        list.add(LayoutInfo(BUILTIN_ID, "Demo Panel", "esp-display.yaml", isBuiltin = true))
+        // Built-in demo layouts
+        list.addAll(BUILTINS)
 
         // Migrated legacy panel.yaml (from before LayoutManager existed)
         val legacyFile = File(context.filesDir, "panel.yaml")
@@ -95,20 +100,23 @@ class LayoutManager(private val context: Context) {
         }
     }
 
+    private fun findBuiltin(layoutId: String) = BUILTINS.find { it.id == layoutId }
+
     fun removeLayout(layoutId: String): Boolean {
-        if (layoutId == BUILTIN_ID) return false
+        if (findBuiltin(layoutId) != null) return false
         val file = File(layoutDir, layoutId)
         val deleted = file.delete()
         if (deleted && activeLayoutId == layoutId) {
-            setActiveLayoutId(BUILTIN_ID)
+            setActiveLayoutId(BUILTINS[0].id)
         }
         return deleted
     }
 
     fun getLayoutContent(layoutId: String): String? {
-        return if (layoutId == BUILTIN_ID) {
+        val builtin = findBuiltin(layoutId)
+        return if (builtin != null) {
             try {
-                context.assets.open("esp-display.yaml").bufferedReader().readText()
+                context.assets.open(builtin.fileName).bufferedReader().readText()
             } catch (e: Exception) {
                 Log.e(TAG, "Failed to load bundled YAML: ${e.message}")
                 null
@@ -119,12 +127,46 @@ class LayoutManager(private val context: Context) {
         }
     }
 
+    /**
+     * Detect the intended display resolution from a YAML layout.
+     * Returns (width, height) — defaults to 480x480 if not detectable.
+     */
+    fun detectResolution(yamlContent: String): Pair<Int, Int> {
+        // Look for substitutions that hint at the display size
+        val contentHeight = Regex("""page_content_height:\s*(\d+)""").find(yamlContent)
+            ?.groupValues?.get(1)?.toIntOrNull()
+        val taskbarHeight = Regex("""taskbar_height:\s*(\d+)""").find(yamlContent)
+            ?.groupValues?.get(1)?.toIntOrNull()
+
+        if (contentHeight != null && taskbarHeight != null) {
+            // Common pattern: content + taskbar + margins ≈ display height
+            // For 720x720 panels: 600 + 50 + margins = ~720
+            val estimated = contentHeight + taskbarHeight + 70 // typical margin
+            val size = when {
+                estimated in 400..520 -> 480
+                estimated in 600..780 -> 720
+                estimated in 780..1024 -> 800
+                else -> estimated
+            }
+            Log.i(TAG, "Detected resolution ${size}x${size} from content=$contentHeight taskbar=$taskbarHeight")
+            return Pair(size, size)
+        }
+
+        // Check for known display models
+        if (yamlContent.contains("WAVESHARE-P4-86") || yamlContent.contains("image_resize: 718x718")) {
+            Log.i(TAG, "Detected 720x720 from display model")
+            return Pair(720, 720)
+        }
+
+        return Pair(480, 480) // default
+    }
+
     private fun migrateIfNeeded(legacyFile: File) {
         val target = File(layoutDir, "panel.yaml")
         if (!target.exists()) {
             legacyFile.copyTo(target)
             Log.i(TAG, "Migrated legacy panel.yaml to layouts/")
-            if (activeLayoutId == BUILTIN_ID) {
+            if (activeLayoutId == BUILTINS[0].id) {
                 setActiveLayoutId("panel.yaml")
             }
         }

@@ -63,7 +63,14 @@ class MainActivity : AppCompatActivity() {
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
-        binding.lvglSurface.initialize(480, 480)
+        // Detect intended resolution from YAML before initializing LVGL
+        val yamlContent = layoutManager.getLayoutContent(layoutManager.activeLayoutId)
+        val (lvglW, lvglH) = if (yamlContent != null) {
+            layoutManager.detectResolution(yamlContent)
+        } else {
+            Pair(480, 480)
+        }
+        binding.lvglSurface.initialize(lvglW, lvglH)
 
         // Load and parse YAML layout
         loadLayout()
@@ -88,40 +95,76 @@ class MainActivity : AppCompatActivity() {
         // Connect to HA
         viewModel.connectIfConfigured()
 
-        // Observe connection state
+        // Observe connection state from both HA and ESPHome
+        fun observeConnectionState(state: HAWebSocketClient.ConnectionState, prefix: String) {
+            val status = when (state) {
+                is HAWebSocketClient.ConnectionState.Disconnected -> "$prefix: Disconnected"
+                is HAWebSocketClient.ConnectionState.Connecting -> "$prefix: Connecting..."
+                is HAWebSocketClient.ConnectionState.Authenticating -> "$prefix: Authenticating..."
+                is HAWebSocketClient.ConnectionState.Connected -> "$prefix: Connected"
+                is HAWebSocketClient.ConnectionState.Error -> "$prefix: ${state.message}"
+            }
+            Log.d(TAG, status)
+            NativeBridge.updateStatusText(status)
+            val color = when (state) {
+                is HAWebSocketClient.ConnectionState.Connected -> 0xFF30D158.toInt()
+                is HAWebSocketClient.ConnectionState.Connecting,
+                is HAWebSocketClient.ConnectionState.Authenticating -> 0xFFFFD60A.toInt()
+                else -> 0xFFFF453A.toInt()
+            }
+            (binding.connectionIndicator.background as? GradientDrawable)?.setColor(color)
+        }
+
         lifecycleScope.launch {
             viewModel.connectionState.collect { state ->
-                val status = when (state) {
-                    is HAWebSocketClient.ConnectionState.Disconnected -> "HA: Disconnected"
-                    is HAWebSocketClient.ConnectionState.Connecting -> "HA: Connecting..."
-                    is HAWebSocketClient.ConnectionState.Authenticating -> "HA: Authenticating..."
-                    is HAWebSocketClient.ConnectionState.Connected -> "HA: Connected"
-                    is HAWebSocketClient.ConnectionState.Error -> "HA: ${state.message}"
+                if (viewModel.connectionMode.value == PanelViewModel.ConnectionMode.HA_WEBSOCKET) {
+                    observeConnectionState(state, "HA")
                 }
-                Log.d(TAG, status)
-                NativeBridge.updateStatusText(status)
-                val color = when (state) {
-                    is HAWebSocketClient.ConnectionState.Connected -> 0xFF30D158.toInt()
-                    is HAWebSocketClient.ConnectionState.Connecting,
-                    is HAWebSocketClient.ConnectionState.Authenticating -> 0xFFFFD60A.toInt()
-                    else -> 0xFFFF453A.toInt()
+            }
+        }
+        lifecycleScope.launch {
+            viewModel.espConnectionState.collect { state ->
+                if (viewModel.connectionMode.value == PanelViewModel.ConnectionMode.ESPHOME_NATIVE) {
+                    observeConnectionState(state, "ESPHome")
                 }
-                (binding.connectionIndicator.background as? GradientDrawable)?.setColor(color)
             }
         }
 
-        // Push entity state changes to LVGL
+        // Push entity state changes to LVGL (HA path)
         lifecycleScope.launch {
             viewModel.wsClient.events.collect { entity ->
-                NativeBridge.updateEntityState(entity.entityId, entity.state)
+                if (viewModel.connectionMode.value == PanelViewModel.ConnectionMode.HA_WEBSOCKET) {
+                    NativeBridge.updateEntityState(entity.entityId, entity.state)
+                }
             }
         }
 
-        // Push initial bulk state load
+        // Push entity state changes to LVGL (ESPHome path)
+        lifecycleScope.launch {
+            viewModel.espClient.events.collect { entity ->
+                if (viewModel.connectionMode.value == PanelViewModel.ConnectionMode.ESPHOME_NATIVE) {
+                    NativeBridge.updateEntityState(entity.entityId, entity.state)
+                }
+            }
+        }
+
+        // Push initial bulk state load (HA)
         lifecycleScope.launch {
             viewModel.entityStates.collect { states ->
-                if (states.isNotEmpty()) {
-                    Log.i(TAG, "Pushing ${states.size} entity states to LVGL")
+                if (states.isNotEmpty() && viewModel.connectionMode.value == PanelViewModel.ConnectionMode.HA_WEBSOCKET) {
+                    Log.i(TAG, "Pushing ${states.size} HA entity states to LVGL")
+                    for ((entityId, entity) in states) {
+                        NativeBridge.updateEntityState(entityId, entity.state)
+                    }
+                }
+            }
+        }
+
+        // Push initial bulk state load (ESPHome)
+        lifecycleScope.launch {
+            viewModel.espEntityStates.collect { states ->
+                if (states.isNotEmpty() && viewModel.connectionMode.value == PanelViewModel.ConnectionMode.ESPHOME_NATIVE) {
+                    Log.i(TAG, "Pushing ${states.size} ESPHome entity states to LVGL")
                     for ((entityId, entity) in states) {
                         NativeBridge.updateEntityState(entityId, entity.state)
                     }
@@ -162,7 +205,10 @@ class MainActivity : AppCompatActivity() {
             val warnings: List<String>
             if (yamlContent.contains("\nlvgl:") || yamlContent.startsWith("lvgl:")) {
                 clockWidgetIds = listOf("lbl_time")
-                warnings = YamlLayoutParser().parse(yamlContent)
+                val parser = YamlLayoutParser()
+                warnings = parser.parse(yamlContent)
+                // Push demo data so pages look populated without a real HA connection
+                parser.pushDemoData()
             } else if (yamlContent.contains("\ndisplay:") && yamlContent.contains("lambda:")) {
                 val parser = DisplayLambdaParser()
                 warnings = parser.parse(yamlContent)
@@ -197,7 +243,9 @@ class MainActivity : AppCompatActivity() {
             val newLayoutId = layoutManager.activeLayoutId
             if (currentLayoutId != null && currentLayoutId != newLayoutId) {
                 Log.i(TAG, "Layout changed from $currentLayoutId to $newLayoutId")
-                binding.lvglSurface.resetAndReload { loadLayout() }
+                val yaml = layoutManager.getLayoutContent(newLayoutId)
+                val (w, h) = if (yaml != null) layoutManager.detectResolution(yaml) else Pair(480, 480)
+                binding.lvglSurface.reinitializeAndReload(w, h) { loadLayout() }
                 // Re-push all cached entity states
                 viewModel.pushAllEntityStates()
             }

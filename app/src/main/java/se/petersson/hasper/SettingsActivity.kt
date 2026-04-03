@@ -50,6 +50,9 @@ class SettingsActivity : AppCompatActivity() {
         val editToken = findViewById<EditText>(R.id.edit_token)
         val txtStatus = findViewById<TextView>(R.id.txt_status)
         val btnConnect = findViewById<Button>(R.id.btn_connect)
+        val editEspHost = findViewById<EditText>(R.id.edit_esp_host)
+        val editEspKey = findViewById<EditText>(R.id.edit_esp_key)
+        val btnConnectEsp = findViewById<Button>(R.id.btn_connect_esp)
         layoutListContainer = findViewById(R.id.layout_list)
         val btnImport = findViewById<Button>(R.id.btn_import_layout)
 
@@ -57,19 +60,38 @@ class SettingsActivity : AppCompatActivity() {
         val (savedHost, savedToken) = viewModel.getSettings()
         if (savedHost.isNotBlank()) editHost.setText(savedHost)
         if (savedToken.isNotBlank()) editToken.setText(savedToken)
+        val (savedEspHost, savedEspKey) = viewModel.getEspSettings()
+        if (savedEspHost.isNotBlank()) editEspHost.setText(savedEspHost)
+        if (savedEspKey.isNotBlank()) editEspKey.setText(savedEspKey)
 
         lifecycleScope.launch {
             viewModel.connectionState.collect { state ->
                 txtStatus.text = when (state) {
-                    is HAWebSocketClient.ConnectionState.Disconnected -> "Disconnected"
-                    is HAWebSocketClient.ConnectionState.Connecting -> "Connecting..."
-                    is HAWebSocketClient.ConnectionState.Authenticating -> "Authenticating..."
+                    is HAWebSocketClient.ConnectionState.Disconnected -> "HA: Disconnected"
+                    is HAWebSocketClient.ConnectionState.Connecting -> "HA: Connecting..."
+                    is HAWebSocketClient.ConnectionState.Authenticating -> "HA: Authenticating..."
                     is HAWebSocketClient.ConnectionState.Connected -> {
                         startActivity(Intent(this@SettingsActivity, MainActivity::class.java))
                         finish()
-                        "Connected!"
+                        "HA: Connected!"
                     }
-                    is HAWebSocketClient.ConnectionState.Error -> state.message
+                    is HAWebSocketClient.ConnectionState.Error -> "HA: ${state.message}"
+                }
+            }
+        }
+
+        lifecycleScope.launch {
+            viewModel.espConnectionState.collect { state ->
+                when (state) {
+                    is HAWebSocketClient.ConnectionState.Connected -> {
+                        txtStatus.text = "ESPHome: Connected!"
+                        startActivity(Intent(this@SettingsActivity, MainActivity::class.java))
+                        finish()
+                    }
+                    is HAWebSocketClient.ConnectionState.Connecting -> txtStatus.text = "ESPHome: Connecting..."
+                    is HAWebSocketClient.ConnectionState.Authenticating -> txtStatus.text = "ESPHome: Handshake..."
+                    is HAWebSocketClient.ConnectionState.Error -> txtStatus.text = "ESPHome: ${state.message}"
+                    is HAWebSocketClient.ConnectionState.Disconnected -> {} // don't overwrite HA status
                 }
             }
         }
@@ -84,6 +106,19 @@ class SettingsActivity : AppCompatActivity() {
             }
 
             viewModel.saveSettingsAndConnect(host, token)
+        }
+
+        btnConnectEsp.setOnClickListener {
+            val espHost = editEspHost.text.toString().trim()
+            val espKey = editEspKey.text.toString().trim()
+
+            if (espHost.isBlank() || espKey.isBlank()) {
+                txtStatus.text = "Please fill in ESPHome host and encryption key"
+                return@setOnClickListener
+            }
+
+            viewModel.saveEspSettings(espHost, espKey)
+            viewModel.connectEsp()
         }
 
         btnImport.setOnClickListener {

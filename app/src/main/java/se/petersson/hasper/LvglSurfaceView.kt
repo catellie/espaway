@@ -58,6 +58,17 @@ class LvglSurfaceView @JvmOverloads constructor(
         startRenderThread()
     }
 
+    fun reinitializeAndReload(width: Int, height: Int, loadLayout: () -> Unit) {
+        stopRenderThread()
+        NativeBridge.destroy()
+        lvglWidth = width
+        lvglHeight = height
+        bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+        NativeBridge.init(width, height)
+        loadLayout()
+        startRenderThread()
+    }
+
     fun onResume() {
         if (initialized) {
             startRenderThread()

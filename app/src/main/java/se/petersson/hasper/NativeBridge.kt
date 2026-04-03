@@ -27,7 +27,10 @@ object NativeBridge {
         parentHandle: Long, text: String, textColor: Int,
         fontSize: Int, align: Int, x: Int, y: Int
     ): Long
+    external fun layoutSetGradient(handle: Long, gradColor: Int, gradDir: Int)
     external fun layoutSetFlex(handle: Long, flow: Int)
+    external fun layoutSetGrid(handle: Long, columns: IntArray, rows: IntArray, padColumn: Int, padRow: Int)
+    external fun layoutSetGridCell(handle: Long, colPos: Int, rowPos: Int, colSpan: Int, rowSpan: Int, colAlign: Int, rowAlign: Int)
     external fun layoutSetScrollbarOff(handle: Long)
     external fun layoutSetScrollable(handle: Long)
     external fun layoutSetClickable(handle: Long)
@@ -41,6 +44,10 @@ object NativeBridge {
     external fun layoutSetEntityTypeHint(entityId: String, typeHint: String)
     external fun layoutSetWidgetFormat(widgetId: String, format: String)
     external fun layoutSetMediaDisplayName(entityId: String, displayName: String)
+    external fun layoutSetPadding(handle: Long, top: Int, bottom: Int, left: Int, right: Int)
+    external fun layoutSetTextAlign(handle: Long, align: Int)
+    external fun layoutSetHidden(handle: Long)
+    external fun layoutShowWidget(widgetId: String)
     external fun layoutFinalize(homePageId: String)
     external fun updateWidgetText(widgetId: String, text: String)
 }
