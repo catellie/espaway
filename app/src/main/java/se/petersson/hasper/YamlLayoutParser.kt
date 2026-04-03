@@ -883,7 +883,7 @@ class YamlLayoutParser {
         val layout = asMap(pageMap["layout"])
         if (layout != null) {
             val layoutType = layout["type"]?.toString()?.uppercase()
-            val flexFlowStr = layout["flex_flow"]?.toString()
+            val flexFlowStr = layout["flex_flow"]?.toString()?.uppercase()
             if (layoutType == "GRID") {
                 val cols = parseGridTrack(asList(layout["grid_columns"]))
                 val rows = parseGridTrack(asList(layout["grid_rows"]))
@@ -982,7 +982,7 @@ class YamlLayoutParser {
         // Layout: flex or grid
         val layout = asMap(resolved["layout"])
         val layoutType = layout?.get("type")?.toString()?.uppercase()
-        val flexFlowStr = layout?.get("flex_flow")?.toString()
+        val flexFlowStr = layout?.get("flex_flow")?.toString()?.uppercase()
         if (layoutType == "GRID" && layout != null) {
             val cols = parseGridTrack(asList(layout["grid_columns"]))
             val rows = parseGridTrack(asList(layout["grid_rows"]))
