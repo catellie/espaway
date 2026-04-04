@@ -6,9 +6,11 @@ import android.graphics.Canvas
 import android.graphics.Rect
 import android.util.AttributeSet
 import android.util.Log
+import android.view.GestureDetector
 import android.view.MotionEvent
 import android.view.SurfaceHolder
 import android.view.SurfaceView
+import kotlin.math.abs
 
 class LvglSurfaceView @JvmOverloads constructor(
     context: Context,
@@ -30,6 +32,28 @@ class LvglSurfaceView @JvmOverloads constructor(
     private var bitmap: Bitmap? = null
     private var renderThread: RenderThread? = null
     private var initialized = false
+    private var swipeHandled = false
+
+    private val gestureDetector = GestureDetector(context, object : GestureDetector.SimpleOnGestureListener() {
+        private val SWIPE_THRESHOLD = 80
+        private val SWIPE_VELOCITY_THRESHOLD = 200
+
+        override fun onFling(e1: MotionEvent?, e2: MotionEvent, velocityX: Float, velocityY: Float): Boolean {
+            if (e1 == null) return false
+            val dx = e2.x - e1.x
+            val dy = e2.y - e1.y
+            if (abs(dx) > abs(dy) && abs(dx) > SWIPE_THRESHOLD && abs(velocityX) > SWIPE_VELOCITY_THRESHOLD) {
+                if (dx < 0) {
+                    NativeBridge.navigateNext()
+                } else {
+                    NativeBridge.navigatePrev()
+                }
+                swipeHandled = true
+                return true
+            }
+            return false
+        }
+    })
 
     init {
         holder.addCallback(this)
@@ -93,6 +117,24 @@ class LvglSurfaceView @JvmOverloads constructor(
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
         if (!initialized) return false
+
+        if (event.action == MotionEvent.ACTION_DOWN) {
+            swipeHandled = false
+        }
+
+        gestureDetector.onTouchEvent(event)
+
+        // If a swipe was detected, send a release to LVGL and skip further touch forwarding
+        if (swipeHandled) {
+            if (event.action == MotionEvent.ACTION_UP || event.action == MotionEvent.ACTION_CANCEL) {
+                val scaleX = lvglWidth.toFloat() / width
+                val scaleY = lvglHeight.toFloat() / height
+                val lvglX = (event.x * scaleX).toInt().coerceIn(0, lvglWidth - 1)
+                val lvglY = (event.y * scaleY).toInt().coerceIn(0, lvglHeight - 1)
+                NativeBridge.touchEvent(lvglX, lvglY, false)
+            }
+            return true
+        }
 
         val scaleX = lvglWidth.toFloat() / width
         val scaleY = lvglHeight.toFloat() / height

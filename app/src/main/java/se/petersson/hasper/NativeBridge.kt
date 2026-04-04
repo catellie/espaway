@@ -12,6 +12,8 @@ object NativeBridge {
     external fun updateEntityState(entityId: String, state: String)
     external fun pollAction(): String?
     external fun navigateBack(): Boolean
+    external fun navigateNext()
+    external fun navigatePrev()
     external fun destroy()
     external fun resetLayout()
 

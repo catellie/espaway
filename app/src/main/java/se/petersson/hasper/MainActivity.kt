@@ -18,6 +18,8 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.snackbar.Snackbar
 import se.petersson.hasper.databinding.ActivityMainBinding
+import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -148,9 +150,10 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        // Push initial bulk state load (HA)
+        // Push bulk state load (HA) — debounced to avoid re-pushing all states on every individual update
+        @OptIn(FlowPreview::class)
         lifecycleScope.launch {
-            viewModel.entityStates.collect { states ->
+            viewModel.entityStates.debounce(500).collect { states ->
                 if (states.isNotEmpty() && viewModel.connectionMode.value == PanelViewModel.ConnectionMode.HA_WEBSOCKET) {
                     Log.i(TAG, "Pushing ${states.size} HA entity states to LVGL")
                     for ((entityId, entity) in states) {
@@ -160,9 +163,10 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        // Push initial bulk state load (ESPHome)
+        // Push bulk state load (ESPHome) — debounced
+        @OptIn(FlowPreview::class)
         lifecycleScope.launch {
-            viewModel.espEntityStates.collect { states ->
+            viewModel.espEntityStates.debounce(500).collect { states ->
                 if (states.isNotEmpty() && viewModel.connectionMode.value == PanelViewModel.ConnectionMode.ESPHOME_NATIVE) {
                     Log.i(TAG, "Pushing ${states.size} ESPHome entity states to LVGL")
                     for ((entityId, entity) in states) {

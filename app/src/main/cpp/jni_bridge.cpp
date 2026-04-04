@@ -2005,6 +2005,20 @@ Java_se_petersson_hasper_NativeBridge_navigateBack(JNIEnv *env, jobject thiz) {
 }
 
 JNIEXPORT void JNICALL
+Java_se_petersson_hasper_NativeBridge_navigateNext(JNIEnv *env, jobject thiz) {
+    if (!lvgl_initialized) return;
+    std::lock_guard<std::mutex> lock(lvgl_mutex);
+    show_next_page();
+}
+
+JNIEXPORT void JNICALL
+Java_se_petersson_hasper_NativeBridge_navigatePrev(JNIEnv *env, jobject thiz) {
+    if (!lvgl_initialized) return;
+    std::lock_guard<std::mutex> lock(lvgl_mutex);
+    show_prev_page();
+}
+
+JNIEXPORT void JNICALL
 Java_se_petersson_hasper_NativeBridge_destroy(JNIEnv *env, jobject thiz) {
     if (!lvgl_initialized) return;
     std::lock_guard<std::mutex> lock(lvgl_mutex);
