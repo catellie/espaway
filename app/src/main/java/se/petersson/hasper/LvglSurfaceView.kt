@@ -25,7 +25,7 @@ class LvglSurfaceView @JvmOverloads constructor(
         }
     }
 
-    var onAction: ((type: String, entityId: String, domain: String, service: String) -> Unit)? = null
+    var onAction: ((type: String, entityId: String, domain: String, service: String, data: String) -> Unit)? = null
 
     private var lvglWidth = 480
     private var lvglHeight = 480
@@ -35,14 +35,16 @@ class LvglSurfaceView @JvmOverloads constructor(
     private var swipeHandled = false
 
     private val gestureDetector = GestureDetector(context, object : GestureDetector.SimpleOnGestureListener() {
-        private val SWIPE_THRESHOLD = 80
-        private val SWIPE_VELOCITY_THRESHOLD = 200
+        private val SWIPE_VELOCITY_THRESHOLD = 400
 
         override fun onFling(e1: MotionEvent?, e2: MotionEvent, velocityX: Float, velocityY: Float): Boolean {
             if (e1 == null) return false
+            // Don't swipe if LVGL is handling a slider/arc/roller/dropdown interaction
+            if (NativeBridge.isInteractiveWidgetPressed()) return false
             val dx = e2.x - e1.x
             val dy = e2.y - e1.y
-            if (abs(dx) > abs(dy) && abs(dx) > SWIPE_THRESHOLD && abs(velocityX) > SWIPE_VELOCITY_THRESHOLD) {
+            val minDistance = width * 0.25f
+            if (abs(dx) > abs(dy) * 2 && abs(dx) > minDistance && abs(velocityX) > SWIPE_VELOCITY_THRESHOLD) {
                 if (dx < 0) {
                     NativeBridge.navigateNext()
                 } else {
@@ -172,10 +174,11 @@ class LvglSurfaceView @JvmOverloads constructor(
                 // Poll for actions from LVGL button clicks
                 var action = NativeBridge.pollAction()
                 while (action != null) {
-                    val parts = action.split("|", limit = 4)
-                    if (parts.size == 4) {
-                        Log.d(TAG, "Action: ${parts[0]} ${parts[1]}")
-                        onAction?.invoke(parts[0], parts[1], parts[2], parts[3])
+                    val parts = action.split("|", limit = 5)
+                    if (parts.size >= 4) {
+                        val data = if (parts.size >= 5) parts[4] else ""
+                        Log.d(TAG, "Action: ${parts[0]} ${parts[1]} data=$data")
+                        onAction?.invoke(parts[0], parts[1], parts[2], parts[3], data)
                     }
                     action = NativeBridge.pollAction()
                 }

@@ -1252,6 +1252,8 @@ class YamlLayoutParser {
         if (resolved["hidden"] == true || resolved["hidden"]?.toString() == "true") {
             NativeBridge.layoutSetHidden(handle)
         }
+        // Bind on_click/on_change action for checkbox toggle
+        bindWidgetAction(handle, resolved["on_click"] ?: resolved["on_change"] ?: resolved["on_press"], 1)
         applyGridCell(handle, resolved)
     }
 
@@ -1279,6 +1281,8 @@ class YamlLayoutParser {
         if (resolved["hidden"] == true || resolved["hidden"]?.toString() == "true") {
             NativeBridge.layoutSetHidden(handle)
         }
+        // Bind on_value action for slider
+        bindWidgetAction(handle, resolved["on_value"] ?: resolved["on_change"], 0)
         applyGridCell(handle, resolved)
     }
 
@@ -1331,6 +1335,8 @@ class YamlLayoutParser {
         if (resolved["hidden"] == true || resolved["hidden"]?.toString() == "true") {
             NativeBridge.layoutSetHidden(handle)
         }
+        // Bind on_change action for dropdown
+        bindWidgetAction(handle, resolved["on_change"] ?: resolved["on_value"], 2)
         applyGridCell(handle, resolved)
     }
 
@@ -1351,6 +1357,8 @@ class YamlLayoutParser {
         if (resolved["hidden"] == true || resolved["hidden"]?.toString() == "true") {
             NativeBridge.layoutSetHidden(handle)
         }
+        // Bind on_change action for roller
+        bindWidgetAction(handle, resolved["on_change"] ?: resolved["on_value"], 3)
         applyGridCell(handle, resolved)
     }
 
@@ -1511,6 +1519,90 @@ class YamlLayoutParser {
                     }
                 }
             }
+        }
+    }
+
+    /**
+     * Extract a homeassistant.service call from on_value/on_change/on_click and bind it
+     * to an interactive widget (slider=0, checkbox=1, dropdown=2, roller=3).
+     */
+    private fun bindWidgetAction(handle: Long, actionProp: Any?, widgetType: Int) {
+        if (actionProp == null) return
+        val serviceInfo = extractServiceAction(actionProp)
+        if (serviceInfo != null) {
+            val (domain, service, entityId, dataKey) = serviceInfo
+            NativeBridge.layoutSetWidgetAction(handle, domain, service, entityId, dataKey, widgetType)
+        }
+    }
+
+    /** Walk an action tree (list or map) and find the first homeassistant.service call.
+     *  Returns (domain, service, entityId, dataKey) or null. */
+    private fun extractServiceAction(action: Any?): ServiceActionInfo? {
+        if (action == null) return null
+        val actionMap = asMap(action)
+        if (actionMap != null) {
+            val service = asMap(actionMap["homeassistant.service"])
+            if (service != null) {
+                val svc = service["service"]?.toString() ?: return null
+                val data = asMap(service["data"])
+                val entityId = data?.get("entity_id")?.toString() ?: ""
+                val parts = svc.split(".", limit = 2)
+                val domain = parts.getOrElse(0) { "" }
+                val svcName = parts.getOrElse(1) { "" }
+                // Try to detect the data key from lambda expressions like "return x;"
+                val dataKey = extractDataKey(data, svcName)
+                return ServiceActionInfo(domain, svcName, entityId, dataKey)
+            }
+            // Recurse into then/if blocks
+            val thenVal = actionMap["then"]
+            if (thenVal != null) {
+                val result = extractServiceAction(thenVal)
+                if (result != null) return result
+            }
+            val ifBlock = asMap(actionMap["if"])
+            if (ifBlock != null) {
+                val result = extractServiceAction(ifBlock["then"])
+                if (result != null) return result
+            }
+        }
+        val actionList = asList(action)
+        if (actionList != null) {
+            for (item in actionList) {
+                val result = extractServiceAction(item)
+                if (result != null) return result
+            }
+        }
+        return null
+    }
+
+    private data class ServiceActionInfo(val domain: String, val service: String, val entityId: String, val dataKey: String)
+
+    /** Detect the data key from service call data (e.g. "temperature" from "temperature: !lambda return x;") */
+    private fun extractDataKey(data: Map<*, *>?, serviceName: String): String {
+        if (data != null) {
+            // First pass: look for lambda expressions that reference x
+            for ((key, value) in data) {
+                val k = key?.toString() ?: continue
+                if (k == "entity_id") continue
+                val v = value?.toString() ?: continue
+                if (v.contains("return x") || v.contains("return (float)x") || v.contains("!lambda")) {
+                    return k
+                }
+            }
+            // Second pass: any non-entity_id key is likely the data key
+            for ((key, _) in data) {
+                val k = key?.toString() ?: continue
+                if (k != "entity_id") return k
+            }
+        }
+        // Fallback: infer from service name
+        return when {
+            serviceName.contains("temperature") -> "temperature"
+            serviceName.contains("brightness") -> "brightness"
+            serviceName.contains("volume") -> "volume_level"
+            serviceName.contains("position") -> "position"
+            serviceName.contains("hvac_mode") -> "hvac_mode"
+            else -> "value"
         }
     }
 

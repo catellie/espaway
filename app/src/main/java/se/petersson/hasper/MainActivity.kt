@@ -77,8 +77,8 @@ class MainActivity : AppCompatActivity() {
         // Load and parse YAML layout
         loadLayout()
 
-        // Wire LVGL button actions to HA
-        binding.lvglSurface.onAction = { type, entityId, domain, service ->
+        // Wire LVGL widget actions to HA
+        binding.lvglSurface.onAction = { type, entityId, domain, service, data ->
             when (type) {
                 "toggle" -> {
                     Log.i(TAG, "Toggling $entityId")
@@ -87,6 +87,23 @@ class MainActivity : AppCompatActivity() {
                 "call_service" -> {
                     Log.i(TAG, "Calling $domain.$service on $entityId")
                     viewModel.callService(domain, service, entityId)
+                }
+                "set_value" -> {
+                    Log.i(TAG, "Set value $domain.$service on $entityId data=$data")
+                    val serviceData = mutableMapOf<String, Any>()
+                    // Parse key=value pairs separated by &
+                    for (pair in data.split("&")) {
+                        val kv = pair.split("=", limit = 2)
+                        if (kv.size == 2) {
+                            val key = kv[0]
+                            val value = kv[1]
+                            // Try numeric conversion (int first, then double, then string)
+                            serviceData[key] = value.toIntOrNull()
+                                ?: value.toDoubleOrNull()
+                                ?: value
+                        }
+                    }
+                    viewModel.callService(domain, service, entityId, serviceData)
                 }
             }
         }

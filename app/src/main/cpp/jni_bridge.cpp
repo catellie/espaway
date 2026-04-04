@@ -27,20 +27,31 @@ static std::mutex lvgl_mutex;
 
 /* ── Action queue: LVGL button clicks → Kotlin ── */
 struct Action {
-    std::string type;      // "toggle", "call_service"
+    std::string type;      // "toggle", "call_service", "set_value"
     std::string entity_id;
     std::string domain;
     std::string service;
+    std::string data;      // extra data (e.g. slider value, dropdown index)
 };
 static std::mutex action_mutex;
 static std::queue<Action> action_queue;
 
 static void queue_action(const std::string &type, const std::string &entity_id,
-    const std::string &domain = "", const std::string &service = "")
+    const std::string &domain = "", const std::string &service = "",
+    const std::string &data = "")
 {
     std::lock_guard<std::mutex> lock(action_mutex);
-    action_queue.push({type, entity_id, domain, service});
+    action_queue.push({type, entity_id, domain, service, data});
 }
+
+/* ── Widget action storage for interactive widgets ── */
+struct WidgetAction {
+    std::string domain;
+    std::string service;
+    std::string entity_id;
+    std::string data_key;  // key name for the value in service_data (e.g. "temperature", "brightness")
+};
+static std::map<lv_obj_t*, WidgetAction> widget_action_map;
 
 /* ── Entity state cache ── */
 static std::map<std::string, std::string> entity_state_cache;
@@ -211,6 +222,45 @@ static void nav_click_cb(lv_event_t *e) {
     if (target) {
         show_page(target);
     }
+}
+
+/* ── Interactive widget callbacks ── */
+static void slider_value_cb(lv_event_t *e) {
+    lv_obj_t *slider = lv_event_get_target(e);
+    auto it = widget_action_map.find(slider);
+    if (it == widget_action_map.end()) return;
+    int val = lv_slider_get_value(slider);
+    std::string data = it->second.data_key + "=" + std::to_string(val);
+    queue_action("set_value", it->second.entity_id, it->second.domain, it->second.service, data);
+}
+
+static void checkbox_value_cb(lv_event_t *e) {
+    lv_obj_t *cb = lv_event_get_target(e);
+    auto it = widget_action_map.find(cb);
+    if (it == widget_action_map.end()) return;
+    // For checkboxes, toggle the entity
+    queue_action("toggle", it->second.entity_id, it->second.domain, it->second.service);
+}
+
+static void dropdown_value_cb(lv_event_t *e) {
+    lv_obj_t *dd = lv_event_get_target(e);
+    auto it = widget_action_map.find(dd);
+    if (it == widget_action_map.end()) return;
+    char buf[128];
+    lv_dropdown_get_selected_str(dd, buf, sizeof(buf));
+    // Send the selected option text as the value for the configured data key
+    std::string data = it->second.data_key + "=" + buf;
+    queue_action("set_value", it->second.entity_id, it->second.domain, it->second.service, data);
+}
+
+static void roller_value_cb(lv_event_t *e) {
+    lv_obj_t *roller = lv_event_get_target(e);
+    auto it = widget_action_map.find(roller);
+    if (it == widget_action_map.end()) return;
+    char buf[128];
+    lv_roller_get_selected_str(roller, buf, sizeof(buf));
+    std::string data = it->second.data_key + "=" + buf;
+    queue_action("set_value", it->second.entity_id, it->second.domain, it->second.service, data);
 }
 
 /* ── Font helper ── */
@@ -1145,6 +1195,50 @@ Java_se_petersson_hasper_NativeBridge_layoutSetServiceAction(JNIEnv *env, jobjec
 }
 
 JNIEXPORT void JNICALL
+Java_se_petersson_hasper_NativeBridge_layoutSetWidgetAction(JNIEnv *env, jobject thiz,
+    jlong handle, jstring domain, jstring service, jstring entityId, jstring dataKey,
+    jint widgetType)
+{
+    const char *d = env->GetStringUTFChars(domain, nullptr);
+    const char *s = env->GetStringUTFChars(service, nullptr);
+    const char *e = env->GetStringUTFChars(entityId, nullptr);
+    const char *k = env->GetStringUTFChars(dataKey, nullptr);
+    if (!d || !s || !e || !k) {
+        if (d) env->ReleaseStringUTFChars(domain, d);
+        if (s) env->ReleaseStringUTFChars(service, s);
+        if (e) env->ReleaseStringUTFChars(entityId, e);
+        if (k) env->ReleaseStringUTFChars(dataKey, k);
+        return;
+    }
+
+    std::lock_guard<std::mutex> lock(lvgl_mutex);
+    lv_obj_t *obj = (lv_obj_t *)(intptr_t)handle;
+    if (obj) {
+        widget_action_map[obj] = {d, s, e, k};
+        // widgetType: 0=slider, 1=checkbox, 2=dropdown, 3=roller
+        switch (widgetType) {
+            case 0:
+                lv_obj_add_event_cb(obj, slider_value_cb, LV_EVENT_VALUE_CHANGED, nullptr);
+                break;
+            case 1:
+                lv_obj_add_event_cb(obj, checkbox_value_cb, LV_EVENT_VALUE_CHANGED, nullptr);
+                break;
+            case 2:
+                lv_obj_add_event_cb(obj, dropdown_value_cb, LV_EVENT_VALUE_CHANGED, nullptr);
+                break;
+            case 3:
+                lv_obj_add_event_cb(obj, roller_value_cb, LV_EVENT_VALUE_CHANGED, nullptr);
+                break;
+        }
+    }
+
+    env->ReleaseStringUTFChars(domain, d);
+    env->ReleaseStringUTFChars(service, s);
+    env->ReleaseStringUTFChars(entityId, e);
+    env->ReleaseStringUTFChars(dataKey, k);
+}
+
+JNIEXPORT void JNICALL
 Java_se_petersson_hasper_NativeBridge_layoutSetWidgetId(JNIEnv *env, jobject thiz,
     jlong handle, jstring widgetId)
 {
@@ -1984,8 +2078,8 @@ Java_se_petersson_hasper_NativeBridge_pollAction(JNIEnv *env, jobject thiz) {
     Action a = action_queue.front();
     action_queue.pop();
 
-    /* Format: "type|entity_id|domain|service" */
-    std::string result = a.type + "|" + a.entity_id + "|" + a.domain + "|" + a.service;
+    /* Format: "type|entity_id|domain|service|data" */
+    std::string result = a.type + "|" + a.entity_id + "|" + a.domain + "|" + a.service + "|" + a.data;
     return env->NewStringUTF(result.c_str());
 }
 
@@ -2002,6 +2096,26 @@ Java_se_petersson_hasper_NativeBridge_navigateBack(JNIEnv *env, jobject thiz) {
     }
     show_page_back(home_page);
     return JNI_TRUE;
+}
+
+JNIEXPORT jboolean JNICALL
+Java_se_petersson_hasper_NativeBridge_isInteractiveWidgetPressed(JNIEnv *env, jobject thiz) {
+    if (!lvgl_initialized) return JNI_FALSE;
+    std::lock_guard<std::mutex> lock(lvgl_mutex);
+    lv_indev_t *indev = lv_indev_get_act();
+    if (!indev) indev = lv_indev_get_next(nullptr);
+    if (!indev || indev->proc.types.pointer.act_obj == nullptr) return JNI_FALSE;
+    lv_obj_t *obj = indev->proc.types.pointer.act_obj;
+    // Check if the pressed object is a slider, arc, roller, dropdown, or checkbox
+    const lv_obj_class_t *cls = lv_obj_get_class(obj);
+    if (cls == &lv_slider_class || cls == &lv_arc_class ||
+        cls == &lv_roller_class || cls == &lv_dropdown_class ||
+        cls == &lv_checkbox_class || cls == &lv_bar_class) {
+        return JNI_TRUE;
+    }
+    // Also check if this widget has an action bound
+    if (widget_action_map.count(obj) > 0) return JNI_TRUE;
+    return JNI_FALSE;
 }
 
 JNIEXPORT void JNICALL
@@ -2042,6 +2156,7 @@ Java_se_petersson_hasper_NativeBridge_destroy(JNIEnv *env, jobject thiz) {
     page_map.clear();
     page_order.clear();
     btnmatrix_actions.clear();
+    widget_action_map.clear();
     widget_id_map.clear();
     auto_show_eligible.clear();
     home_page = nullptr;
@@ -2105,6 +2220,7 @@ Java_se_petersson_hasper_NativeBridge_resetLayout(JNIEnv *env, jobject thiz) {
     page_map.clear();
     page_order.clear();
     btnmatrix_actions.clear();
+    widget_action_map.clear();
     widget_id_map.clear();
     auto_show_eligible.clear();
     home_page = nullptr;
