@@ -17,7 +17,9 @@ object NativeBridge {
 
     // ── Layout builder methods (called from YamlLayoutParser) ──
     external fun layoutCreatePage(pageId: String, bgColor: Int)
+    external fun layoutSetPageSkip(pageId: String)
     external fun layoutGetPageHandle(pageId: String): Long
+    external fun layoutGetTopLayer(): Long
     external fun layoutCreateObj(
         parentHandle: Long, x: Int, y: Int, width: Int, height: Int,
         bgColor: Int, bgOpa: Int, radius: Int, borderWidth: Int, borderColor: Int,
@@ -33,7 +35,10 @@ object NativeBridge {
     external fun layoutSetGridCell(handle: Long, colPos: Int, rowPos: Int, colSpan: Int, rowSpan: Int, colAlign: Int, rowAlign: Int)
     external fun layoutSetScrollbarOff(handle: Long)
     external fun layoutSetScrollable(handle: Long)
+    external fun layoutSetWidth(handle: Long, width: Int)
+    external fun layoutSetFlexGrow(handle: Long, grow: Int)
     external fun layoutSetClickable(handle: Long)
+    external fun layoutSetClickThrough(handle: Long)
     external fun layoutSetPageNav(handle: Long, pageId: String)
     external fun layoutSetServiceAction(handle: Long, domain: String, service: String, entityId: String)
     external fun layoutSetWidgetId(handle: Long, widgetId: String)
@@ -48,6 +53,31 @@ object NativeBridge {
     external fun layoutSetTextAlign(handle: Long, align: Int)
     external fun layoutSetHidden(handle: Long)
     external fun layoutShowWidget(widgetId: String)
+    external fun layoutCreateBtnMatrix(
+        parentHandle: Long, labels: Array<String>, actions: Array<String>,
+        width: Int, height: Int, bgColor: Int, bgOpa: Int, align: Int,
+        itemBgColor: Int, itemBgOpa: Int, itemTextColor: Int, itemFontSize: Int
+    ): Long
+    external fun layoutCreateCheckbox(
+        parentHandle: Long, text: String, textColor: Int, checked: Boolean, align: Int
+    ): Long
+    external fun layoutCreateSlider(
+        parentHandle: Long, value: Int, minValue: Int, maxValue: Int,
+        width: Int, height: Int, indicatorColor: Int, knobColor: Int, align: Int
+    ): Long
+    external fun layoutCreateBar(
+        parentHandle: Long, value: Int, minValue: Int, maxValue: Int,
+        width: Int, height: Int, bgColor: Int, bgOpa: Int, indicatorColor: Int,
+        align: Int, x: Int, y: Int
+    ): Long
+    external fun layoutCreateDropdown(
+        parentHandle: Long, options: String, width: Int, textColor: Int, bgColor: Int,
+        align: Int, fontSize: Int
+    ): Long
+    external fun layoutCreateRoller(
+        parentHandle: Long, options: String, visibleRows: Int, textColor: Int, align: Int
+    ): Long
     external fun layoutFinalize(homePageId: String)
+    external fun layoutMarkAutoShow(widgetId: String)
     external fun updateWidgetText(widgetId: String, text: String)
 }

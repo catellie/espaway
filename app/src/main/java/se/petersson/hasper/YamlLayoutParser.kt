@@ -30,6 +30,8 @@ class YamlLayoutParser {
 
     // Font name → size mapping extracted from font: section
     private val fontSizeMap = mutableMapOf<String, Int>()
+    // Default text font size (derived from first non-icon font in font: section, or 14)
+    private var defaultFontSize = 14
 
     // Maps widget ID → list of entity_ids (for label text bindings, supports multi-entity)
     private val widgetEntityBindings = mutableMapOf<String, MutableList<String>>()
@@ -46,8 +48,19 @@ class YamlLayoutParser {
     // Style definitions from YAML
     private val styleDefinitions = mutableMapOf<String, Map<*, *>>()
 
+    // Widget IDs that should auto-show when entity state arrives
+    // (referenced by lvgl.widget.show in sensor on_value sections)
+    private val autoShowWidgetIds = mutableSetOf<String>()
+
     // Track objects with hidden: true so we can hide non-bound ones after parsing
     private val hiddenHandles = mutableListOf<Long>()
+
+    // Clock/time widget IDs detected during parsing
+    private val _timeWidgetIds = mutableListOf<String>()
+    val timeWidgetIds: List<String> get() = _timeWidgetIds
+
+    // When true, force all obj containers to transparent background
+    private var forceTransparentObjs = false
 
     // Warnings for unparsed or partially parsed lambdas
     private val _warnings = mutableListOf<String>()
@@ -106,9 +119,11 @@ class YamlLayoutParser {
         for (page in pages) {
             val pageMap = asMap(page) ?: continue
             val id = pageMap["id"]?.toString() ?: continue
-            if (firstPageId == null) firstPageId = id
+            val skip = pageMap["skip"] == true || pageMap["skip"]?.toString() == "true"
+            if (firstPageId == null && !skip) firstPageId = id
             val bgColor = parseColor(pageMap["bg_color"])
             NativeBridge.layoutCreatePage(id, bgColor)
+            if (skip) NativeBridge.layoutSetPageSkip(id)
         }
 
         // Pass 2: Populate pages with widgets
@@ -140,8 +155,37 @@ class YamlLayoutParser {
             }
         }
 
+        // Pass 2b: Process top_layer widgets (float above all pages)
+        val topLayerMap = asMap(lvgl["top_layer"])
+        if (topLayerMap != null) {
+            val topLayerWidgets = asList(topLayerMap["widgets"])
+            if (topLayerWidgets != null) {
+                val topHandle = NativeBridge.layoutGetTopLayer()
+                if (topHandle != 0L) {
+                    var count = 0
+                    forceTransparentObjs = true
+                    for (widget in topLayerWidgets) {
+                        try {
+                            processWidget(topHandle, widget)
+                            count++
+                        } catch (e: Exception) {
+                            Log.e(TAG, "Error processing top_layer widget: ${e.message}", e)
+                        }
+                    }
+                    forceTransparentObjs = false
+                    if (count > 0) Log.i(TAG, "Processed $count top_layer widgets")
+                }
+            }
+        }
+
         // Pass 3: Register entity bindings
         registerEntityBindings()
+
+        // Mark widgets eligible for auto-show (referenced by lvgl.widget.show in on_value)
+        for (wid in autoShowWidgetIds) {
+            NativeBridge.layoutMarkAutoShow(wid)
+        }
+        Log.i(TAG, "Auto-show widgets: ${autoShowWidgetIds.size}")
 
         // Finalize — use first page as home
         val homePageId = firstPageId ?: "page_home"
@@ -255,7 +299,10 @@ class YamlLayoutParser {
         if (currentId != null && currentSize != null) {
             fontSizeMap[currentId] = if (isIcon) -currentSize else currentSize
         }
-        Log.i(TAG, "Extracted ${fontSizeMap.size} font definitions: $fontSizeMap")
+        // Set default font size from first non-icon text font
+        val firstTextFont = fontSizeMap.values.firstOrNull { it > 0 }
+        if (firstTextFont != null) defaultFontSize = firstTextFont
+        Log.i(TAG, "Extracted ${fontSizeMap.size} font definitions: $fontSizeMap (default=$defaultFontSize)")
     }
 
     private fun stripNonUiSections(yaml: String): String {
@@ -432,6 +479,9 @@ class YamlLayoutParser {
 
         for (action in thenItems) {
             val actionMap = asMap(action) ?: continue
+            // Track widgets shown via on_value (these should auto-show on entity state)
+            val showId = actionMap["lvgl.widget.show"]?.toString()
+            if (showId != null) autoShowWidgetIds.add(showId)
             val update = actionMap["lvgl.label.update"]
             if (update != null) {
                 val m = asMap(update) ?: continue
@@ -446,13 +496,17 @@ class YamlLayoutParser {
                 if (text != null && widgetId !in widgetFormatHints) {
                     val fmtMatch = Regex("""sprintf\(buf,\s*"([^"]+)"""").find(text)
                     if (fmtMatch != null) {
-                        // Simplify multi-placeholder formats like "%.1f%s" where %s is a unit suffix
-                        // Replace trailing %s (°C/°F unit) with a fixed °C
                         var fmt = fmtMatch.groupValues[1]
-                        if (fmt.contains("%s")) {
+                        // Only replace %s with °C when it follows a float format (e.g. "%.1f%s")
+                        // — these are temperature formats where %s is the unit suffix.
+                        if (Regex("""%\.?\d*f%s""").containsMatchIn(fmt)) {
                             fmt = fmt.replace("%s", "\u00B0C")
                         }
-                        widgetFormatHints[widgetId] = fmt
+                        // Skip plain "%s" — it's a trivial passthrough that would block
+                        // the richer type-hint formatting (e.g. media_player → "Playing")
+                        if (fmt != "%s") {
+                            widgetFormatHints[widgetId] = fmt
+                        }
                     }
                 }
             }
@@ -919,9 +973,9 @@ class YamlLayoutParser {
         val m = asMap(widgetDef) ?: return
 
         // Skip unsupported widget types that would render as black boxes
-        val UNSUPPORTED_WIDGETS = setOf("bar", "dropdown", "spinbox", "slider",
-            "arc", "switch", "checkbox", "roller", "textarea", "keyboard",
-            "buttonmatrix", "btnmatrix", "msgbox", "tabview", "tileview")
+        val UNSUPPORTED_WIDGETS = setOf("spinbox",
+            "arc", "switch", "textarea", "keyboard",
+            "msgbox", "tabview", "tileview")
         for (key in UNSUPPORTED_WIDGETS) {
             if (m.containsKey(key)) return
         }
@@ -930,6 +984,13 @@ class YamlLayoutParser {
             m.containsKey("obj") -> processObj(parentHandle, asMap(m["obj"]) ?: return)
             m.containsKey("button") -> processObj(parentHandle, asMap(m["button"]) ?: return)
             m.containsKey("btn") -> processObj(parentHandle, asMap(m["btn"]) ?: return)
+            m.containsKey("buttonmatrix") -> processBtnMatrix(parentHandle, asMap(m["buttonmatrix"]) ?: return)
+            m.containsKey("btnmatrix") -> processBtnMatrix(parentHandle, asMap(m["btnmatrix"]) ?: return)
+            m.containsKey("checkbox") -> processCheckbox(parentHandle, asMap(m["checkbox"]) ?: return)
+            m.containsKey("slider") -> processSlider(parentHandle, asMap(m["slider"]) ?: return)
+            m.containsKey("bar") -> processBar(parentHandle, asMap(m["bar"]) ?: return)
+            m.containsKey("dropdown") -> processDropdown(parentHandle, asMap(m["dropdown"]) ?: return)
+            m.containsKey("roller") -> processRoller(parentHandle, asMap(m["roller"]) ?: return)
             m.containsKey("label") -> processLabel(parentHandle, asMap(m["label"]) ?: return)
             // Direct obj (has widgets key or positioning but no text-only)
             m.containsKey("widgets") -> processObj(parentHandle, m)
@@ -950,12 +1011,13 @@ class YamlLayoutParser {
         val width = parseSize(resolved["width"])
         val height = parseSize(resolved["height"])
         val bgColor = parseColor(resolved["bg_color"])
-        val bgOpa = parseOpa(resolved["bg_opa"])
+        val bgOpa = if (forceTransparentObjs) 0 else parseOpa(resolved["bg_opa"])
         val radius = asInt(resolved["radius"])
         val borderWidth = asInt(resolved["border_width"], -1)
         val borderColor = parseColor(resolved["border_color"])
         val padAll = asInt(resolved["pad_all"], -1)
-        val align = parseAlign(resolved["align"]?.toString())
+        val hasGridCell = resolved["grid_cell_column_pos"] != null || resolved["grid_cell_row_pos"] != null
+        val align = if (hasGridCell) 0 else parseAlign(resolved["align"]?.toString())
 
         val handle = NativeBridge.layoutCreateObj(
             parentHandle, x, y, width, height,
@@ -979,17 +1041,36 @@ class YamlLayoutParser {
             NativeBridge.layoutSetWidgetId(handle, id)
         }
 
+        // Hidden
+        if (resolved["hidden"] == true || resolved["hidden"]?.toString() == "true") {
+            NativeBridge.layoutSetHidden(handle)
+        }
+
+        // Top-layer obj containers must not intercept touches meant for pages below
+        if (forceTransparentObjs) {
+            NativeBridge.layoutSetClickThrough(handle)
+        }
+
         // Layout: flex or grid
-        val layout = asMap(resolved["layout"])
+        val layoutVal = resolved["layout"]
+        val layout = asMap(layoutVal)
         val layoutType = layout?.get("type")?.toString()?.uppercase()
         val flexFlowStr = layout?.get("flex_flow")?.toString()?.uppercase()
-        if (layoutType == "GRID" && layout != null) {
+        // Handle string shorthand: layout: horizontal / layout: vertical
+        if (layout == null && layoutVal != null) {
+            when (layoutVal.toString().uppercase()) {
+                "HORIZONTAL" -> NativeBridge.layoutSetFlex(handle, FLEX_FLOW_MAP["ROW"]!!)
+                "VERTICAL" -> NativeBridge.layoutSetFlex(handle, FLEX_FLOW_MAP["COLUMN"]!!)
+            }
+        } else if (layoutType == "GRID" && layout != null) {
             val cols = parseGridTrack(asList(layout["grid_columns"]))
             val rows = parseGridTrack(asList(layout["grid_rows"]))
             val padCol = asInt(layout["pad_column"], 0)
             val padRow = asInt(layout["pad_row"], 0)
             if (cols.isNotEmpty() && rows.isNotEmpty()) {
                 NativeBridge.layoutSetGrid(handle, cols, rows, padCol, padRow)
+            } else {
+                Log.w(TAG, "GRID: empty cols or rows! raw_cols=${layout["grid_columns"]} raw_rows=${layout["grid_rows"]}")
             }
         } else if (flexFlowStr != null) {
             val flow = FLEX_FLOW_MAP[flexFlowStr] ?: -1
@@ -1006,6 +1087,10 @@ class YamlLayoutParser {
                 if (flexFlowStr == "COLUMN") NativeBridge.layoutSetScrollable(handle)
             }
         }
+
+        // Flex grow
+        val flexGrow = asInt(resolved["flex_grow"], 0)
+        if (flexGrow > 0) NativeBridge.layoutSetFlexGrow(handle, flexGrow)
 
         // Grid cell placement (for children of grid containers)
         val gridColPos = resolved["grid_cell_column_pos"]
@@ -1036,22 +1121,285 @@ class YamlLayoutParser {
 
     }
 
-    private fun processLabel(parentHandle: Long, props: Map<*, *>) {
-        val resolved = resolveStyle(props)
-        val text = resolved["text"]?.toString() ?: ""
-        val textColor = if (resolved["text_color"] != null) parseColor(resolved["text_color"]) else 0xFFFFFF
-        val fontSize = parseFontSize(resolved["text_font"]?.toString())
-        val align = parseAlign(resolved["align"]?.toString())
-        val x = asInt(resolved["x"])
-        val y = asInt(resolved["y"])
+    // FontAwesome → MDI icon mapping for common navigation icons
+    // MDI codepoints in supplementary plane need surrogate pairs in Kotlin/Java
+    private val FA_TO_MDI = mapOf(
+        "\uF053" to String(Character.toChars(0xF0141)),  // fa-chevron-left → mdi-chevron-left
+        "\uF054" to String(Character.toChars(0xF0142)),  // fa-chevron-right → mdi-chevron-right
+        "\uF015" to String(Character.toChars(0xF02DC)),  // fa-home → mdi-home
+        "\uF013" to String(Character.toChars(0xF0493)),  // fa-cog → mdi-cog
+        "\uF1EB" to String(Character.toChars(0xF05A9)),  // fa-wifi → mdi-wifi
+        "\uF0A1" to String(Character.toChars(0xF009A)),  // fa-bullhorn → mdi-bullhorn
+        "\uF011" to String(Character.toChars(0xF0425)),  // fa-power → mdi-power
+    )
 
-        val handle = NativeBridge.layoutCreateLabel(
-            parentHandle, text, textColor, fontSize, align, x, y
+    private fun mapFaToMdi(text: String): String {
+        return FA_TO_MDI[text] ?: text
+    }
+
+    private fun processBtnMatrix(parentHandle: Long, props: Map<*, *>) {
+        val resolved = resolveStyle(props)
+        val rows = asList(resolved["rows"]) ?: return
+
+        val labels = mutableListOf<String>()
+        val actions = mutableListOf<String>()
+
+        for ((rowIdx, row) in rows.withIndex()) {
+            val rowMap = asMap(row) ?: continue
+            val buttons = asList(rowMap["buttons"]) ?: continue
+            for (btn in buttons) {
+                val btnMap = asMap(btn) ?: continue
+                val text = btnMap["text"]?.toString() ?: ""
+                labels.add(mapFaToMdi(text))
+
+                // Extract action
+                val action = btnMap["on_release"] ?: btnMap["on_click"] ?: btnMap["on_press"]
+                val actionStr = extractBtnAction(action)
+                actions.add(actionStr)
+            }
+            // Add newline to last label of this row (except last row) — LVGL row separator
+            if (rowIdx < rows.size - 1 && labels.isNotEmpty()) {
+                labels[labels.size - 1] = labels.last() + "\n"
+            }
+        }
+
+        if (labels.isEmpty()) return
+
+        val width = parseSize(resolved["width"])
+        val height = parseSize(resolved["height"])
+        val bgColor = parseColor(resolved["bg_color"])
+        val bgOpa = parseOpa(resolved["bg_opa"])
+        val align = parseAlign(resolved["align"]?.toString())
+
+        // Item styling from "items:" sub-map
+        val items = asMap(resolved["items"])
+        val itemResolved = if (items != null) resolveStyle(items) else emptyMap<Any, Any>()
+        val itemBgColor = parseColor(itemResolved["bg_color"])
+        val itemBgOpa = if (itemResolved["bg_opa"] != null) parseOpa(itemResolved["bg_opa"]) else bgOpa
+        val itemTextColor = if (itemResolved["text_color"] != null) parseColor(itemResolved["text_color"]) else 0xFFFFFF
+        var itemFontSize = parseFontSize(itemResolved["text_font"]?.toString())
+
+        // If ALL non-empty labels are icon-only (MDI supplementary-plane), use icon font
+        val nonEmptyLabels = labels.map { it.replace("\n", "") }.filter { it.isNotEmpty() }
+        val allIconsOnly = nonEmptyLabels.isNotEmpty() && nonEmptyLabels.all { lbl ->
+            lbl.all { ch -> ch.code > 0xF000 || Character.isHighSurrogate(ch) || Character.isLowSurrogate(ch) }
+        }
+        if (allIconsOnly && itemFontSize > 0) {
+            itemFontSize = -28 // MDI icon font
+        }
+
+        val handle = NativeBridge.layoutCreateBtnMatrix(
+            parentHandle, labels.toTypedArray(), actions.toTypedArray(),
+            width, height, bgColor, bgOpa, align,
+            itemBgColor, itemBgOpa, itemTextColor, itemFontSize
         )
 
         val id = resolved["id"]?.toString()
         if (id != null) {
             NativeBridge.layoutSetWidgetId(handle, id)
+        }
+
+        Log.d(TAG, "  btnmatrix: ${labels.size} buttons, actions=$actions")
+    }
+
+    private fun extractBtnAction(action: Any?): String {
+        if (action == null) return ""
+        // Handle then: wrapper
+        val actionMap = asMap(action)
+        if (actionMap != null) {
+            val then = actionMap["then"]
+            if (then != null) return extractBtnAction(then)
+            if (actionMap.containsKey("lvgl.page.show")) return actionMap["lvgl.page.show"].toString()
+            if (actionMap.containsKey("lvgl.page.next:") || actionMap.containsKey("lvgl.page.next")) return "__next__"
+            if (actionMap.containsKey("lvgl.page.previous:") || actionMap.containsKey("lvgl.page.previous")) return "__prev__"
+            return ""
+        }
+        val actionList = asList(action)
+        if (actionList != null) {
+            for (item in actionList) {
+                val result = extractBtnAction(item)
+                if (result.isNotEmpty()) return result
+            }
+        }
+        // Could be a bare string like "lvgl.page.next:"
+        val str = action.toString()
+        if (str.contains("page.next")) return "__next__"
+        if (str.contains("page.prev")) return "__prev__"
+        return ""
+    }
+
+    private fun processCheckbox(parentHandle: Long, props: Map<*, *>) {
+        val resolved = resolveStyle(props)
+        val text = resolved["text"]?.toString() ?: ""
+        val textColor = if (resolved["text_color"] != null) parseColor(resolved["text_color"]) else 0xFFFFFF
+        val hasGridCell = resolved["grid_cell_column_pos"] != null || resolved["grid_cell_row_pos"] != null
+        val align = if (hasGridCell) 0 else parseAlign(resolved["align"]?.toString())
+        val checked = resolved["checked"] == true || resolved["checked"]?.toString() == "true"
+
+        val handle = NativeBridge.layoutCreateCheckbox(parentHandle, text, textColor, checked, align)
+
+        val id = resolved["id"]?.toString()
+        if (id != null) NativeBridge.layoutSetWidgetId(handle, id)
+        if (resolved["hidden"] == true || resolved["hidden"]?.toString() == "true") {
+            NativeBridge.layoutSetHidden(handle)
+        }
+        applyGridCell(handle, resolved)
+    }
+
+    private fun processSlider(parentHandle: Long, props: Map<*, *>) {
+        val resolved = resolveStyle(props)
+        val value = asInt(resolved["value"], 0)
+        val minValue = asInt(resolved["min_value"], 0)
+        val maxValue = asInt(resolved["max_value"], 100)
+        val width = parseSize(resolved["width"])
+        val height = parseSize(resolved["height"])
+        val align = parseAlign(resolved["align"]?.toString())
+
+        val indicator = asMap(resolved["indicator"])
+        val knob = asMap(resolved["knob"])
+        val indicatorColor = if (indicator != null) parseColor(indicator["bg_color"]) else 0x2196F3
+        val knobColor = if (knob != null) parseColor(knob["bg_color"]) else indicatorColor
+
+        val handle = NativeBridge.layoutCreateSlider(
+            parentHandle, value, minValue, maxValue, width, height,
+            indicatorColor, knobColor, align
+        )
+
+        val id = resolved["id"]?.toString()
+        if (id != null) NativeBridge.layoutSetWidgetId(handle, id)
+        if (resolved["hidden"] == true || resolved["hidden"]?.toString() == "true") {
+            NativeBridge.layoutSetHidden(handle)
+        }
+        applyGridCell(handle, resolved)
+    }
+
+    private fun processBar(parentHandle: Long, props: Map<*, *>) {
+        val resolved = resolveStyle(props)
+        val value = asInt(resolved["value"], 0)
+        val minValue = asInt(resolved["min_value"], 0)
+        val maxValue = asInt(resolved["max_value"], 100)
+        val width = parseSize(resolved["width"])
+        val height = parseSize(resolved["height"])
+        val bgColor = parseColor(resolved["bg_color"])
+        val bgOpa = parseOpa(resolved["bg_opa"])
+        val align = parseAlign(resolved["align"]?.toString())
+        val x = asInt(resolved["x"])
+        val y = asInt(resolved["y"])
+
+        val indicator = asMap(resolved["indicator"])
+        val indicatorColor = if (indicator != null) parseColor(indicator["bg_color"]) else 0x00FF00
+
+        val handle = NativeBridge.layoutCreateBar(
+            parentHandle, value, minValue, maxValue, width, height,
+            bgColor, bgOpa, indicatorColor, align, x, y
+        )
+
+        val id = resolved["id"]?.toString()
+        if (id != null) NativeBridge.layoutSetWidgetId(handle, id)
+        if (resolved["hidden"] == true || resolved["hidden"]?.toString() == "true") {
+            NativeBridge.layoutSetHidden(handle)
+        }
+        applyGridCell(handle, resolved)
+    }
+
+    private fun processDropdown(parentHandle: Long, props: Map<*, *>) {
+        val resolved = resolveStyle(props)
+        val options = asList(resolved["options"])
+        val optionStr = options?.joinToString("\n") { it.toString() } ?: ""
+        val width = parseSize(resolved["width"])
+        val textColor = if (resolved["text_color"] != null) parseColor(resolved["text_color"]) else 0xFFFFFF
+        val bgColor = parseColor(resolved["bg_color"])
+        val hasGridCell = resolved["grid_cell_column_pos"] != null || resolved["grid_cell_row_pos"] != null
+        val align = if (hasGridCell) 0 else parseAlign(resolved["align"]?.toString())
+        val fontSize = parseFontSize(resolved["text_font"]?.toString())
+
+        val handle = NativeBridge.layoutCreateDropdown(
+            parentHandle, optionStr, width, textColor, bgColor, align, fontSize
+        )
+
+        val id = resolved["id"]?.toString()
+        if (id != null) NativeBridge.layoutSetWidgetId(handle, id)
+        if (resolved["hidden"] == true || resolved["hidden"]?.toString() == "true") {
+            NativeBridge.layoutSetHidden(handle)
+        }
+        applyGridCell(handle, resolved)
+    }
+
+    private fun processRoller(parentHandle: Long, props: Map<*, *>) {
+        val resolved = resolveStyle(props)
+        val options = asList(resolved["options"])
+        val optionStr = options?.joinToString("\n") { it.toString() } ?: ""
+        val visibleRows = asInt(resolved["visible_row_count"], 3)
+        val textColor = if (resolved["text_color"] != null) parseColor(resolved["text_color"]) else 0xAAAAAA
+        val align = parseAlign(resolved["align"]?.toString())
+
+        val handle = NativeBridge.layoutCreateRoller(
+            parentHandle, optionStr, visibleRows, textColor, align
+        )
+
+        val id = resolved["id"]?.toString()
+        if (id != null) NativeBridge.layoutSetWidgetId(handle, id)
+        if (resolved["hidden"] == true || resolved["hidden"]?.toString() == "true") {
+            NativeBridge.layoutSetHidden(handle)
+        }
+        applyGridCell(handle, resolved)
+    }
+
+    /** Apply grid cell placement if grid_cell_* properties are present */
+    private fun applyGridCell(handle: Long, resolved: Map<*, *>) {
+        val gridColPos = resolved["grid_cell_column_pos"]
+        val gridRowPos = resolved["grid_cell_row_pos"]
+        if (gridColPos != null || gridRowPos != null) {
+            NativeBridge.layoutSetGridCell(
+                handle,
+                asInt(gridColPos), asInt(gridRowPos),
+                asInt(resolved["grid_cell_column_span"], 1),
+                asInt(resolved["grid_cell_row_span"], 1),
+                parseGridAlign(resolved["grid_cell_x_align"]?.toString()),
+                parseGridAlign(resolved["grid_cell_y_align"]?.toString())
+            )
+        }
+    }
+
+    private fun processLabel(parentHandle: Long, props: Map<*, *>) {
+        val resolved = resolveStyle(props)
+        var text = resolved["text"]?.toString() ?: ""
+        // Detect C/C++ lambda code rendered as text and replace with placeholder
+        if (text.contains("return ") && (text.contains(";") || text.contains("sprintf"))) {
+            text = " "
+        }
+        val textColor = if (resolved["text_color"] != null) parseColor(resolved["text_color"]) else 0xFFFFFF
+        val fontSize = parseFontSize(resolved["text_font"]?.toString())
+        val x = asInt(resolved["x"])
+        val y = asInt(resolved["y"])
+        // Don't set obj align when widget is grid-positioned — it conflicts with grid layout
+        val hasGridCell = resolved["grid_cell_column_pos"] != null || resolved["grid_cell_row_pos"] != null
+        val align = if (hasGridCell) 0 else parseAlign(resolved["align"]?.toString())
+
+        val handle = NativeBridge.layoutCreateLabel(
+            parentHandle, text, textColor, fontSize, align, x, y
+        )
+
+        // Width (some labels specify width: 100% for text wrapping in flex layouts)
+        // Skip width for grid cell children — the grid alignment handles sizing;
+        // a percentage width (like 100%) would be relative to the grid container,
+        // not the cell, causing the label to overflow its cell.
+        val width = parseSize(resolved["width"])
+        if (width != 0 && !hasGridCell) {
+            NativeBridge.layoutSetWidth(handle, width)
+        }
+        // flex_grow
+        val flexGrow = asInt(resolved["flex_grow"], 0)
+        if (flexGrow > 0) NativeBridge.layoutSetFlexGrow(handle, flexGrow)
+
+        val id = resolved["id"]?.toString()
+        if (id != null) {
+            NativeBridge.layoutSetWidgetId(handle, id)
+            // Detect clock/time widgets by ID or text pattern
+            val idLower = id.lowercase()
+            if (idLower.contains("time") || idLower.contains("clock")) {
+                _timeWidgetIds.add(id)
+            }
         }
 
         // Text alignment within label
@@ -1066,17 +1414,24 @@ class YamlLayoutParser {
             if (ta > 0) NativeBridge.layoutSetTextAlign(handle, ta)
         }
 
+        // Hidden
+        if (resolved["hidden"] == true || resolved["hidden"]?.toString() == "true") {
+            NativeBridge.layoutSetHidden(handle)
+        }
+
         // Grid cell placement (labels can be direct grid children)
         val gridColPos = resolved["grid_cell_column_pos"]
         val gridRowPos = resolved["grid_cell_row_pos"]
         if (gridColPos != null || gridRowPos != null) {
+            val col = asInt(gridColPos)
+            val row = asInt(gridRowPos)
+            val xAlign = parseGridAlign(resolved["grid_cell_x_align"]?.toString())
+            val yAlign = parseGridAlign(resolved["grid_cell_y_align"]?.toString())
             NativeBridge.layoutSetGridCell(
-                handle,
-                asInt(gridColPos), asInt(gridRowPos),
+                handle, col, row,
                 asInt(resolved["grid_cell_column_span"], 1),
                 asInt(resolved["grid_cell_row_span"], 1),
-                parseGridAlign(resolved["grid_cell_x_align"]?.toString()),
-                parseGridAlign(resolved["grid_cell_y_align"]?.toString())
+                xAlign, yAlign
             )
         }
 
@@ -1227,7 +1582,7 @@ class YamlLayoutParser {
     /** Parse font name to a size. Positive = text font, negative = icon (MDI) font.
      *  E.g. "montserrat_22" → 22, "icon_font_55" → -48, "iconfont_small" → -28 */
     private fun parseFontSize(fontName: String?): Int {
-        if (fontName == null) return 14
+        if (fontName == null) return defaultFontSize
         // Check font definitions extracted from font: section first
         val mapped = fontSizeMap[fontName]
         if (mapped != null) return mapped
@@ -1235,7 +1590,7 @@ class YamlLayoutParser {
         val lower = fontName.lowercase()
         val isIcon = lower.contains("icon") || lower.contains("mdi")
         val match = Regex("(\\d+)$").find(fontName)
-        val size = match?.groupValues?.get(1)?.toIntOrNull() ?: if (isIcon) 28 else 14
+        val size = match?.groupValues?.get(1)?.toIntOrNull() ?: if (isIcon) 28 else defaultFontSize
         return if (isIcon) -size else size
     }
 

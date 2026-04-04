@@ -204,9 +204,9 @@ class MainActivity : AppCompatActivity() {
         try {
             val warnings: List<String>
             if (yamlContent.contains("\nlvgl:") || yamlContent.startsWith("lvgl:")) {
-                clockWidgetIds = listOf("lbl_time")
                 val parser = YamlLayoutParser()
                 warnings = parser.parse(yamlContent)
+                clockWidgetIds = parser.timeWidgetIds.ifEmpty { listOf("lbl_time") }
                 // Push demo data so pages look populated without a real HA connection
                 parser.pushDemoData()
             } else if (yamlContent.contains("\ndisplay:") && yamlContent.contains("lambda:")) {
@@ -243,13 +243,25 @@ class MainActivity : AppCompatActivity() {
             val newLayoutId = layoutManager.activeLayoutId
             if (currentLayoutId != null && currentLayoutId != newLayoutId) {
                 Log.i(TAG, "Layout changed from $currentLayoutId to $newLayoutId")
-                val yaml = layoutManager.getLayoutContent(newLayoutId)
-                val (w, h) = if (yaml != null) layoutManager.detectResolution(yaml) else Pair(480, 480)
-                binding.lvglSurface.reinitializeAndReload(w, h) { loadLayout() }
-                // Re-push all cached entity states
-                viewModel.pushAllEntityStates()
+                binding.loadingOverlay.visibility = android.view.View.VISIBLE
+                // Stop render thread immediately — do NOT let onResume restart it
+                binding.lvglSurface.onPause()
+                // Post to next frame so spinner renders before heavy work
+                binding.root.post {
+                    val yaml = layoutManager.getLayoutContent(newLayoutId)
+                    val (w, h) = if (yaml != null) layoutManager.detectResolution(yaml) else Pair(480, 480)
+                    binding.lvglSurface.reinitializeAndReload(w, h) {
+                        loadLayout()
+                        binding.loadingOverlay.visibility = android.view.View.GONE
+                    }
+                    // Re-push all cached entity states
+                    viewModel.pushAllEntityStates()
+                    // Update clock immediately so time shows without waiting for next tick
+                    clockRunnable.run()
+                }
+            } else {
+                binding.lvglSurface.onResume()
             }
-            binding.lvglSurface.onResume()
             clockRunnable.run()
         }
     }

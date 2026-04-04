@@ -5,8 +5,10 @@
 #include <stdlib.h>
 #include <time.h>
 #include <map>
+#include <set>
 #include <string>
 #include <vector>
+#include <deque>
 #include <mutex>
 #include <queue>
 
@@ -70,8 +72,16 @@ static std::map<lv_obj_t*, std::string> widget_ptr_format_map;  // resolved afte
 
 /* ── Page and widget maps (dynamic layout) ── */
 static std::map<std::string, lv_obj_t*> page_map;       // page_id → screen object
+static std::vector<lv_obj_t*> page_order;               // pages in creation order
 static std::map<std::string, lv_obj_t*> widget_id_map;  // widget_id → LVGL object
 static lv_obj_t *home_page = nullptr;
+
+/* Widgets eligible for auto-show on entity state arrival
+   (referenced by lvgl.widget.show in sensor on_value sections) */
+static std::set<lv_obj_t*> auto_show_eligible;
+
+/* Btnmatrix: map btnmatrix obj → vector of action strings per button */
+static std::map<lv_obj_t*, std::vector<std::string>> btnmatrix_actions;
 
 /* Track navigation for back key */
 static lv_obj_t *current_page = nullptr;
@@ -80,14 +90,74 @@ static lv_obj_t *temp_blank_screen = nullptr;
 /* Last widget that had a service action set — for auto-binding */
 static lv_obj_t *last_action_widget = nullptr;
 
+/* Check if a page pointer is still in our page_map (i.e. not freed) */
+static bool is_valid_page(lv_obj_t *page) {
+    if (!page) return false;
+    for (auto &kv : page_map) {
+        if (kv.second == page) return true;
+    }
+    return false;
+}
+
 static void show_page(lv_obj_t *page) {
+    if (!is_valid_page(page)) return;
     current_page = page;
-    lv_scr_load_anim(page, LV_SCR_LOAD_ANIM_MOVE_LEFT, 200, 0, false);
+    /* Clear stale transition state to prevent prev_scr rendering over act_scr */
+    lv_disp_t *d = lv_disp_get_default();
+    if (d) { d->prev_scr = NULL; d->draw_prev_over_act = false; }
+    lv_scr_load(page);
 }
 
 static void show_page_back(lv_obj_t *page) {
+    if (!is_valid_page(page)) return;
     current_page = page;
-    lv_scr_load_anim(page, LV_SCR_LOAD_ANIM_MOVE_RIGHT, 200, 0, false);
+    lv_disp_t *d = lv_disp_get_default();
+    if (d) { d->prev_scr = NULL; d->draw_prev_over_act = false; }
+    lv_scr_load(page);
+}
+
+static void show_next_page() {
+    if (page_order.empty()) return;
+    int idx = -1;
+    for (int i = 0; i < (int)page_order.size(); i++) {
+        if (page_order[i] == current_page) { idx = i; break; }
+    }
+    int next = (idx + 1) % (int)page_order.size();
+    show_page(page_order[next]);
+}
+
+static void show_prev_page() {
+    if (page_order.empty()) return;
+    int idx = 0;
+    for (int i = 0; i < (int)page_order.size(); i++) {
+        if (page_order[i] == current_page) { idx = i; break; }
+    }
+    int prev = (idx - 1 + (int)page_order.size()) % (int)page_order.size();
+    show_page_back(page_order[prev]);
+}
+
+static void btnmatrix_click_cb(lv_event_t *e) {
+    lv_obj_t *btnm = lv_event_get_target(e);
+    uint16_t btn_id = lv_btnmatrix_get_selected_btn(btnm);
+    if (btn_id == LV_BTNMATRIX_BTN_NONE) return;
+
+    auto it = btnmatrix_actions.find(btnm);
+    if (it == btnmatrix_actions.end() || btn_id >= it->second.size()) return;
+
+    const std::string &action = it->second[btn_id];
+    if (action == "__next__") {
+        show_next_page();
+    } else if (action == "__prev__") {
+        show_prev_page();
+    } else if (action == "__home__") {
+        if (home_page) show_page(home_page);
+    } else if (!action.empty()) {
+        // Page navigation by ID
+        auto pit = page_map.find(action);
+        if (pit != page_map.end()) {
+            show_page(pit->second);
+        }
+    }
 }
 
 /* ── Style a button based on on/off ── */
@@ -144,7 +214,8 @@ static void nav_click_cb(lv_event_t *e) {
 }
 
 /* ── Font helper ── */
-/* Positive size = text font, negative size = MDI icon font */
+/* Positive size = text font (LVGL built-in montserrat, includes symbols),
+   negative size = MDI icon font */
 static const lv_font_t* get_font(int size) {
     if (size < 0) {
         /* Icon font: use closest MDI size */
@@ -152,18 +223,20 @@ static const lv_font_t* get_font(int size) {
         if (icon_size <= 36) return &mdi_icons_28;
         return &mdi_icons_48;
     }
-    switch (size) {
-        case 10: return &hasper_font_10;
-        case 12: return &hasper_font_12;
-        case 16: return &hasper_font_16;
-        case 18: return &hasper_font_18;
-        case 20: return &hasper_font_20;
-        case 22: return &hasper_font_22;
-        case 24: return &hasper_font_24;
-        case 28: return &hasper_font_28;
-        case 48: return &hasper_font_48;
-        default: return &hasper_font_14;
-    }
+    /* Use custom hasper fonts — Roboto-Medium with 0x20-0xFF (covers åäö)
+       plus FontAwesome symbols and some MDI glyphs.
+       Fallback font (set below) chains to LVGL montserrat for LV_SYMBOL_* glyphs. */
+    /* Pick the closest available hasper font size */
+    if (size <= 10) return &hasper_font_10;
+    if (size <= 12) return &hasper_font_12;
+    if (size <= 14) return &hasper_font_14;
+    if (size <= 16) return &hasper_font_16;
+    if (size <= 18) return &hasper_font_18;
+    if (size <= 20) return &hasper_font_20;
+    if (size <= 22) return &hasper_font_22;
+    if (size <= 24) return &hasper_font_24;
+    if (size <= 28) return &hasper_font_28;
+    return &hasper_font_48;  /* 30, 40, 120, etc. → largest available */
 }
 
 /* ── Format a multi-entity label from cached values ── */
@@ -502,6 +575,18 @@ static void update_lights_summary() {
     lv_label_set_text(it->second, buf);
 }
 
+/* Auto-show a hidden widget and trigger parent re-layout (for grid/flex).
+   Only widgets marked as auto-show eligible (via lvgl.widget.show in on_value)
+   are shown; others remain hidden (their visibility is automation-controlled). */
+static inline void auto_show_if_hidden(lv_obj_t *obj) {
+    if (lv_obj_has_flag(obj, LV_OBJ_FLAG_HIDDEN) &&
+        auto_show_eligible.count(obj)) {
+        lv_obj_clear_flag(obj, LV_OBJ_FLAG_HIDDEN);
+        lv_obj_t *parent = lv_obj_get_parent(obj);
+        if (parent) lv_obj_mark_layout_as_dirty(parent);
+    }
+}
+
 /* ── Update icon colors based on entity states ── */
 static void update_icon_colors(const std::string &changed_entity) {
     auto it = entity_icon_map.find(changed_entity);
@@ -511,6 +596,7 @@ static void update_icon_colors(const std::string &changed_entity) {
     lv_color_t err_color = lv_color_hex(0xFF453A);    // red for unavailable/unknown
 
     for (auto *icon : it->second) {
+        auto_show_if_hidden(icon);
         // Check if ANY entity bound to this icon is "on"
         auto ie_it = icon_widget_entities_map.find(icon);
         if (ie_it == icon_widget_entities_map.end()) continue;
@@ -639,6 +725,7 @@ static void update_dot_colors(const std::string &changed_entity) {
     lv_color_t red = lv_color_hex(0xFF453A);           // unavailable
 
     for (auto *dot : it->second) {
+        auto_show_if_hidden(dot);
         auto de_it = dot_widget_entities_map.find(dot);
         if (de_it == dot_widget_entities_map.end()) continue;
 
@@ -673,6 +760,10 @@ Java_se_petersson_hasper_NativeBridge_init(JNIEnv *env, jobject thiz, jint width
     lv_android_disp_init(width, height);
     lv_android_indev_init();
 
+    // Ensure top_layer is clean after reinit
+    lv_obj_t *top = lv_layer_top();
+    if (top) lv_obj_clean(top);
+
     lvgl_initialized = true;
     __android_log_print(ANDROID_LOG_INFO, TAG, "LVGL initialized %dx%d", width, height);
 }
@@ -700,6 +791,7 @@ Java_se_petersson_hasper_NativeBridge_layoutCreatePage(JNIEnv *env, jobject thiz
     lv_obj_clear_flag(page, LV_OBJ_FLAG_SCROLLABLE);
 
     page_map[id] = page;
+    page_order.push_back(page);
     __android_log_print(ANDROID_LOG_DEBUG, TAG, "Created page: %s", id);
 
     env->ReleaseStringUTFChars(pageId, id);
@@ -718,6 +810,24 @@ Java_se_petersson_hasper_NativeBridge_layoutGetPageHandle(JNIEnv *env, jobject t
 
     env->ReleaseStringUTFChars(pageId, id);
     return result;
+}
+
+JNIEXPORT void JNICALL
+Java_se_petersson_hasper_NativeBridge_layoutSetPageSkip(JNIEnv *env, jobject thiz,
+    jstring pageId)
+{
+    const char *id = env->GetStringUTFChars(pageId, nullptr);
+    if (!id) return;
+
+    std::lock_guard<std::mutex> lock(lvgl_mutex);
+    auto it = page_map.find(id);
+    if (it != page_map.end()) {
+        // Remove from page_order so prev/next navigation skips this page
+        auto &v = page_order;
+        v.erase(std::remove(v.begin(), v.end(), it->second), v.end());
+    }
+
+    env->ReleaseStringUTFChars(pageId, id);
 }
 
 JNIEXPORT jlong JNICALL
@@ -838,8 +948,8 @@ Java_se_petersson_hasper_NativeBridge_layoutSetGradient(JNIEnv *env, jobject thi
 
 /* Grid column/row descriptors are stored here so they outlive the JNI call.
    LVGL keeps a pointer to the arrays passed to lv_obj_set_grid_dsc_array(). */
-static std::vector<std::vector<lv_coord_t>> grid_col_dscs;
-static std::vector<std::vector<lv_coord_t>> grid_row_dscs;
+static std::deque<std::vector<lv_coord_t>> grid_col_dscs;
+static std::deque<std::vector<lv_coord_t>> grid_row_dscs;
 
 JNIEXPORT void JNICALL
 Java_se_petersson_hasper_NativeBridge_layoutSetGrid(JNIEnv *env, jobject thiz,
@@ -875,6 +985,7 @@ Java_se_petersson_hasper_NativeBridge_layoutSetGrid(JNIEnv *env, jobject thiz,
         grid_row_dscs.back().data());
     lv_obj_set_style_pad_column(obj, padColumn, LV_PART_MAIN);
     lv_obj_set_style_pad_row(obj, padRow, LV_PART_MAIN);
+
 }
 
 JNIEXPORT void JNICALL
@@ -885,6 +996,16 @@ Java_se_petersson_hasper_NativeBridge_layoutSetGridCell(JNIEnv *env, jobject thi
     std::lock_guard<std::mutex> lock(lvgl_mutex);
     lv_obj_t *obj = (lv_obj_t *)(intptr_t)handle;
     if (!obj) return;
+    /* For non-STRETCH column alignment, force the child to SIZE_CONTENT width
+       so it sizes to its actual content, not the parent's width.
+       Without this, labels end up 100% of parent width and get positioned
+       off-screen with END/CENTER alignment. */
+    if (colAlign != LV_GRID_ALIGN_STRETCH) {
+        lv_obj_set_width(obj, LV_SIZE_CONTENT);
+    }
+    if (rowAlign != LV_GRID_ALIGN_STRETCH) {
+        lv_obj_set_height(obj, LV_SIZE_CONTENT);
+    }
     lv_obj_set_grid_cell(obj,
         (lv_grid_align_t)colAlign, colPos, colSpan,
         (lv_grid_align_t)rowAlign, rowPos, rowSpan);
@@ -917,6 +1038,28 @@ Java_se_petersson_hasper_NativeBridge_layoutSetScrollable(JNIEnv *env, jobject t
 }
 
 JNIEXPORT void JNICALL
+Java_se_petersson_hasper_NativeBridge_layoutSetWidth(JNIEnv *env, jobject thiz,
+    jlong handle, jint width)
+{
+    std::lock_guard<std::mutex> lock(lvgl_mutex);
+    lv_obj_t *obj = (lv_obj_t *)(intptr_t)handle;
+    if (!obj) return;
+    if (width == -1001) lv_obj_set_width(obj, LV_SIZE_CONTENT);
+    else if (width <= -1 && width >= -1000) lv_obj_set_width(obj, lv_pct(-width));
+    else lv_obj_set_width(obj, (lv_coord_t)width);
+}
+
+JNIEXPORT void JNICALL
+Java_se_petersson_hasper_NativeBridge_layoutSetFlexGrow(JNIEnv *env, jobject thiz,
+    jlong handle, jint grow)
+{
+    std::lock_guard<std::mutex> lock(lvgl_mutex);
+    lv_obj_t *obj = (lv_obj_t *)(intptr_t)handle;
+    if (!obj) return;
+    lv_obj_set_flex_grow(obj, (uint8_t)grow);
+}
+
+JNIEXPORT void JNICALL
 Java_se_petersson_hasper_NativeBridge_layoutSetClickable(JNIEnv *env, jobject thiz,
     jlong handle)
 {
@@ -925,6 +1068,16 @@ Java_se_petersson_hasper_NativeBridge_layoutSetClickable(JNIEnv *env, jobject th
     if (!obj) return;
     lv_obj_add_flag(obj, LV_OBJ_FLAG_CLICKABLE);
     lv_obj_set_style_bg_color(obj, lv_color_hex(0x2C2C2E), LV_PART_MAIN | LV_STATE_PRESSED);
+}
+
+JNIEXPORT void JNICALL
+Java_se_petersson_hasper_NativeBridge_layoutSetClickThrough(JNIEnv *env, jobject thiz,
+    jlong handle)
+{
+    std::lock_guard<std::mutex> lock(lvgl_mutex);
+    lv_obj_t *obj = (lv_obj_t *)(intptr_t)handle;
+    if (!obj) return;
+    lv_obj_clear_flag(obj, LV_OBJ_FLAG_CLICKABLE);
 }
 
 JNIEXPORT void JNICALL
@@ -1154,6 +1307,11 @@ Java_se_petersson_hasper_NativeBridge_layoutShowWidget(JNIEnv *env, jobject thiz
     auto it = widget_id_map.find(wid);
     if (it != widget_id_map.end() && it->second) {
         lv_obj_clear_flag(it->second, LV_OBJ_FLAG_HIDDEN);
+        /* Mark parent layout dirty so grid/flex repositions the now-visible child */
+        lv_obj_t *parent = lv_obj_get_parent(it->second);
+        if (parent) {
+            lv_obj_mark_layout_as_dirty(parent);
+        }
     }
     env->ReleaseStringUTFChars(widgetId, wid);
 }
@@ -1192,6 +1350,280 @@ Java_se_petersson_hasper_NativeBridge_layoutSetMediaDisplayName(JNIEnv *env, job
     __android_log_print(ANDROID_LOG_DEBUG, TAG, "Media display name: %s → %s", eid, name);
     env->ReleaseStringUTFChars(entityId, eid);
     env->ReleaseStringUTFChars(displayName, name);
+}
+
+JNIEXPORT jlong JNICALL
+Java_se_petersson_hasper_NativeBridge_layoutGetTopLayer(JNIEnv *env, jobject thiz)
+{
+    std::lock_guard<std::mutex> lock(lvgl_mutex);
+    lv_obj_t *top = lv_layer_top();
+    __android_log_print(ANDROID_LOG_DEBUG, TAG, "Top layer handle: %p", top);
+    return reinterpret_cast<jlong>(top);
+}
+
+JNIEXPORT jlong JNICALL
+Java_se_petersson_hasper_NativeBridge_layoutCreateBtnMatrix(JNIEnv *env, jobject thiz,
+    jlong parentHandle, jobjectArray labels, jobjectArray actions,
+    jint width, jint height, jint bgColor, jint bgOpa, jint align,
+    jint itemBgColor, jint itemBgOpa, jint itemTextColor, jint itemFontSize)
+{
+    std::lock_guard<std::mutex> lock(lvgl_mutex);
+    lv_obj_t *parent = (lv_obj_t *)(intptr_t)parentHandle;
+    if (!parent) return 0;
+
+    int labelCount = env->GetArrayLength(labels);
+    int actionCount = env->GetArrayLength(actions);
+
+    // Build the LVGL button map (null-terminated string array)
+    // LVGL takes ownership of the content, so we use static storage
+    static std::vector<std::string> label_storage;
+    static std::vector<const char*> btn_map;
+    label_storage.clear();
+    btn_map.clear();
+
+    for (int i = 0; i < labelCount; i++) {
+        jstring js = (jstring)env->GetObjectArrayElement(labels, i);
+        const char *s = env->GetStringUTFChars(js, nullptr);
+        label_storage.push_back(s ? s : "");
+        if (s) env->ReleaseStringUTFChars(js, s);
+    }
+    // Build map with newline separators between rows
+    // Labels already include "\n" at row boundaries from Kotlin
+    for (auto &s : label_storage) {
+        btn_map.push_back(s.c_str());
+    }
+    btn_map.push_back(""); // null terminator for LVGL
+
+    lv_obj_t *btnm = lv_btnmatrix_create(parent);
+    lv_btnmatrix_set_map(btnm, btn_map.data());
+
+    // Size
+    auto decode_size = [](int val) -> lv_coord_t {
+        if (val == -1001) return LV_SIZE_CONTENT;
+        if (val <= -1 && val >= -1000) return lv_pct(-val);
+        return (lv_coord_t)val;
+    };
+    if (width != 0) lv_obj_set_width(btnm, decode_size(width));
+    if (height != 0) lv_obj_set_height(btnm, decode_size(height));
+    if (align > 0) lv_obj_align(btnm, (lv_align_t)align, 0, 0);
+
+    // Background style
+    lv_obj_set_style_bg_color(btnm, lv_color_hex(bgColor), LV_PART_MAIN);
+    lv_obj_set_style_bg_opa(btnm, (lv_opa_t)bgOpa, LV_PART_MAIN);
+    lv_obj_set_style_border_width(btnm, 0, LV_PART_MAIN);
+    lv_obj_set_style_pad_all(btnm, 2, LV_PART_MAIN);
+
+    // Item (button) style
+    lv_obj_set_style_bg_color(btnm, lv_color_hex(itemBgColor), LV_PART_ITEMS);
+    lv_obj_set_style_bg_opa(btnm, (lv_opa_t)itemBgOpa, LV_PART_ITEMS);
+    lv_obj_set_style_text_color(btnm, lv_color_hex(itemTextColor), LV_PART_ITEMS);
+    lv_obj_set_style_border_width(btnm, 0, LV_PART_ITEMS);
+    lv_obj_set_style_shadow_width(btnm, 0, LV_PART_ITEMS);
+    if (itemFontSize != 0) {
+        const lv_font_t *font = get_font(itemFontSize);
+        if (font) lv_obj_set_style_text_font(btnm, font, LV_PART_ITEMS);
+    }
+
+    // Store actions
+    std::vector<std::string> action_vec;
+    for (int i = 0; i < actionCount; i++) {
+        jstring js = (jstring)env->GetObjectArrayElement(actions, i);
+        const char *s = env->GetStringUTFChars(js, nullptr);
+        action_vec.push_back(s ? s : "");
+        if (s) env->ReleaseStringUTFChars(js, s);
+    }
+    btnmatrix_actions[btnm] = std::move(action_vec);
+
+    lv_obj_add_event_cb(btnm, btnmatrix_click_cb, LV_EVENT_VALUE_CHANGED, nullptr);
+
+    __android_log_print(ANDROID_LOG_DEBUG, TAG, "Created btnmatrix: %d buttons, %d actions",
+        labelCount, actionCount);
+
+    return reinterpret_cast<jlong>(btnm);
+}
+
+// ── Checkbox ──
+JNIEXPORT jlong JNICALL
+Java_se_petersson_hasper_NativeBridge_layoutCreateCheckbox(JNIEnv *env, jobject thiz,
+    jlong parentHandle, jstring text, jint textColor, jboolean checked, jint align)
+{
+    const char *txt = env->GetStringUTFChars(text, nullptr);
+    if (!txt) return 0;
+
+    std::lock_guard<std::mutex> lock(lvgl_mutex);
+    lv_obj_t *parent = (lv_obj_t *)(intptr_t)parentHandle;
+    if (!parent) { env->ReleaseStringUTFChars(text, txt); return 0; }
+
+    lv_obj_t *cb = lv_checkbox_create(parent);
+    lv_checkbox_set_text(cb, txt);
+    lv_obj_set_style_text_color(cb, lv_color_hex(textColor), LV_PART_MAIN);
+    lv_obj_set_style_pad_column(cb, 8, LV_PART_MAIN);
+    // Style the indicator (tick box)
+    lv_obj_set_style_border_color(cb, lv_color_hex(0x888888), LV_PART_INDICATOR);
+    lv_obj_set_style_border_width(cb, 2, LV_PART_INDICATOR);
+    lv_obj_set_style_bg_color(cb, lv_color_hex(0x2196F3), LV_PART_INDICATOR | LV_STATE_CHECKED);
+    if (checked) lv_obj_add_state(cb, LV_STATE_CHECKED);
+    if (align > 0) lv_obj_align(cb, (lv_align_t)align, 0, 0);
+
+    env->ReleaseStringUTFChars(text, txt);
+    return reinterpret_cast<jlong>(cb);
+}
+
+// ── Slider ──
+JNIEXPORT jlong JNICALL
+Java_se_petersson_hasper_NativeBridge_layoutCreateSlider(JNIEnv *env, jobject thiz,
+    jlong parentHandle, jint value, jint minValue, jint maxValue,
+    jint width, jint height, jint indicatorColor, jint knobColor, jint align)
+{
+    std::lock_guard<std::mutex> lock(lvgl_mutex);
+    lv_obj_t *parent = (lv_obj_t *)(intptr_t)parentHandle;
+    if (!parent) return 0;
+
+    lv_obj_t *slider = lv_slider_create(parent);
+    lv_slider_set_range(slider, minValue, maxValue);
+    lv_slider_set_value(slider, value, LV_ANIM_OFF);
+
+    auto decode_size = [](int val) -> lv_coord_t {
+        if (val == -1001) return LV_SIZE_CONTENT;
+        if (val <= -1 && val >= -1000) return lv_pct(-val);
+        return (lv_coord_t)val;
+    };
+    if (width != 0) lv_obj_set_width(slider, decode_size(width));
+    if (height != 0) lv_obj_set_height(slider, decode_size(height));
+
+    lv_obj_set_style_bg_color(slider, lv_color_hex(0x333333), LV_PART_MAIN);
+    lv_obj_set_style_bg_color(slider, lv_color_hex(indicatorColor), LV_PART_INDICATOR);
+    lv_obj_set_style_bg_color(slider, lv_color_hex(knobColor), LV_PART_KNOB);
+    lv_obj_set_style_pad_all(slider, 3, LV_PART_KNOB);
+    if (align > 0) lv_obj_align(slider, (lv_align_t)align, 0, 0);
+
+    return reinterpret_cast<jlong>(slider);
+}
+
+// ── Bar (read-only progress bar) ──
+JNIEXPORT jlong JNICALL
+Java_se_petersson_hasper_NativeBridge_layoutCreateBar(JNIEnv *env, jobject thiz,
+    jlong parentHandle, jint value, jint minValue, jint maxValue,
+    jint width, jint height, jint bgColor, jint bgOpa, jint indicatorColor,
+    jint align, jint x, jint y)
+{
+    std::lock_guard<std::mutex> lock(lvgl_mutex);
+    lv_obj_t *parent = (lv_obj_t *)(intptr_t)parentHandle;
+    if (!parent) return 0;
+
+    lv_obj_t *bar = lv_bar_create(parent);
+    lv_bar_set_range(bar, minValue, maxValue);
+    lv_bar_set_value(bar, value, LV_ANIM_OFF);
+
+    auto decode_size = [](int val) -> lv_coord_t {
+        if (val == -1001) return LV_SIZE_CONTENT;
+        if (val <= -1 && val >= -1000) return lv_pct(-val);
+        return (lv_coord_t)val;
+    };
+    if (width != 0) lv_obj_set_width(bar, decode_size(width));
+    if (height != 0) lv_obj_set_height(bar, decode_size(height));
+    if (x != 0 || y != 0) lv_obj_set_pos(bar, x, y);
+
+    lv_obj_set_style_bg_color(bar, lv_color_hex(bgColor), LV_PART_MAIN);
+    lv_obj_set_style_bg_opa(bar, (lv_opa_t)bgOpa, LV_PART_MAIN);
+    lv_obj_set_style_bg_color(bar, lv_color_hex(indicatorColor), LV_PART_INDICATOR);
+    if (align > 0) lv_obj_align(bar, (lv_align_t)align, 0, 0);
+
+    return reinterpret_cast<jlong>(bar);
+}
+
+// ── Dropdown ──
+JNIEXPORT jlong JNICALL
+Java_se_petersson_hasper_NativeBridge_layoutCreateDropdown(JNIEnv *env, jobject thiz,
+    jlong parentHandle, jstring options, jint width, jint textColor, jint bgColor,
+    jint align, jint fontSize)
+{
+    const char *opts = env->GetStringUTFChars(options, nullptr);
+    if (!opts) return 0;
+
+    std::lock_guard<std::mutex> lock(lvgl_mutex);
+    lv_obj_t *parent = (lv_obj_t *)(intptr_t)parentHandle;
+    if (!parent) { env->ReleaseStringUTFChars(options, opts); return 0; }
+
+    lv_obj_t *dd = lv_dropdown_create(parent);
+    lv_dropdown_set_options(dd, opts);
+
+    auto decode_size = [](int val) -> lv_coord_t {
+        if (val == -1001) return LV_SIZE_CONTENT;
+        if (val <= -1 && val >= -1000) return lv_pct(-val);
+        return (lv_coord_t)val;
+    };
+    if (width != 0) lv_obj_set_width(dd, decode_size(width));
+
+    lv_obj_set_style_text_color(dd, lv_color_hex(textColor), LV_PART_MAIN);
+    lv_obj_set_style_bg_color(dd, lv_color_hex(bgColor), LV_PART_MAIN);
+    lv_obj_set_style_border_color(dd, lv_color_hex(0x555555), LV_PART_MAIN);
+    lv_obj_set_style_border_width(dd, 1, LV_PART_MAIN);
+    lv_obj_set_style_pad_all(dd, 5, LV_PART_MAIN);
+    if (fontSize > 0) {
+        const lv_font_t *font = get_font(fontSize);
+        if (font) {
+            lv_obj_set_style_text_font(dd, font, LV_PART_MAIN);
+            // Indicator (arrow) needs Montserrat for LV_SYMBOL_DOWN glyph
+            lv_obj_set_style_text_font(dd, &lv_font_montserrat_14, LV_PART_INDICATOR);
+        }
+    }
+    if (align > 0) lv_obj_align(dd, (lv_align_t)align, 0, 0);
+
+    // Style the dropdown list popup
+    lv_obj_t *list = lv_dropdown_get_list(dd);
+    if (list) {
+        lv_obj_set_style_text_color(list, lv_color_hex(textColor), LV_PART_MAIN);
+        lv_obj_set_style_bg_color(list, lv_color_hex(0x1C1C1E), LV_PART_MAIN);
+        lv_obj_set_style_bg_color(list, lv_color_hex(0x2196F3), LV_PART_SELECTED | LV_STATE_CHECKED);
+        if (fontSize > 0) {
+            const lv_font_t *font = get_font(fontSize);
+            if (font) lv_obj_set_style_text_font(list, font, LV_PART_MAIN);
+        }
+    }
+
+    env->ReleaseStringUTFChars(options, opts);
+    return reinterpret_cast<jlong>(dd);
+}
+
+// ── Roller ──
+JNIEXPORT jlong JNICALL
+Java_se_petersson_hasper_NativeBridge_layoutCreateRoller(JNIEnv *env, jobject thiz,
+    jlong parentHandle, jstring options, jint visibleRows, jint textColor, jint align)
+{
+    const char *opts = env->GetStringUTFChars(options, nullptr);
+    if (!opts) return 0;
+
+    std::lock_guard<std::mutex> lock(lvgl_mutex);
+    lv_obj_t *parent = (lv_obj_t *)(intptr_t)parentHandle;
+    if (!parent) { env->ReleaseStringUTFChars(options, opts); return 0; }
+
+    lv_obj_t *roller = lv_roller_create(parent);
+    lv_roller_set_options(roller, opts, LV_ROLLER_MODE_NORMAL);
+    lv_roller_set_visible_row_count(roller, visibleRows > 0 ? visibleRows : 3);
+
+    lv_obj_set_style_text_color(roller, lv_color_hex(textColor), LV_PART_MAIN);
+    lv_obj_set_style_bg_color(roller, lv_color_hex(0x1C1C1E), LV_PART_MAIN);
+    lv_obj_set_style_text_color(roller, lv_color_hex(0xFFFFFF), LV_PART_SELECTED);
+    lv_obj_set_style_bg_color(roller, lv_color_hex(0x2196F3), LV_PART_SELECTED);
+    if (align > 0) lv_obj_align(roller, (lv_align_t)align, 0, 0);
+
+    env->ReleaseStringUTFChars(options, opts);
+    return reinterpret_cast<jlong>(roller);
+}
+
+JNIEXPORT void JNICALL
+Java_se_petersson_hasper_NativeBridge_layoutMarkAutoShow(JNIEnv *env, jobject thiz,
+    jstring widgetId)
+{
+    const char *wid = env->GetStringUTFChars(widgetId, nullptr);
+    if (!wid) return;
+    std::lock_guard<std::mutex> lock(lvgl_mutex);
+    auto it = widget_id_map.find(wid);
+    if (it != widget_id_map.end() && it->second) {
+        auto_show_eligible.insert(it->second);
+    }
+    env->ReleaseStringUTFChars(widgetId, wid);
 }
 
 JNIEXPORT void JNICALL
@@ -1340,6 +1772,7 @@ Java_se_petersson_hasper_NativeBridge_updateEntityState(JNIEnv *env, jobject thi
     if (it != entity_label_map.end()) {
         for (lv_obj_t *label : it->second) {
             if (!label) continue;
+            auto_show_if_hidden(label);
             /* Check if this label has multiple entities bound */
             auto we_it = widget_entities_map.find(label);
             if (we_it != widget_entities_map.end() && we_it->second.size() > 1) {
@@ -1513,7 +1946,9 @@ Java_se_petersson_hasper_NativeBridge_updateEntityState(JNIEnv *env, jobject thi
     if (btn_it != entity_button_map.end()) {
         bool is_on = (strcmp(val, "on") == 0);
         for (lv_obj_t *btn : btn_it->second) {
-            if (btn) style_light_button(btn, is_on);
+            if (!btn) continue;
+            auto_show_if_hidden(btn);
+            style_light_button(btn, is_on);
         }
     }
 
@@ -1562,6 +1997,9 @@ JNIEXPORT void JNICALL
 Java_se_petersson_hasper_NativeBridge_destroy(JNIEnv *env, jobject thiz) {
     if (!lvgl_initialized) return;
     std::lock_guard<std::mutex> lock(lvgl_mutex);
+    lv_anim_del_all();
+    lv_disp_t *disp = lv_disp_get_default();
+    if (disp) disp->scr_to_load = NULL;
     entity_label_map.clear();
     entity_button_map.clear();
     entity_icon_map.clear();
@@ -1577,7 +2015,10 @@ Java_se_petersson_hasper_NativeBridge_destroy(JNIEnv *env, jobject thiz) {
     grid_col_dscs.clear();
     grid_row_dscs.clear();
     page_map.clear();
+    page_order.clear();
+    btnmatrix_actions.clear();
     widget_id_map.clear();
+    auto_show_eligible.clear();
     home_page = nullptr;
     current_page = nullptr;
     last_action_widget = nullptr;
@@ -1590,6 +2031,21 @@ Java_se_petersson_hasper_NativeBridge_resetLayout(JNIEnv *env, jobject thiz) {
     if (!lvgl_initialized) return;
     std::lock_guard<std::mutex> lock(lvgl_mutex);
 
+    // Cancel all pending animations (screen transitions, etc.) to avoid
+    // use-after-free when we delete the old screen objects below
+    lv_anim_del_all();
+
+    // Clear the display's pending screen-transition pointer — lv_anim_del_all
+    // cancels the animation but leaves scr_to_load pointing at the (soon freed)
+    // old page.  If a new lv_scr_load_anim fires before scr_to_load is cleared
+    // LVGL will call lv_obj_set_pos on the stale pointer → SIGSEGV.
+    lv_disp_t *disp = lv_disp_get_default();
+    if (disp) {
+        disp->scr_to_load = NULL;
+        disp->prev_scr = NULL;
+        disp->draw_prev_over_act = false;
+    }
+
     // Switch to a temporary blank screen so we can safely delete old pages
     temp_blank_screen = lv_obj_create(NULL);
     lv_obj_set_style_bg_color(temp_blank_screen, lv_color_hex(0x000000), LV_PART_MAIN);
@@ -1598,6 +2054,12 @@ Java_se_petersson_hasper_NativeBridge_resetLayout(JNIEnv *env, jobject thiz) {
     // Now safe to delete all old page (screen) objects
     for (auto &kv : page_map) {
         if (kv.second) lv_obj_del(kv.second);
+    }
+
+    // Clear all children from top_layer (e.g. clock, status labels)
+    lv_obj_t *top = lv_layer_top();
+    if (top) {
+        lv_obj_clean(top);
     }
 
     // Clear all maps
@@ -1616,7 +2078,10 @@ Java_se_petersson_hasper_NativeBridge_resetLayout(JNIEnv *env, jobject thiz) {
     grid_col_dscs.clear();
     grid_row_dscs.clear();
     page_map.clear();
+    page_order.clear();
+    btnmatrix_actions.clear();
     widget_id_map.clear();
+    auto_show_eligible.clear();
     home_page = nullptr;
     current_page = nullptr;
     last_action_widget = nullptr;

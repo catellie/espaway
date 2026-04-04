@@ -42,7 +42,21 @@ static void flush_cb(lv_disp_drv_t *drv, const lv_area_t *area, lv_color_t *colo
     lv_disp_flush_ready(drv);
 }
 
+static lv_disp_t *registered_disp = NULL;
+
+void lv_android_disp_deinit(void) {
+    if (registered_disp) {
+        lv_disp_remove(registered_disp);
+        registered_disp = NULL;
+    }
+    free(frame_buffer); frame_buffer = NULL;
+    free(buf1); buf1 = NULL;
+}
+
 void lv_android_disp_init(int width, int height) {
+    /* Clean up previous display if reinitializing */
+    lv_android_disp_deinit();
+
     clock_gettime(CLOCK_MONOTONIC, &start_time);
 
     disp_width = width;
@@ -61,7 +75,7 @@ void lv_android_disp_init(int width, int height) {
     disp_drv.ver_res = height;
     disp_drv.flush_cb = flush_cb;
     disp_drv.draw_buf = &draw_buf;
-    lv_disp_drv_register(&disp_drv);
+    registered_disp = lv_disp_drv_register(&disp_drv);
 
     __android_log_print(ANDROID_LOG_INFO, TAG, "Display initialized: %dx%d", width, height);
 }

@@ -31,7 +31,15 @@ class LayoutManager(private val context: Context) {
     private val layoutDir = File(context.filesDir, LAYOUT_DIR).also { it.mkdirs() }
 
     val activeLayoutId: String
-        get() = prefs.getString(KEY_ACTIVE, BUILTINS[0].id) ?: BUILTINS[0].id
+        get() {
+            val id = prefs.getString(KEY_ACTIVE, BUILTINS[0].id) ?: BUILTINS[0].id
+            // If the stored ID no longer resolves (e.g. removed builtin), fall back
+            if (findBuiltin(id) == null && !File(layoutDir, id).exists()) {
+                Log.w(TAG, "Active layout '$id' not found, falling back to ${BUILTINS[0].id}")
+                return BUILTINS[0].id
+            }
+            return id
+        }
 
     fun setActiveLayoutId(id: String) {
         prefs.edit().putString(KEY_ACTIVE, id).apply()
@@ -156,6 +164,24 @@ class LayoutManager(private val context: Context) {
         if (yamlContent.contains("WAVESHARE-P4-86") || yamlContent.contains("image_resize: 718x718")) {
             Log.i(TAG, "Detected 720x720 from display model")
             return Pair(720, 720)
+        }
+
+        // M5Stack Tab5: sidebar width 192 + content width 1080 = 1272 ≈ 1280
+        if (yamlContent.contains("width: 1080") && yamlContent.contains("width: 192")) {
+            Log.i(TAG, "Detected 1280x800 from M5Stack Tab5 layout")
+            return Pair(1280, 800)
+        }
+
+        // Check for display: section with explicit width/height (e.g. VahaC config)
+        val dispMatch = Regex("""(?:^|\n)display:\s*\n(?:.*\n)*?\s+width:\s*(\d{3,4})\s*\n\s+height:\s*(\d{3,4})""")
+            .find(yamlContent)
+        if (dispMatch != null) {
+            val w = dispMatch.groupValues[1].toInt()
+            val h = dispMatch.groupValues[2].toInt()
+            if (w in 200..2000 && h in 200..2000) {
+                Log.i(TAG, "Detected resolution ${w}x${h} from display section")
+                return Pair(w, h)
+            }
         }
 
         return Pair(480, 480) // default
