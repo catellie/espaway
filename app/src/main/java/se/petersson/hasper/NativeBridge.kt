@@ -36,6 +36,7 @@ object NativeBridge {
     external fun layoutSetScrollbarOff(handle: Long)
     external fun layoutSetScrollable(handle: Long)
     external fun layoutSetWidth(handle: Long, width: Int)
+    external fun layoutSetHeight(handle: Long, height: Int)
     external fun layoutSetFlexGrow(handle: Long, grow: Int)
     external fun layoutSetClickable(handle: Long)
     external fun layoutSetClickThrough(handle: Long)

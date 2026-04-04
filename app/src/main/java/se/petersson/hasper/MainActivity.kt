@@ -213,6 +213,7 @@ class MainActivity : AppCompatActivity() {
                 val parser = DisplayLambdaParser()
                 warnings = parser.parse(yamlContent)
                 clockWidgetIds = parser.timeWidgetIds.ifEmpty { listOf("lbl_time") }
+                parser.pushDemoData()
             } else {
                 Log.e(TAG, "Unknown layout format in $layoutId")
                 warnings = listOf("Unknown layout format in $layoutId")

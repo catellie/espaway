@@ -14,7 +14,6 @@ class DisplayLambdaParser {
 
     companion object {
         private const val TAG = "Hasper-DLP"
-        private const val TARGET_SIZE = 480 // LVGL surface size
     }
 
     // sensor local id → HA entity_id
@@ -56,7 +55,9 @@ class DisplayLambdaParser {
         extractSensorMappings(root)
         extractFontSizes(root)
         extractDisplayDimensions(root)
-        scale = TARGET_SIZE.toDouble() / displayWidth
+        // No coordinate scaling — LVGL surface matches native display dimensions.
+        // Android upscales the bitmap to fill the view.
+        scale = 1.0
 
         val lambda = extractLambda(root)
         if (lambda == null) {
@@ -413,18 +414,17 @@ class DisplayLambdaParser {
 
     private fun scaledFontSize(fontId: String): Int {
         val baseSize = fontSizeMap[fontId] ?: 16
-        val scaled = (baseSize * scale).toInt()
-        // Snap to available font sizes: 10,12,14,16,18,20,22,24,28,48
+        // Snap to available built-in font sizes: 10,12,14,16,18,20,22,24,28,48
         return when {
-            scaled >= 48 -> 48
-            scaled >= 28 -> 28
-            scaled >= 24 -> 24
-            scaled >= 22 -> 22
-            scaled >= 20 -> 20
-            scaled >= 18 -> 18
-            scaled >= 16 -> 16
-            scaled >= 14 -> 14
-            scaled >= 12 -> 12
+            baseSize >= 48 -> 48
+            baseSize >= 28 -> 28
+            baseSize >= 24 -> 24
+            baseSize >= 22 -> 22
+            baseSize >= 20 -> 20
+            baseSize >= 18 -> 18
+            baseSize >= 16 -> 16
+            baseSize >= 14 -> 14
+            baseSize >= 12 -> 12
             else -> 10
         }
     }
@@ -473,4 +473,31 @@ class DisplayLambdaParser {
     }
 
     private fun nextWidgetId(): String = "dlp_${widgetCounter++}"
+
+    /** Push realistic demo values for all mapped sensors so pages look populated */
+    fun pushDemoData() {
+        if (sensorEntityMap.isEmpty()) return
+        Log.i(TAG, "Pushing demo data for ${sensorEntityMap.size} entities")
+        for ((_, entityId) in sensorEntityMap) {
+            val value = generateDemoValue(entityId)
+            NativeBridge.updateEntityState(entityId, value)
+        }
+    }
+
+    private fun generateDemoValue(entityId: String): String {
+        val id = entityId.lowercase()
+        return when {
+            id.contains("temperature") || id.contains("_temp") -> "21.${(3..8).random()}"
+            id.contains("humidity") -> "${(38..65).random()}"
+            id.contains("pressure") -> "1013.${(0..9).random()}"
+            id.contains("power") || id.contains("watt") -> "${(50..2500).random()}"
+            id.contains("energy") || id.contains("kwh") -> "${(1..150).random()}.${(0..9).random()}"
+            id.contains("battery") -> "${(40..100).random()}"
+            id.contains("illumin") || id.contains("lux") -> "${(50..500).random()}"
+            id.contains("last_changed") || id.contains("timestamp") ->
+                "${System.currentTimeMillis() / 1000 - (60..7200).random()}"
+            id.startsWith("binary_sensor.") -> listOf("on", "off").random()
+            else -> "${(15..25).random()}.${(0..9).random()}"
+        }
+    }
 }

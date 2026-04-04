@@ -1096,14 +1096,23 @@ class YamlLayoutParser {
         val gridColPos = resolved["grid_cell_column_pos"]
         val gridRowPos = resolved["grid_cell_row_pos"]
         if (gridColPos != null || gridRowPos != null) {
+            // Default to STRETCH when no explicit size, CENTER when widget has explicit dimensions
+            val hasExplicitW = width > 0
+            val hasExplicitH = height > 0
+            val defaultXAlign = if (hasExplicitW) 1 else 3 // CENTER vs STRETCH
+            val defaultYAlign = if (hasExplicitH) 1 else 3
             NativeBridge.layoutSetGridCell(
                 handle,
                 asInt(gridColPos), asInt(gridRowPos),
                 asInt(resolved["grid_cell_column_span"], 1),
                 asInt(resolved["grid_cell_row_span"], 1),
-                parseGridAlign(resolved["grid_cell_x_align"]?.toString()),
-                parseGridAlign(resolved["grid_cell_y_align"]?.toString())
+                parseGridAlign(resolved["grid_cell_x_align"]?.toString(), defaultXAlign),
+                parseGridAlign(resolved["grid_cell_y_align"]?.toString(), defaultYAlign)
             )
+            // Re-apply explicit sizes after grid cell placement — the C++ side
+            // sets SIZE_CONTENT for non-STRETCH alignment which clobbers them
+            if (hasExplicitW) NativeBridge.layoutSetWidth(handle, width)
+            if (hasExplicitH) NativeBridge.layoutSetHeight(handle, height)
         }
 
         // Actions (on_press, on_click)
@@ -1589,7 +1598,7 @@ class YamlLayoutParser {
         // Fallback: infer from name
         val lower = fontName.lowercase()
         val isIcon = lower.contains("icon") || lower.contains("mdi")
-        val match = Regex("(\\d+)$").find(fontName)
+        val match = Regex("(\\d+)").find(fontName)
         val size = match?.groupValues?.get(1)?.toIntOrNull() ?: if (isIcon) 28 else defaultFontSize
         return if (isIcon) -size else size
     }
@@ -1611,8 +1620,8 @@ class YamlLayoutParser {
         }.toIntArray()
     }
 
-    private fun parseGridAlign(value: String?): Int {
-        if (value == null) return 0 // LV_GRID_ALIGN_START
+    private fun parseGridAlign(value: String?, default: Int = 3): Int {
+        if (value == null) return default
         return when (value.uppercase()) {
             "START" -> 0
             "CENTER" -> 1

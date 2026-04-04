@@ -996,10 +996,9 @@ Java_se_petersson_hasper_NativeBridge_layoutSetGridCell(JNIEnv *env, jobject thi
     std::lock_guard<std::mutex> lock(lvgl_mutex);
     lv_obj_t *obj = (lv_obj_t *)(intptr_t)handle;
     if (!obj) return;
-    /* For non-STRETCH column alignment, force the child to SIZE_CONTENT width
-       so it sizes to its actual content, not the parent's width.
-       Without this, labels end up 100% of parent width and get positioned
-       off-screen with END/CENTER alignment. */
+    /* For non-STRETCH alignment, force SIZE_CONTENT so the widget
+       sizes to its actual content instead of the parent's width.
+       Callers with explicit sizes should re-set width/height after this. */
     if (colAlign != LV_GRID_ALIGN_STRETCH) {
         lv_obj_set_width(obj, LV_SIZE_CONTENT);
     }
@@ -1047,6 +1046,18 @@ Java_se_petersson_hasper_NativeBridge_layoutSetWidth(JNIEnv *env, jobject thiz,
     if (width == -1001) lv_obj_set_width(obj, LV_SIZE_CONTENT);
     else if (width <= -1 && width >= -1000) lv_obj_set_width(obj, lv_pct(-width));
     else lv_obj_set_width(obj, (lv_coord_t)width);
+}
+
+JNIEXPORT void JNICALL
+Java_se_petersson_hasper_NativeBridge_layoutSetHeight(JNIEnv *env, jobject thiz,
+    jlong handle, jint height)
+{
+    std::lock_guard<std::mutex> lock(lvgl_mutex);
+    lv_obj_t *obj = (lv_obj_t *)(intptr_t)handle;
+    if (!obj) return;
+    if (height == -1001) lv_obj_set_height(obj, LV_SIZE_CONTENT);
+    else if (height <= -1 && height >= -1000) lv_obj_set_height(obj, lv_pct(-height));
+    else lv_obj_set_height(obj, (lv_coord_t)height);
 }
 
 JNIEXPORT void JNICALL

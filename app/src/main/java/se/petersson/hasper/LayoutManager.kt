@@ -172,14 +172,14 @@ class LayoutManager(private val context: Context) {
             return Pair(1280, 800)
         }
 
-        // Check for display: section with explicit width/height (e.g. VahaC config)
-        val dispMatch = Regex("""(?:^|\n)display:\s*\n(?:.*\n)*?\s+width:\s*(\d{3,4})\s*\n\s+height:\s*(\d{3,4})""")
+        // Check for display: dimensions: width/height (display lambda layouts)
+        val dimMatch = Regex("""dimensions:\s*\n\s+width:\s*(\d{2,4})\s*\n\s+height:\s*(\d{2,4})""")
             .find(yamlContent)
-        if (dispMatch != null) {
-            val w = dispMatch.groupValues[1].toInt()
-            val h = dispMatch.groupValues[2].toInt()
-            if (w in 200..2000 && h in 200..2000) {
-                Log.i(TAG, "Detected resolution ${w}x${h} from display section")
+        if (dimMatch != null) {
+            val w = dimMatch.groupValues[1].toInt()
+            val h = dimMatch.groupValues[2].toInt()
+            if (w in 100..2000 && h in 100..2000) {
+                Log.i(TAG, "Detected resolution ${w}x${h} from display dimensions")
                 return Pair(w, h)
             }
         }
