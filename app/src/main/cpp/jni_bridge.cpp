@@ -289,6 +289,14 @@ static const lv_font_t* get_font(int size) {
     return &hasper_font_48;  /* 30, 40, 120, etc. → largest available */
 }
 
+/* Helper: check if a cached state string represents a valid numeric value */
+static bool is_numeric_state(const std::string &s) {
+    if (s.empty() || s == "unknown" || s == "unavailable") return false;
+    char *end = nullptr;
+    strtod(s.c_str(), &end);
+    return end != s.c_str() && (*end == '\0' || *end == ' ');
+}
+
 /* ── Format a multi-entity label from cached values ── */
 static void format_multi_entity_label(lv_obj_t *label, const std::vector<std::string> &entities) {
     if (entities.empty()) return;
@@ -416,8 +424,8 @@ static void format_multi_entity_label(lv_obj_t *label, const std::vector<std::st
             auto sit = entity_state_cache.find(eid);
             if (sit == entity_state_cache.end()) continue;
             std::string etype = get_type(eid);
-            if (etype == "temperature") { t = atof(sit->second.c_str()); got_t = true; }
-            else if (etype == "humidity") { h = atof(sit->second.c_str()); got_h = true; }
+            if (etype == "temperature" && is_numeric_state(sit->second)) { t = atof(sit->second.c_str()); got_t = true; }
+            else if (etype == "humidity" && is_numeric_state(sit->second)) { h = atof(sit->second.c_str()); got_h = true; }
         }
         if (got_t && got_h) snprintf(buf, sizeof(buf), "%.0f\xC2\xB0 \xC2\xB7 %.0f%%", t, h);
         else if (got_t) snprintf(buf, sizeof(buf), "%.0f\xC2\xB0", t);
@@ -428,17 +436,33 @@ static void format_multi_entity_label(lv_obj_t *label, const std::vector<std::st
 
     /* Fridge + Freezer combo (e.g. "Kyl 7° Frys -15°") */
     if (temp_count == 2) {
+        bool is_fridge_entity = false, is_freezer_entity = false;
         bool has_fridge = false, has_freezer = false;
         double fridge_t = 0, freezer_t = 0;
         for (auto &eid : entities) {
             if (get_type(eid) != "temperature") continue;
-            auto sit = entity_state_cache.find(eid);
-            if (sit == entity_state_cache.end()) continue;
-            if (eid.find("fridge") != std::string::npos) { fridge_t = atof(sit->second.c_str()); has_fridge = true; }
-            else if (eid.find("freezer") != std::string::npos) { freezer_t = atof(sit->second.c_str()); has_freezer = true; }
+            if (eid.find("fridge") != std::string::npos) {
+                is_fridge_entity = true;
+                auto sit = entity_state_cache.find(eid);
+                if (sit != entity_state_cache.end() && is_numeric_state(sit->second)) {
+                    fridge_t = atof(sit->second.c_str()); has_fridge = true;
+                }
+            } else if (eid.find("freezer") != std::string::npos) {
+                is_freezer_entity = true;
+                auto sit = entity_state_cache.find(eid);
+                if (sit != entity_state_cache.end() && is_numeric_state(sit->second)) {
+                    freezer_t = atof(sit->second.c_str()); has_freezer = true;
+                }
+            }
         }
-        if (has_fridge && has_freezer) {
-            snprintf(buf, sizeof(buf), "Kyl %.0f\xC2\xB0  Frys %.0f\xC2\xB0", fridge_t, freezer_t);
+        if (is_fridge_entity && is_freezer_entity) {
+            /* Both entities are fridge/freezer — show with placeholders for unavailable */
+            char fridge_str[16], freezer_str[16];
+            if (has_fridge) snprintf(fridge_str, sizeof(fridge_str), "%.0f\xC2\xB0", fridge_t);
+            else snprintf(fridge_str, sizeof(fridge_str), "-");
+            if (has_freezer) snprintf(freezer_str, sizeof(freezer_str), "%.0f\xC2\xB0", freezer_t);
+            else snprintf(freezer_str, sizeof(freezer_str), "-");
+            snprintf(buf, sizeof(buf), "Kyl %s  Frys %s", fridge_str, freezer_str);
             lv_label_set_text(label, buf);
             return;
         }

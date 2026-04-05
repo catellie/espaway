@@ -38,6 +38,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var layoutManager: LayoutManager
     private var currentLayoutId: String? = null
     private var clockWidgetIds = listOf("lbl_time")
+    private var activeSnackbar: Snackbar? = null
     private val viewModel: PanelViewModel by viewModels()
     private val demoMedia = DemoMediaController()
     private val demoEntityStates = mutableMapOf<String, String>() // entityId → "on"/"off"
@@ -302,6 +303,8 @@ class MainActivity : AppCompatActivity() {
     private fun switchToLayout(layoutId: String) {
         if (layoutId == currentLayoutId) return
         Log.i(TAG, "Switching layout from $currentLayoutId to $layoutId")
+        dismissSnackbar()
+        WarningLog.clear()
         layoutManager.setActiveLayoutId(layoutId)
         binding.loadingOverlay.visibility = android.view.View.VISIBLE
         binding.lvglSurface.onPause()
@@ -346,9 +349,16 @@ class MainActivity : AppCompatActivity() {
         NativeBridge.updateEntityState(entityId, next)
     }
 
+    private fun dismissSnackbar() {
+        activeSnackbar?.dismiss()
+        activeSnackbar = null
+    }
+
     private fun showSnackbar(message: String) {
+        dismissSnackbar()
         val snackbar = Snackbar.make(binding.root, message, Snackbar.LENGTH_INDEFINITE)
-            .setAction("Dismiss") { /* auto-dismisses */ }
+            .setAction("Dismiss") { activeSnackbar = null }
+        activeSnackbar = snackbar
         snackbar.show()
         // Long-press on the snackbar text area opens the warning log dialog
         val snackbarView = snackbar.view
