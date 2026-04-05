@@ -6,6 +6,7 @@ import android.graphics.Canvas
 import android.graphics.Rect
 import android.util.AttributeSet
 import android.util.Log
+import androidx.core.graphics.createBitmap
 import android.view.GestureDetector
 import android.view.MotionEvent
 import android.view.SurfaceHolder
@@ -62,17 +63,29 @@ class LvglSurfaceView @JvmOverloads constructor(
     }
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-        val width = MeasureSpec.getSize(widthMeasureSpec)
-        // Square: height = width (capped by available height)
-        val maxH = MeasureSpec.getSize(heightMeasureSpec)
-        val size = minOf(width, maxH)
-        setMeasuredDimension(size, size)
+        val availW = MeasureSpec.getSize(widthMeasureSpec)
+        val availH = MeasureSpec.getSize(heightMeasureSpec)
+        val aspect = lvglWidth.toFloat() / lvglHeight.toFloat()
+
+        // Fit LVGL canvas into available space preserving aspect ratio
+        val w: Int
+        val h: Int
+        if (availW.toFloat() / availH.toFloat() > aspect) {
+            // Available space is wider than content → height-limited
+            h = availH
+            w = (availH * aspect).toInt()
+        } else {
+            // Available space is taller than content → width-limited
+            w = availW
+            h = (availW / aspect).toInt()
+        }
+        setMeasuredDimension(w, h)
     }
 
     fun initialize(width: Int, height: Int) {
         lvglWidth = width
         lvglHeight = height
-        bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+        bitmap = createBitmap(width, height)
         NativeBridge.init(width, height)
         initialized = true
     }
@@ -89,7 +102,7 @@ class LvglSurfaceView @JvmOverloads constructor(
         NativeBridge.destroy()
         lvglWidth = width
         lvglHeight = height
-        bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+        bitmap = createBitmap(width, height)
         NativeBridge.init(width, height)
         loadLayout()
         startRenderThread()
@@ -117,6 +130,7 @@ class LvglSurfaceView @JvmOverloads constructor(
         stopRenderThread()
     }
 
+    @android.annotation.SuppressLint("ClickableViewAccessibility")
     override fun onTouchEvent(event: MotionEvent): Boolean {
         if (!initialized) return false
 

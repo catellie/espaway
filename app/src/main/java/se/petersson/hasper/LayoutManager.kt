@@ -3,6 +3,7 @@ package se.petersson.hasper
 import android.content.Context
 import android.net.Uri
 import android.util.Log
+import androidx.core.content.edit
 import java.io.File
 
 data class LayoutInfo(
@@ -42,14 +43,14 @@ class LayoutManager(private val context: Context) {
         }
 
     fun setActiveLayoutId(id: String) {
-        prefs.edit().putString(KEY_ACTIVE, id).apply()
+        prefs.edit { putString(KEY_ACTIVE, id) }
     }
 
-    fun getLayouts(): List<LayoutInfo> {
+    fun getLayouts(includeBuiltins: Boolean = true): List<LayoutInfo> {
         val list = mutableListOf<LayoutInfo>()
 
         // Built-in demo layouts
-        list.addAll(BUILTINS)
+        if (includeBuiltins) list.addAll(BUILTINS)
 
         // Migrated legacy panel.yaml (from before LayoutManager existed)
         val legacyFile = File(context.filesDir, "panel.yaml")

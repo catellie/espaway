@@ -28,6 +28,12 @@ class ESPHomeDashboardClient(
         val address: String
     )
 
+    sealed class ListResult {
+        data class Success(val devices: List<DeviceInfo>) : ListResult()
+        data object AuthRequired : ListResult()
+        data class Error(val message: String) : ListResult()
+    }
+
     private val client = OkHttpClient.Builder()
         .connectTimeout(10, TimeUnit.SECONDS)
         .readTimeout(10, TimeUnit.SECONDS)
@@ -48,17 +54,23 @@ class ESPHomeDashboardClient(
      * List all configured devices on the dashboard.
      * Must be called from a background thread.
      */
-    fun listDevices(): List<DeviceInfo> {
+    fun listDevices(): ListResult {
         val request = buildRequest("/devices").build()
         return try {
             client.newCall(request).execute().use { response ->
+                if (response.code == 401 || response.code == 403) {
+                    Log.w(TAG, "Auth required: ${response.code}")
+                    return ListResult.AuthRequired
+                }
                 if (!response.isSuccessful) {
                     Log.e(TAG, "List devices failed: ${response.code}")
-                    return emptyList()
+                    return ListResult.Error("HTTP ${response.code}")
                 }
-                val body = response.body?.string() ?: return emptyList()
+                val body = response.body?.string()
+                    ?: return ListResult.Error("Empty response")
                 val json = JSONObject(body)
-                val configured = json.optJSONArray("configured") ?: return emptyList()
+                val configured = json.optJSONArray("configured")
+                    ?: return ListResult.Success(emptyList())
                 val devices = mutableListOf<DeviceInfo>()
                 for (i in 0 until configured.length()) {
                     val dev = configured.getJSONObject(i)
@@ -71,11 +83,11 @@ class ESPHomeDashboardClient(
                     ))
                 }
                 Log.i(TAG, "Found ${devices.size} devices")
-                devices
+                ListResult.Success(devices)
             }
         } catch (e: Exception) {
             Log.e(TAG, "List devices error: ${e.message}")
-            emptyList()
+            ListResult.Error(e.message ?: "Connection failed")
         }
     }
 

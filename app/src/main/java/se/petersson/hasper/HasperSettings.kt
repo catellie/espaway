@@ -2,6 +2,7 @@ package se.petersson.hasper
 
 import android.content.Context
 import android.util.Log
+import androidx.core.content.edit
 
 class HasperSettings(context: Context) {
 
@@ -42,48 +43,52 @@ class HasperSettings(context: Context) {
 
             if (oldHost != null || oldToken != null || oldEspHost != null || oldEspKey != null) {
                 Log.i(TAG, "Migrating settings from EncryptedSharedPreferences")
-                prefs.edit()
-                    .putString("ha_host", oldHost ?: "")
-                    .putString("ha_token", oldToken ?: "")
-                    .putString("esp_host", oldEspHost ?: "")
-                    .putString("esp_key", oldEspKey ?: "")
-                    .putBoolean(MIGRATION_DONE_KEY, true)
-                    .apply()
+                prefs.edit {
+                    putString("ha_host", oldHost ?: "")
+                    putString("ha_token", oldToken ?: "")
+                    putString("esp_host", oldEspHost ?: "")
+                    putString("esp_key", oldEspKey ?: "")
+                    putBoolean(MIGRATION_DONE_KEY, true)
+                }
             } else {
-                prefs.edit().putBoolean(MIGRATION_DONE_KEY, true).apply()
+                prefs.edit { putBoolean(MIGRATION_DONE_KEY, true) }
             }
         } catch (e: Exception) {
             // Old encrypted prefs may not exist or may be corrupt — that's fine
             Log.w(TAG, "Migration skipped: ${e.message}")
-            prefs.edit().putBoolean(MIGRATION_DONE_KEY, true).apply()
+            prefs.edit { putBoolean(MIGRATION_DONE_KEY, true) }
         }
     }
 
     var host: String
         get() = prefs.getString("ha_host", "") ?: ""
-        set(value) = prefs.edit().putString("ha_host", value).apply()
+        set(value) = prefs.edit { putString("ha_host", value) }
 
     var token: String
         get() = prefs.getString("ha_token", "") ?: ""
-        set(value) = prefs.edit().putString("ha_token", value).apply()
+        set(value) = prefs.edit { putString("ha_token", value) }
 
     var espHost: String
         get() = prefs.getString("esp_host", "") ?: ""
-        set(value) = prefs.edit().putString("esp_host", value).apply()
+        set(value) = prefs.edit { putString("esp_host", value) }
 
     var espEncryptionKey: String
         get() = prefs.getString("esp_key", "") ?: ""
-        set(value) = prefs.edit().putString("esp_key", value).apply()
+        set(value) = prefs.edit { putString("esp_key", value) }
 
     var espDashboardUrl: String
         get() = prefs.getString("esp_dashboard_url", "") ?: ""
-        set(value) = prefs.edit().putString("esp_dashboard_url", value).apply()
+        set(value) = prefs.edit { putString("esp_dashboard_url", value) }
 
     var espDashboardUsername: String
         get() = prefs.getString("esp_dashboard_username", "") ?: ""
-        set(value) = prefs.edit().putString("esp_dashboard_username", value).apply()
+        set(value) = prefs.edit { putString("esp_dashboard_username", value) }
 
     var espDashboardPassword: String
         get() = prefs.getString("esp_dashboard_password", "") ?: ""
-        set(value) = prefs.edit().putString("esp_dashboard_password", value).apply()
+        set(value) = prefs.edit { putString("esp_dashboard_password", value) }
+
+    var showDemoLayouts: Boolean
+        get() = prefs.getBoolean("show_demo_layouts", true)
+        set(value) = prefs.edit { putBoolean("show_demo_layouts", value) }
 }

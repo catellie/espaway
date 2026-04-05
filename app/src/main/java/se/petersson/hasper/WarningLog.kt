@@ -16,7 +16,7 @@ object WarningLog {
     }
 
     private val entries = ArrayDeque<Entry>(MAX_SIZE)
-    private val fmt = SimpleDateFormat("HH:mm:ss", Locale.getDefault())
+    private val fmt = SimpleDateFormat("HH:mm:ss", Locale.ROOT)
 
     @Synchronized
     fun add(message: String) {

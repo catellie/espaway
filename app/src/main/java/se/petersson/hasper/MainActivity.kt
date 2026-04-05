@@ -5,7 +5,7 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.graphics.PorterDuff
-import android.graphics.drawable.GradientDrawable
+import androidx.core.content.ContextCompat
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -40,12 +40,13 @@ class MainActivity : AppCompatActivity() {
     private var currentLayoutId: String? = null
     private var clockWidgetIds = listOf("lbl_time")
     private var activeSnackbar: Snackbar? = null
+    private lateinit var settings: HasperSettings
     private val viewModel: PanelViewModel by viewModels()
     private val demoMedia = DemoMediaController()
     private val demoEntityStates = mutableMapOf<String, String>() // entityId → "on"/"off"
     private val clockHandler = Handler(Looper.getMainLooper())
     private val clockRunnable = object : Runnable {
-        private val fmt = SimpleDateFormat("HH:mm", Locale.getDefault())
+        private val fmt = SimpleDateFormat("HH:mm", Locale.ROOT)
         override fun run() {
             val time = fmt.format(Date())
             for (wid in clockWidgetIds) {
@@ -58,6 +59,8 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
+        settings = HasperSettings(this)
+
         // Redirect to settings if not configured
         if (!viewModel.isConfigured) {
             startActivity(Intent(this, SettingsActivity::class.java))
@@ -68,6 +71,12 @@ class MainActivity : AppCompatActivity() {
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
 
         layoutManager = LayoutManager(this)
+
+        // If active layout is hidden (e.g. demo turned off), fall back to first visible
+        val visibleLayouts = layoutManager.getLayouts(includeBuiltins = settings.showDemoLayouts)
+        if (visibleLayouts.none { it.id == layoutManager.activeLayoutId } && visibleLayouts.isNotEmpty()) {
+            layoutManager.setActiveLayoutId(visibleLayouts.first().id)
+        }
 
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
@@ -155,12 +164,13 @@ class MainActivity : AppCompatActivity() {
             }
             Log.d(TAG, status)
             NativeBridge.updateStatusText(status)
-            val color = when (state) {
-                is HAWebSocketClient.ConnectionState.Connected -> 0xFF30D158.toInt()
+            val colorRes = when (state) {
+                is HAWebSocketClient.ConnectionState.Connected -> R.color.accent_green
                 is HAWebSocketClient.ConnectionState.Connecting,
-                is HAWebSocketClient.ConnectionState.Authenticating -> 0xFFFFD60A.toInt()
-                else -> 0xFFFF453A.toInt()
+                is HAWebSocketClient.ConnectionState.Authenticating -> R.color.accent
+                else -> R.color.error
             }
+            val color = ContextCompat.getColor(this@MainActivity, colorRes)
             binding.connectionIndicator.setColorFilter(color, PorterDuff.Mode.SRC_IN)
         }
 
@@ -240,7 +250,7 @@ class MainActivity : AppCompatActivity() {
                 if (e1 == null) return false
                 val dx = e2.x - e1.x
                 if (abs(dx) > 100 && abs(velocityX) > 200) {
-                    val layouts = layoutManager.getLayouts()
+                    val layouts = layoutManager.getLayouts(includeBuiltins = settings.showDemoLayouts)
                     val currentIdx = layouts.indexOfFirst { it.id == layoutManager.activeLayoutId }
                     if (currentIdx < 0) return false
                     val nextIdx = if (dx < 0) {
@@ -254,7 +264,8 @@ class MainActivity : AppCompatActivity() {
                 return false
             }
         })
-        binding.titleBar.setOnTouchListener { _, event ->
+        binding.titleBar.setOnTouchListener { v, event ->
+            if (event.action == MotionEvent.ACTION_UP) v.performClick()
             titleBarGesture.onTouchEvent(event)
             true
         }
@@ -303,17 +314,17 @@ class MainActivity : AppCompatActivity() {
                 WarningLog.add(w)
             }
             if (warnings.isNotEmpty()) {
-                showSnackbar("${warnings.size} parse warning(s)")
+                showSnackbar(getString(R.string.parse_warnings, warnings.size))
             }
         } catch (e: Exception) {
             Log.e(TAG, "Layout parse error: ${e.message}", e)
             WarningLog.add("Parse error: ${e.message}")
-            showSnackbar("Parse error: ${e.message?.take(80)}")
+            showSnackbar(getString(R.string.parse_error, e.message?.take(80)))
         }
     }
 
     private fun updateTitleBar(layoutId: String) {
-        val layouts = layoutManager.getLayouts()
+        val layouts = layoutManager.getLayouts(includeBuiltins = settings.showDemoLayouts)
         val name = layouts.find { it.id == layoutId }?.name ?: layoutId
         binding.txtLayoutName.text = name
     }
@@ -375,7 +386,7 @@ class MainActivity : AppCompatActivity() {
     private fun showSnackbar(message: String) {
         dismissSnackbar()
         val snackbar = Snackbar.make(binding.root, message, Snackbar.LENGTH_INDEFINITE)
-            .setAction("Dismiss") { activeSnackbar = null }
+            .setAction(R.string.btn_dismiss) { activeSnackbar = null }
         activeSnackbar = snackbar
         snackbar.show()
         // Long-press on the snackbar text area opens the warning log dialog
@@ -394,14 +405,14 @@ class MainActivity : AppCompatActivity() {
         if (entries.isEmpty()) return
         val items = entries.reversed().map { it.toString() }.toTypedArray()
         AlertDialog.Builder(this, androidx.appcompat.R.style.Theme_AppCompat_Dialog)
-            .setTitle("Warning Log (${entries.size})")
+            .setTitle(getString(R.string.warning_log_title, entries.size))
             .setItems(items) { _, which ->
                 val text = items[which]
                 val clip = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                 clip.setPrimaryClip(ClipData.newPlainText("Hasper Warning", text))
-                Toast.makeText(this, "Copied to clipboard", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, R.string.copied_to_clipboard, Toast.LENGTH_SHORT).show()
             }
-            .setNegativeButton("Clear") { _, _ -> WarningLog.clear() }
+            .setNegativeButton(R.string.btn_clear) { _, _ -> WarningLog.clear() }
             .show()
     }
 }

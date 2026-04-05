@@ -1,3 +1,61 @@
 <resources>
     <string name="app_name">Hasper</string>
+    <string name="title_separator">·</string>
+
+    <!-- Settings screen -->
+    <string name="settings_title">Hasper Setup</string>
+    <string name="ha_host_label">Home Assistant Host</string>
+    <string name="ha_host_hint">192.168.1.100:8123</string>
+    <string name="ha_token_label">Long-Lived Access Token</string>
+    <string name="ha_token_hint">eyJhbGci…</string>
+    <string name="btn_connect">Connect</string>
+    <string name="status_fill_both_fields">Please fill in both fields</string>
+    <string name="ha_disconnected">HA: Disconnected</string>
+    <string name="ha_connecting">HA: Connecting…</string>
+    <string name="ha_authenticating">HA: Authenticating…</string>
+    <string name="ha_connected">HA: Connected!</string>
+    <string name="ha_error">HA: %s</string>
+
+    <!-- ESPHome Dashboard -->
+    <string name="dashboard_title">ESPHome Dashboard</string>
+    <string name="dashboard_subtitle">Pull YAML layouts directly from your ESPHome dashboard</string>
+    <string name="dashboard_url_label">Dashboard URL</string>
+    <string name="dashboard_url_hint">http://esphome.local:6052</string>
+    <string name="dashboard_username_label">Username</string>
+    <string name="dashboard_username_hint">admin</string>
+    <string name="dashboard_password_label">Password</string>
+    <string name="btn_fetch_devices">Fetch Devices</string>
+    <string name="dashboard_enter_url">Please enter the dashboard URL</string>
+    <string name="dashboard_fetching">Fetching devices…</string>
+    <string name="dashboard_auth_required">Authentication required — enter credentials below</string>
+    <string name="dashboard_no_devices">No devices found (check URL/password)</string>
+    <string name="dashboard_found_devices">Found %d device(s)</string>
+    <string name="dashboard_downloading">Downloading %s…</string>
+    <string name="dashboard_download_failed">Failed to download config</string>
+    <string name="dashboard_imported">Imported %s</string>
+    <string name="dashboard_not_valid_layout">Not a valid LVGL layout</string>
+    <string name="dashboard_import_title">Import from ESPHome</string>
+
+    <!-- Panel Layouts -->
+    <string name="layouts_title">Panel Layouts</string>
+    <string name="btn_import_file">Import from file</string>
+    <string name="show_demo_layouts">Show demo layouts</string>
+    <string name="cannot_hide_demos">Import a layout first before hiding demos</string>
+    <string name="import_not_valid">Not a valid LVGL layout file</string>
+    <string name="remove_layout_title">Remove Layout</string>
+    <string name="remove_layout_message">Remove \"%s\"?</string>
+    <string name="btn_remove">Remove</string>
+    <string name="btn_cancel">Cancel</string>
+
+    <!-- Main screen -->
+    <string name="parse_warnings">%d parse warning(s)</string>
+    <string name="parse_error">Parse error: %s</string>
+    <string name="btn_dismiss">Dismiss</string>
+    <string name="warning_log_title">Warning Log (%d)</string>
+    <string name="copied_to_clipboard">Copied to clipboard</string>
+    <string name="btn_clear">Clear</string>
+
+    <!-- Accessibility -->
+    <string name="cd_remove_layout">Remove layout</string>
+    <string name="cd_connection_indicator">Connection status</string>
 </resources>

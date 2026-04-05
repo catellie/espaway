@@ -6,6 +6,7 @@ import android.provider.OpenableColumns
 import android.view.LayoutInflater
 import android.view.View
 import android.widget.Button
+import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.ImageButton
 import android.widget.LinearLayout
@@ -26,6 +27,7 @@ class SettingsActivity : AppCompatActivity() {
 
     private val viewModel: PanelViewModel by viewModels()
     private lateinit var layoutManager: LayoutManager
+    private lateinit var settings: HasperSettings
     private lateinit var layoutListContainer: LinearLayout
 
     private val importLauncher = registerForActivityResult(
@@ -39,7 +41,7 @@ class SettingsActivity : AppCompatActivity() {
         if (info != null) {
             refreshLayoutList()
         } else {
-            Toast.makeText(this, "Not a valid LVGL layout file", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, R.string.import_not_valid, Toast.LENGTH_LONG).show()
         }
     }
 
@@ -48,40 +50,70 @@ class SettingsActivity : AppCompatActivity() {
         setContentView(R.layout.activity_settings)
 
         layoutManager = LayoutManager(this)
+        settings = HasperSettings(this)
 
         val editHost = findViewById<EditText>(R.id.edit_host)
         val editToken = findViewById<EditText>(R.id.edit_token)
         val txtStatus = findViewById<TextView>(R.id.txt_status)
         val btnConnect = findViewById<Button>(R.id.btn_connect)
+        layoutListContainer = findViewById(R.id.layout_list)
+        val chkShowDemos = findViewById<CheckBox>(R.id.chk_show_demos)
+        val btnImport = findViewById<Button>(R.id.btn_import_layout)
+        val btnFetchDevices = findViewById<Button>(R.id.btn_fetch_devices)
+        val dashboardConfigGroup = findViewById<LinearLayout>(R.id.dashboard_config_group)
         val editDashboardUrl = findViewById<EditText>(R.id.edit_dashboard_url)
         val editDashboardUsername = findViewById<EditText>(R.id.edit_dashboard_username)
         val editDashboardPassword = findViewById<EditText>(R.id.edit_dashboard_password)
-        val btnFetchDevices = findViewById<Button>(R.id.btn_fetch_devices)
+        val dashboardAuthGroup = findViewById<LinearLayout>(R.id.dashboard_auth_group)
         val txtDashboardStatus = findViewById<TextView>(R.id.txt_dashboard_status)
-        layoutListContainer = findViewById(R.id.layout_list)
-        val btnImport = findViewById<Button>(R.id.btn_import_layout)
 
         // Pre-fill with saved values
         val (savedHost, savedToken) = viewModel.getSettings()
         if (savedHost.isNotBlank()) editHost.setText(savedHost)
         if (savedToken.isNotBlank()) editToken.setText(savedToken)
-        val settings = HasperSettings(this)
         if (settings.espDashboardUrl.isNotBlank()) editDashboardUrl.setText(settings.espDashboardUrl)
         if (settings.espDashboardUsername.isNotBlank()) editDashboardUsername.setText(settings.espDashboardUsername)
         if (settings.espDashboardPassword.isNotBlank()) editDashboardPassword.setText(settings.espDashboardPassword)
 
+        // Show dashboard config if URL was previously saved
+        if (settings.espDashboardUrl.isNotBlank()) {
+            dashboardConfigGroup.visibility = View.VISIBLE
+        }
+        // Show auth fields if credentials were previously saved
+        if (settings.espDashboardUsername.isNotBlank() || settings.espDashboardPassword.isNotBlank()) {
+            dashboardAuthGroup.visibility = View.VISIBLE
+        }
+
+        // Demo layouts toggle
+        chkShowDemos.isChecked = settings.showDemoLayouts
+        chkShowDemos.setOnCheckedChangeListener { _, isChecked ->
+            if (!isChecked && layoutManager.getLayouts(includeBuiltins = false).isEmpty()) {
+                chkShowDemos.isChecked = true
+                Toast.makeText(this, R.string.cannot_hide_demos, Toast.LENGTH_SHORT).show()
+                return@setOnCheckedChangeListener
+            }
+            settings.showDemoLayouts = isChecked
+            if (!isChecked) {
+                val visible = layoutManager.getLayouts(includeBuiltins = false)
+                if (visible.none { it.id == layoutManager.activeLayoutId } && visible.isNotEmpty()) {
+                    layoutManager.setActiveLayoutId(visible.first().id)
+                }
+            }
+            refreshLayoutList()
+        }
+
         lifecycleScope.launch {
             viewModel.connectionState.collect { state ->
                 txtStatus.text = when (state) {
-                    is HAWebSocketClient.ConnectionState.Disconnected -> "HA: Disconnected"
-                    is HAWebSocketClient.ConnectionState.Connecting -> "HA: Connecting..."
-                    is HAWebSocketClient.ConnectionState.Authenticating -> "HA: Authenticating..."
+                    is HAWebSocketClient.ConnectionState.Disconnected -> getString(R.string.ha_disconnected)
+                    is HAWebSocketClient.ConnectionState.Connecting -> getString(R.string.ha_connecting)
+                    is HAWebSocketClient.ConnectionState.Authenticating -> getString(R.string.ha_authenticating)
                     is HAWebSocketClient.ConnectionState.Connected -> {
                         startActivity(Intent(this@SettingsActivity, MainActivity::class.java))
                         finish()
-                        "HA: Connected!"
+                        getString(R.string.ha_connected)
                     }
-                    is HAWebSocketClient.ConnectionState.Error -> "HA: ${state.message}"
+                    is HAWebSocketClient.ConnectionState.Error -> getString(R.string.ha_error, state.message)
                 }
             }
         }
@@ -89,44 +121,22 @@ class SettingsActivity : AppCompatActivity() {
         btnConnect.setOnClickListener {
             val host = editHost.text.toString().trim()
             val token = editToken.text.toString().trim()
-
             if (host.isBlank() || token.isBlank()) {
-                txtStatus.text = "Please fill in both fields"
+                txtStatus.text = getString(R.string.status_fill_both_fields)
                 return@setOnClickListener
             }
-
             viewModel.saveSettingsAndConnect(host, token)
         }
 
         btnFetchDevices.setOnClickListener {
+            dashboardConfigGroup.visibility = View.VISIBLE
             val url = editDashboardUrl.text.toString().trim()
             if (url.isBlank()) {
-                txtDashboardStatus.text = "Please enter the dashboard URL"
+                editDashboardUrl.requestFocus()
                 return@setOnClickListener
             }
-
-            val username = editDashboardUsername.text.toString().trim()
-            val password = editDashboardPassword.text.toString().trim()
-            settings.espDashboardUrl = url
-            settings.espDashboardUsername = username
-            settings.espDashboardPassword = password
-
-            txtDashboardStatus.text = "Fetching devices..."
-            btnFetchDevices.isEnabled = false
-
-            lifecycleScope.launch {
-                val devices = withContext(Dispatchers.IO) {
-                    val client = ESPHomeDashboardClient(url, username.ifBlank { null }, password.ifBlank { null })
-                    client.listDevices()
-                }
-                btnFetchDevices.isEnabled = true
-                if (devices.isEmpty()) {
-                    txtDashboardStatus.text = "No devices found (check URL/password)"
-                    return@launch
-                }
-                txtDashboardStatus.text = "Found ${devices.size} device(s)"
-                showDevicePicker(devices, url, username, password)
-            }
+            fetchDevices(editDashboardUrl, editDashboardUsername, editDashboardPassword,
+                dashboardAuthGroup, txtDashboardStatus, btnFetchDevices)
         }
 
         btnImport.setOnClickListener {
@@ -136,11 +146,61 @@ class SettingsActivity : AppCompatActivity() {
         refreshLayoutList()
     }
 
+    private fun fetchDevices(
+        editDashboardUrl: EditText,
+        editDashboardUsername: EditText,
+        editDashboardPassword: EditText,
+        dashboardAuthGroup: LinearLayout,
+        txtDashboardStatus: TextView,
+        btnFetchDevices: Button
+    ) {
+        val url = editDashboardUrl.text.toString().trim()
+        if (url.isBlank()) {
+            txtDashboardStatus.text = getString(R.string.dashboard_enter_url)
+            return
+        }
+
+        val username = editDashboardUsername.text.toString().trim()
+        val password = editDashboardPassword.text.toString().trim()
+        settings.espDashboardUrl = url
+        settings.espDashboardUsername = username
+        settings.espDashboardPassword = password
+
+        txtDashboardStatus.text = getString(R.string.dashboard_fetching)
+        btnFetchDevices.isEnabled = false
+
+        lifecycleScope.launch {
+            val result = withContext(Dispatchers.IO) {
+                val client = ESPHomeDashboardClient(url, username.ifBlank { null }, password.ifBlank { null })
+                client.listDevices()
+            }
+            btnFetchDevices.isEnabled = true
+            when (result) {
+                is ESPHomeDashboardClient.ListResult.AuthRequired -> {
+                    dashboardAuthGroup.visibility = View.VISIBLE
+                    txtDashboardStatus.text = getString(R.string.dashboard_auth_required)
+                }
+                is ESPHomeDashboardClient.ListResult.Error -> {
+                    txtDashboardStatus.text = result.message
+                }
+                is ESPHomeDashboardClient.ListResult.Success -> {
+                    if (result.devices.isEmpty()) {
+                        txtDashboardStatus.text = getString(R.string.dashboard_no_devices)
+                        return@launch
+                    }
+                    txtDashboardStatus.text = getString(R.string.dashboard_found_devices, result.devices.size)
+                    showDevicePicker(result.devices, url, username, password, txtDashboardStatus)
+                }
+            }
+        }
+    }
+
     private fun showDevicePicker(
         devices: List<ESPHomeDashboardClient.DeviceInfo>,
         dashboardUrl: String,
         username: String,
-        password: String
+        password: String,
+        txtDashboardStatus: TextView
     ) {
         val names = devices.map { dev ->
             val label = dev.friendlyName.ifBlank { dev.name }
@@ -148,11 +208,10 @@ class SettingsActivity : AppCompatActivity() {
         }.toTypedArray()
 
         AlertDialog.Builder(this, androidx.appcompat.R.style.Theme_AppCompat_Dialog)
-            .setTitle("Import from ESPHome")
+            .setTitle(R.string.dashboard_import_title)
             .setItems(names) { _, which ->
                 val device = devices[which]
-                val txtDashboardStatus = findViewById<TextView>(R.id.txt_dashboard_status)
-                txtDashboardStatus.text = "Downloading ${device.configuration}..."
+                txtDashboardStatus.text = getString(R.string.dashboard_downloading, device.configuration)
 
                 lifecycleScope.launch {
                     val yaml = withContext(Dispatchers.IO) {
@@ -160,25 +219,25 @@ class SettingsActivity : AppCompatActivity() {
                         client.fetchConfig(device.configuration)
                     }
                     if (yaml == null) {
-                        txtDashboardStatus.text = "Failed to download config"
+                        txtDashboardStatus.text = getString(R.string.dashboard_download_failed)
                         return@launch
                     }
                     val info = layoutManager.importFromDashboard(device.configuration, yaml)
                     if (info != null) {
-                        txtDashboardStatus.text = "Imported ${device.configuration}"
+                        txtDashboardStatus.text = getString(R.string.dashboard_imported, device.configuration)
                         refreshLayoutList()
                     } else {
-                        txtDashboardStatus.text = "Not a valid LVGL layout"
+                        txtDashboardStatus.text = getString(R.string.dashboard_not_valid_layout)
                     }
                 }
             }
-            .setNegativeButton("Cancel", null)
+            .setNegativeButton(R.string.btn_cancel, null)
             .show()
     }
 
     private fun refreshLayoutList() {
         layoutListContainer.removeAllViews()
-        val layouts = layoutManager.getLayouts()
+        val layouts = layoutManager.getLayouts(includeBuiltins = settings.showDemoLayouts)
         val activeId = layoutManager.activeLayoutId
 
         for (layout in layouts) {
@@ -203,13 +262,13 @@ class SettingsActivity : AppCompatActivity() {
                 removeBtn.visibility = View.VISIBLE
                 removeBtn.setOnClickListener {
                     AlertDialog.Builder(this)
-                        .setTitle("Remove Layout")
-                        .setMessage("Remove \"${layout.name}\"?")
-                        .setPositiveButton("Remove") { _, _ ->
+                        .setTitle(R.string.remove_layout_title)
+                        .setMessage(getString(R.string.remove_layout_message, layout.name))
+                        .setPositiveButton(R.string.btn_remove) { _, _ ->
                             layoutManager.removeLayout(layout.id)
                             refreshLayoutList()
                         }
-                        .setNegativeButton("Cancel", null)
+                        .setNegativeButton(R.string.btn_cancel, null)
                         .show()
                 }
             }

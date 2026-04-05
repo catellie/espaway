@@ -81,7 +81,6 @@ class YamlLayoutParser {
         val yaml = Yaml(SafeConstructor(options))
         val root: Map<String, Any>
         try {
-            @Suppress("UNCHECKED_CAST")
             root = yaml.load(cleaned) as? Map<String, Any> ?: run {
                 Log.e(TAG, "YAML root is not a map")
                 return _warnings
@@ -811,7 +810,7 @@ class YamlLayoutParser {
 
         // Media summary: extract entity→room name from playing count lambda
         // Pattern: id(mp_X).state == "playing") { playing++; who = "Name"; }
-        val mediaSummaryPattern = Regex("""id\((\w+)\)\.(?:has_state\(\)\s*&&\s*(?:id\(\1\)\.)?state\s*==\s*"(?:playing|on)"\))\s*\{\s*playing\+\+;\s*who\s*=\s*"([^"]+)"""")
+        val mediaSummaryPattern = Regex("""id\((\w+)\)\.has_state\(\)\s*&&\s*(?:id\(\1\)\.)?state\s*==\s*"(?:playing|on)"\)\s*\{\s*playing\+\+;\s*who\s*=\s*"([^"]+)"""")
         for (match in mediaSummaryPattern.findAll(lambda)) {
             val sensorId = match.groupValues[1]
             val displayName = match.groupValues[2]
@@ -1062,7 +1061,7 @@ class YamlLayoutParser {
                 "HORIZONTAL" -> NativeBridge.layoutSetFlex(handle, FLEX_FLOW_MAP["ROW"]!!)
                 "VERTICAL" -> NativeBridge.layoutSetFlex(handle, FLEX_FLOW_MAP["COLUMN"]!!)
             }
-        } else if (layoutType == "GRID" && layout != null) {
+        } else if (layoutType == "GRID") {
             val cols = parseGridTrack(asList(layout["grid_columns"]))
             val rows = parseGridTrack(asList(layout["grid_rows"]))
             val padCol = asInt(layout["pad_column"], 0)
@@ -1580,8 +1579,7 @@ class YamlLayoutParser {
                     }
                     // Handle bare string actions like "- media_player.play"
                     if (item is String && item.startsWith("media_player.")) {
-                        val svcName = item.substringAfter("media_player.")
-                        val haService = when (svcName) {
+                        val haService = when (val svcName = item.substringAfter("media_player.")) {
                             "play" -> "media_play"
                             "stop" -> "media_stop"
                             "pause" -> "media_pause"
@@ -1815,9 +1813,7 @@ class YamlLayoutParser {
         return (value as? Number)?.toInt() ?: default
     }
 
-    @Suppress("UNCHECKED_CAST")
     private fun asMap(value: Any?): Map<*, *>? = value as? Map<*, *>
 
-    @Suppress("UNCHECKED_CAST")
     private fun asList(value: Any?): List<*>? = value as? List<*>
 }
