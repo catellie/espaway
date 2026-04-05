@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Simplified ESPHome chip/MCU icon -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24"
+    android:tint="#3A3A3C">
+    <!-- Chip body -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M7,4h10a1,1 0,0 1,1 1v14a1,1 0,0 1,-1 1H7a1,1 0,0 1,-1 -1V5a1,1 0,0 1,1 -1z" />
+    <!-- Pins left -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M3,7h3v2H3zM3,11h3v2H3zM3,15h3v2H3z" />
+    <!-- Pins right -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M18,7h3v2h-3zM18,11h3v2h-3zM18,15h3v2h-3z" />
+</vector>

@@ -4,6 +4,7 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
+import android.graphics.PorterDuff
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.os.Handler
@@ -134,6 +135,15 @@ class MainActivity : AppCompatActivity() {
         // Connect to HA
         viewModel.connectIfConfigured()
 
+        // Set indicator icon based on connection mode
+        fun updateIndicatorIcon(isEspHome: Boolean) {
+            if (isEspHome) {
+                binding.connectionIndicator.setImageResource(R.drawable.ic_esphome)
+            } else {
+                binding.connectionIndicator.setImageResource(R.drawable.circle_indicator)
+            }
+        }
+
         // Observe connection state from both HA and ESPHome
         fun observeConnectionState(state: HAWebSocketClient.ConnectionState, prefix: String) {
             val status = when (state) {
@@ -151,7 +161,15 @@ class MainActivity : AppCompatActivity() {
                 is HAWebSocketClient.ConnectionState.Authenticating -> 0xFFFFD60A.toInt()
                 else -> 0xFFFF453A.toInt()
             }
-            (binding.connectionIndicator.background as? GradientDrawable)?.setColor(color)
+            binding.connectionIndicator.setColorFilter(color, PorterDuff.Mode.SRC_IN)
+        }
+
+        // Update indicator icon when connection mode changes
+        updateIndicatorIcon(viewModel.connectionMode.value == PanelViewModel.ConnectionMode.ESPHOME_NATIVE)
+        lifecycleScope.launch {
+            viewModel.connectionMode.collect { mode ->
+                updateIndicatorIcon(mode == PanelViewModel.ConnectionMode.ESPHOME_NATIVE)
+            }
         }
 
         lifecycleScope.launch {

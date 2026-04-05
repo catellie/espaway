@@ -43,11 +43,12 @@
             android:singleLine="true"
             android:ellipsize="end" />
 
-        <View
+        <ImageView
             android:id="@+id/connection_indicator"
-            android:layout_width="10dp"
-            android:layout_height="10dp"
-            android:background="@drawable/circle_indicator" />
+            android:layout_width="14dp"
+            android:layout_height="14dp"
+            android:src="@drawable/circle_indicator"
+            android:importantForAccessibility="no" />
 
     </LinearLayout>
 

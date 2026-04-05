@@ -74,4 +74,16 @@ class HasperSettings(context: Context) {
     var espEncryptionKey: String
         get() = prefs.getString("esp_key", "") ?: ""
         set(value) = prefs.edit().putString("esp_key", value).apply()
+
+    var espDashboardUrl: String
+        get() = prefs.getString("esp_dashboard_url", "") ?: ""
+        set(value) = prefs.edit().putString("esp_dashboard_url", value).apply()
+
+    var espDashboardUsername: String
+        get() = prefs.getString("esp_dashboard_username", "") ?: ""
+        set(value) = prefs.edit().putString("esp_dashboard_username", value).apply()
+
+    var espDashboardPassword: String
+        get() = prefs.getString("esp_dashboard_password", "") ?: ""
+        set(value) = prefs.edit().putString("esp_dashboard_password", value).apply()
 }

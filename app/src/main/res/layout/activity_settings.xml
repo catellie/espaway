@@ -75,7 +75,7 @@
             android:textColor="#000000"
             android:layout_marginBottom="40dp" />
 
-        <!-- ESPHome Direct Connection -->
+        <!-- ESPHome Dashboard -->
         <View
             android:layout_width="match_parent"
             android:layout_height="1dp"
@@ -85,24 +85,32 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="ESPHome Direct (Local)"
+            android:text="ESPHome Dashboard"
             android:textColor="#FFFFFF"
             android:textSize="22sp"
+            android:layout_marginBottom="8dp" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Pull YAML layouts directly from your ESPHome dashboard"
+            android:textColor="#8E8E93"
+            android:textSize="12sp"
             android:layout_marginBottom="16dp" />
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Device Host"
+            android:text="Dashboard URL"
             android:textColor="#8E8E93"
             android:textSize="14sp"
             android:layout_marginBottom="8dp" />
 
         <EditText
-            android:id="@+id/edit_esp_host"
+            android:id="@+id/edit_dashboard_url"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:hint="esp-display.local"
+            android:hint="http://esphome.local:6052"
             android:textColor="#FFFFFF"
             android:textColorHint="#3A3A3C"
             android:backgroundTint="#30D158"
@@ -112,16 +120,34 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Encryption Key (Base64)"
+            android:text="Username"
             android:textColor="#8E8E93"
             android:textSize="14sp"
             android:layout_marginBottom="8dp" />
 
         <EditText
-            android:id="@+id/edit_esp_key"
+            android:id="@+id/edit_dashboard_username"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:hint="abc123...=="
+            android:hint="admin"
+            android:textColor="#FFFFFF"
+            android:textColorHint="#3A3A3C"
+            android:backgroundTint="#30D158"
+            android:inputType="text"
+            android:layout_marginBottom="24dp" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Password"
+            android:textColor="#8E8E93"
+            android:textSize="14sp"
+            android:layout_marginBottom="8dp" />
+
+        <EditText
+            android:id="@+id/edit_dashboard_password"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
             android:textColor="#FFFFFF"
             android:textColorHint="#3A3A3C"
             android:backgroundTint="#30D158"
@@ -129,12 +155,21 @@
             android:layout_marginBottom="16dp" />
 
         <Button
-            android:id="@+id/btn_connect_esp"
+            android:id="@+id/btn_fetch_devices"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Connect via ESPHome"
+            android:text="Fetch Devices"
             android:backgroundTint="#30D158"
             android:textColor="#000000"
+            android:layout_marginBottom="8dp" />
+
+        <TextView
+            android:id="@+id/txt_dashboard_status"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text=""
+            android:textColor="#8E8E93"
+            android:textSize="14sp"
             android:layout_marginBottom="40dp" />
 
         <!-- Layout management section -->

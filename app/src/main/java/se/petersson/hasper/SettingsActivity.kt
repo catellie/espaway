@@ -17,7 +17,10 @@ import androidx.activity.viewModels
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import se.petersson.hasper.esphome.ESPHomeDashboardClient
 
 class SettingsActivity : AppCompatActivity() {
 
@@ -50,9 +53,11 @@ class SettingsActivity : AppCompatActivity() {
         val editToken = findViewById<EditText>(R.id.edit_token)
         val txtStatus = findViewById<TextView>(R.id.txt_status)
         val btnConnect = findViewById<Button>(R.id.btn_connect)
-        val editEspHost = findViewById<EditText>(R.id.edit_esp_host)
-        val editEspKey = findViewById<EditText>(R.id.edit_esp_key)
-        val btnConnectEsp = findViewById<Button>(R.id.btn_connect_esp)
+        val editDashboardUrl = findViewById<EditText>(R.id.edit_dashboard_url)
+        val editDashboardUsername = findViewById<EditText>(R.id.edit_dashboard_username)
+        val editDashboardPassword = findViewById<EditText>(R.id.edit_dashboard_password)
+        val btnFetchDevices = findViewById<Button>(R.id.btn_fetch_devices)
+        val txtDashboardStatus = findViewById<TextView>(R.id.txt_dashboard_status)
         layoutListContainer = findViewById(R.id.layout_list)
         val btnImport = findViewById<Button>(R.id.btn_import_layout)
 
@@ -60,9 +65,10 @@ class SettingsActivity : AppCompatActivity() {
         val (savedHost, savedToken) = viewModel.getSettings()
         if (savedHost.isNotBlank()) editHost.setText(savedHost)
         if (savedToken.isNotBlank()) editToken.setText(savedToken)
-        val (savedEspHost, savedEspKey) = viewModel.getEspSettings()
-        if (savedEspHost.isNotBlank()) editEspHost.setText(savedEspHost)
-        if (savedEspKey.isNotBlank()) editEspKey.setText(savedEspKey)
+        val settings = HasperSettings(this)
+        if (settings.espDashboardUrl.isNotBlank()) editDashboardUrl.setText(settings.espDashboardUrl)
+        if (settings.espDashboardUsername.isNotBlank()) editDashboardUsername.setText(settings.espDashboardUsername)
+        if (settings.espDashboardPassword.isNotBlank()) editDashboardPassword.setText(settings.espDashboardPassword)
 
         lifecycleScope.launch {
             viewModel.connectionState.collect { state ->
@@ -80,22 +86,6 @@ class SettingsActivity : AppCompatActivity() {
             }
         }
 
-        lifecycleScope.launch {
-            viewModel.espConnectionState.collect { state ->
-                when (state) {
-                    is HAWebSocketClient.ConnectionState.Connected -> {
-                        txtStatus.text = "ESPHome: Connected!"
-                        startActivity(Intent(this@SettingsActivity, MainActivity::class.java))
-                        finish()
-                    }
-                    is HAWebSocketClient.ConnectionState.Connecting -> txtStatus.text = "ESPHome: Connecting..."
-                    is HAWebSocketClient.ConnectionState.Authenticating -> txtStatus.text = "ESPHome: Handshake..."
-                    is HAWebSocketClient.ConnectionState.Error -> txtStatus.text = "ESPHome: ${state.message}"
-                    is HAWebSocketClient.ConnectionState.Disconnected -> {} // don't overwrite HA status
-                }
-            }
-        }
-
         btnConnect.setOnClickListener {
             val host = editHost.text.toString().trim()
             val token = editToken.text.toString().trim()
@@ -108,17 +98,35 @@ class SettingsActivity : AppCompatActivity() {
             viewModel.saveSettingsAndConnect(host, token)
         }
 
-        btnConnectEsp.setOnClickListener {
-            val espHost = editEspHost.text.toString().trim()
-            val espKey = editEspKey.text.toString().trim()
-
-            if (espHost.isBlank() || espKey.isBlank()) {
-                txtStatus.text = "Please fill in ESPHome host and encryption key"
+        btnFetchDevices.setOnClickListener {
+            val url = editDashboardUrl.text.toString().trim()
+            if (url.isBlank()) {
+                txtDashboardStatus.text = "Please enter the dashboard URL"
                 return@setOnClickListener
             }
 
-            viewModel.saveEspSettings(espHost, espKey)
-            viewModel.connectEsp()
+            val username = editDashboardUsername.text.toString().trim()
+            val password = editDashboardPassword.text.toString().trim()
+            settings.espDashboardUrl = url
+            settings.espDashboardUsername = username
+            settings.espDashboardPassword = password
+
+            txtDashboardStatus.text = "Fetching devices..."
+            btnFetchDevices.isEnabled = false
+
+            lifecycleScope.launch {
+                val devices = withContext(Dispatchers.IO) {
+                    val client = ESPHomeDashboardClient(url, username.ifBlank { null }, password.ifBlank { null })
+                    client.listDevices()
+                }
+                btnFetchDevices.isEnabled = true
+                if (devices.isEmpty()) {
+                    txtDashboardStatus.text = "No devices found (check URL/password)"
+                    return@launch
+                }
+                txtDashboardStatus.text = "Found ${devices.size} device(s)"
+                showDevicePicker(devices, url, username, password)
+            }
         }
 
         btnImport.setOnClickListener {
@@ -126,6 +134,46 @@ class SettingsActivity : AppCompatActivity() {
         }
 
         refreshLayoutList()
+    }
+
+    private fun showDevicePicker(
+        devices: List<ESPHomeDashboardClient.DeviceInfo>,
+        dashboardUrl: String,
+        username: String,
+        password: String
+    ) {
+        val names = devices.map { dev ->
+            val label = dev.friendlyName.ifBlank { dev.name }
+            if (dev.version.isNotBlank()) "$label (${dev.version})" else label
+        }.toTypedArray()
+
+        AlertDialog.Builder(this, androidx.appcompat.R.style.Theme_AppCompat_Dialog)
+            .setTitle("Import from ESPHome")
+            .setItems(names) { _, which ->
+                val device = devices[which]
+                val txtDashboardStatus = findViewById<TextView>(R.id.txt_dashboard_status)
+                txtDashboardStatus.text = "Downloading ${device.configuration}..."
+
+                lifecycleScope.launch {
+                    val yaml = withContext(Dispatchers.IO) {
+                        val client = ESPHomeDashboardClient(dashboardUrl, username.ifBlank { null }, password.ifBlank { null })
+                        client.fetchConfig(device.configuration)
+                    }
+                    if (yaml == null) {
+                        txtDashboardStatus.text = "Failed to download config"
+                        return@launch
+                    }
+                    val info = layoutManager.importFromDashboard(device.configuration, yaml)
+                    if (info != null) {
+                        txtDashboardStatus.text = "Imported ${device.configuration}"
+                        refreshLayoutList()
+                    } else {
+                        txtDashboardStatus.text = "Not a valid LVGL layout"
+                    }
+                }
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
     }
 
     private fun refreshLayoutList() {

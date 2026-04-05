@@ -108,6 +108,31 @@ class LayoutManager(private val context: Context) {
         }
     }
 
+    /**
+     * Import a YAML layout fetched from the ESPHome dashboard.
+     * Overwrites if a file with the same name already exists.
+     */
+    fun importFromDashboard(fileName: String, yamlContent: String): LayoutInfo? {
+        val hasLvgl = yamlContent.contains("\nlvgl:") || yamlContent.startsWith("lvgl:")
+        val hasDisplayLambda = yamlContent.contains("\ndisplay:") && yamlContent.contains("lambda:")
+        if (!hasLvgl && !hasDisplayLambda) {
+            Log.e(TAG, "Dashboard YAML contains neither lvgl: nor display: lambda section")
+            return null
+        }
+
+        val sanitized = fileName.substringBeforeLast(".")
+            .replace(Regex("[^a-zA-Z0-9._-]"), "_") + ".yaml"
+        val file = File(layoutDir, sanitized)
+        file.writeText(yamlContent)
+
+        val name = file.nameWithoutExtension
+            .replace("_", " ").replace("-", " ")
+            .replaceFirstChar { it.uppercase() }
+
+        Log.i(TAG, "Imported from dashboard: $sanitized (${yamlContent.length} chars)")
+        return LayoutInfo(sanitized, name, sanitized)
+    }
+
     private fun findBuiltin(layoutId: String) = BUILTINS.find { it.id == layoutId }
 
     fun removeLayout(layoutId: String): Boolean {
