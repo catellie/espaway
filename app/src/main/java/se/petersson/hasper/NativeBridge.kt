@@ -85,4 +85,5 @@ object NativeBridge {
     external fun layoutFinalize(homePageId: String)
     external fun layoutMarkAutoShow(widgetId: String)
     external fun updateWidgetText(widgetId: String, text: String)
+    external fun updateWidgetValue(widgetId: String, value: Int)
 }

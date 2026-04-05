@@ -1856,6 +1856,29 @@ Java_se_petersson_hasper_NativeBridge_updateWidgetText(JNIEnv *env, jobject thiz
 }
 
 JNIEXPORT void JNICALL
+Java_se_petersson_hasper_NativeBridge_updateWidgetValue(JNIEnv *env, jobject thiz,
+    jstring widgetId, jint value)
+{
+    if (!lvgl_initialized) return;
+    const char *wid = env->GetStringUTFChars(widgetId, nullptr);
+    if (!wid) return;
+    std::lock_guard<std::mutex> lock(lvgl_mutex);
+    auto it = widget_id_map.find(wid);
+    if (it != widget_id_map.end()) {
+        lv_obj_t *obj = it->second;
+        const lv_obj_class_t *cls = lv_obj_get_class(obj);
+        if (cls == &lv_bar_class) {
+            lv_bar_set_value(obj, value, LV_ANIM_ON);
+        } else if (cls == &lv_slider_class) {
+            lv_slider_set_value(obj, value, LV_ANIM_ON);
+        } else if (cls == &lv_arc_class) {
+            lv_arc_set_value(obj, value);
+        }
+    }
+    env->ReleaseStringUTFChars(widgetId, wid);
+}
+
+JNIEXPORT void JNICALL
 Java_se_petersson_hasper_NativeBridge_updateEntityState(JNIEnv *env, jobject thiz, jstring entityId, jstring state) {
     if (!lvgl_initialized) return;
 

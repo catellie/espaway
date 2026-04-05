@@ -1452,6 +1452,8 @@ class YamlLayoutParser {
             )
         }
 
+        // Actions (on_press, on_click, on_release) — labels can be clickable too
+        processActions(handle, resolved)
     }
 
     private fun processActions(handle: Long, props: Map<*, *>) {
@@ -1502,20 +1504,92 @@ class YamlLayoutParser {
             return
         }
 
+        // ESPHome-native actions: media_player.play, switch.toggle, etc.
+        // Map these to equivalent HA service calls
+        for (key in action.keys) {
+            val k = key?.toString() ?: continue
+            if (k.startsWith("media_player.")) {
+                val svcName = k.substringAfter("media_player.")
+                if (svcName in listOf("play", "stop", "pause", "toggle", "play_media",
+                        "media_play", "media_pause", "media_stop", "media_play_pause",
+                        "media_next_track", "media_previous_track")) {
+                    val haService = when (svcName) {
+                        "play" -> "media_play"
+                        "stop" -> "media_stop"
+                        "pause" -> "media_pause"
+                        "toggle" -> "media_play_pause"
+                        else -> svcName
+                    }
+                    NativeBridge.layoutSetClickable(handle)
+                    NativeBridge.layoutSetServiceAction(handle, "media_player", haService, "media_player.speaker")
+                    return
+                }
+            }
+            // switch.toggle: <switch_id>
+            if (k == "switch.toggle") {
+                val switchId = action[k]?.toString() ?: continue
+                NativeBridge.layoutSetClickable(handle)
+                NativeBridge.layoutSetServiceAction(handle, "switch", "toggle", "switch.$switchId")
+                return
+            }
+        }
+
         // Then block: can be a list or a single map
         val thenVal = action["then"]
         if (thenVal != null) {
-            val thenMap = asMap(thenVal)
-            if (thenMap != null) {
-                processActionMap(handle, thenMap)
+            processActionBranch(handle, thenVal)
+        }
+
+        // If block: { if: { condition:..., then:..., else:... } }
+        // We can't evaluate conditions, so extract the first service action from either branch
+        val ifBlock = asMap(action["if"])
+        if (ifBlock != null) {
+            // For media_player conditionals (is_idle → play, else → stop), use play_pause toggle
+            val ifThen = ifBlock["then"]
+            val ifElse = ifBlock["else"]
+            if (hasMediaAction(ifThen) || hasMediaAction(ifElse)) {
+                NativeBridge.layoutSetClickable(handle)
+                NativeBridge.layoutSetServiceAction(handle, "media_player", "media_play_pause", "media_player.speaker")
             } else {
-                val thenList = asList(thenVal)
-                if (thenList != null) {
-                    for (item in thenList) {
-                        val itemMap = asMap(item)
-                        if (itemMap != null) {
-                            processActionMap(handle, itemMap)
+                if (ifThen != null) processActionBranch(handle, ifThen)
+            }
+        }
+    }
+
+    private fun hasMediaAction(branch: Any?): Boolean {
+        if (branch == null) return false
+        if (branch is String) return branch.startsWith("media_player.")
+        val list = asList(branch)
+        if (list != null) return list.any { it is String && it.toString().startsWith("media_player.") }
+        val map = asMap(branch)
+        if (map != null) return map.keys.any { it?.toString()?.startsWith("media_player.") == true }
+        return false
+    }
+
+    private fun processActionBranch(handle: Long, branch: Any) {
+        val branchMap = asMap(branch)
+        if (branchMap != null) {
+            processActionMap(handle, branchMap)
+        } else {
+            val branchList = asList(branch)
+            if (branchList != null) {
+                for (item in branchList) {
+                    val itemMap = asMap(item)
+                    if (itemMap != null) {
+                        processActionMap(handle, itemMap)
+                    }
+                    // Handle bare string actions like "- media_player.play"
+                    if (item is String && item.startsWith("media_player.")) {
+                        val svcName = item.substringAfter("media_player.")
+                        val haService = when (svcName) {
+                            "play" -> "media_play"
+                            "stop" -> "media_stop"
+                            "pause" -> "media_pause"
+                            "toggle" -> "media_play_pause"
+                            else -> svcName
                         }
+                        NativeBridge.layoutSetClickable(handle)
+                        NativeBridge.layoutSetServiceAction(handle, "media_player", haService, "media_player.speaker")
                     }
                 }
             }

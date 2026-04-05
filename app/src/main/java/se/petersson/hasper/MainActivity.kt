@@ -9,7 +9,10 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
+import android.view.GestureDetector
+import android.view.MotionEvent
 import android.view.WindowManager
+import kotlin.math.abs
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.viewModels
@@ -36,6 +39,8 @@ class MainActivity : AppCompatActivity() {
     private var currentLayoutId: String? = null
     private var clockWidgetIds = listOf("lbl_time")
     private val viewModel: PanelViewModel by viewModels()
+    private val demoMedia = DemoMediaController()
+    private val demoEntityStates = mutableMapOf<String, String>() // entityId → "on"/"off"
     private val clockHandler = Handler(Looper.getMainLooper())
     private val clockRunnable = object : Runnable {
         private val fmt = SimpleDateFormat("HH:mm", Locale.getDefault())
@@ -79,14 +84,28 @@ class MainActivity : AppCompatActivity() {
 
         // Wire LVGL widget actions to HA
         binding.lvglSurface.onAction = { type, entityId, domain, service, data ->
+            val entityKnown = entityId.isNotEmpty() && viewModel.getEntityState(entityId) != null
             when (type) {
                 "toggle" -> {
-                    Log.i(TAG, "Toggling $entityId")
-                    viewModel.toggleEntity(entityId)
+                    if (entityKnown) {
+                        Log.i(TAG, "Toggling $entityId")
+                        viewModel.toggleEntity(entityId)
+                    } else if (demoMedia.handleAction(domain.ifEmpty { entityId.substringBefore(".") }, service.ifEmpty { "toggle" }, entityId)) {
+                        // handled by demo media
+                    } else {
+                        Log.i(TAG, "Demo toggle $entityId")
+                        demoToggleEntity(entityId)
+                    }
                 }
                 "call_service" -> {
-                    Log.i(TAG, "Calling $domain.$service on $entityId")
-                    viewModel.callService(domain, service, entityId)
+                    if (entityKnown) {
+                        Log.i(TAG, "Calling $domain.$service on $entityId")
+                        viewModel.callService(domain, service, entityId)
+                    } else if (demoMedia.handleAction(domain, service, entityId)) {
+                        // handled by demo media
+                    } else {
+                        Log.i(TAG, "Demo call_service $domain.$service on $entityId (entity not in HA)")
+                    }
                 }
                 "set_value" -> {
                     Log.i(TAG, "Set value $domain.$service on $entityId data=$data")
@@ -193,9 +212,31 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        // Long press title bar to open settings
-        binding.titleBar.setOnLongClickListener {
-            startActivity(Intent(this, SettingsActivity::class.java))
+        // Title bar gestures: long press → settings, swipe left/right → switch layout
+        val titleBarGesture = GestureDetector(this, object : GestureDetector.SimpleOnGestureListener() {
+            override fun onLongPress(e: MotionEvent) {
+                startActivity(Intent(this@MainActivity, SettingsActivity::class.java))
+            }
+            override fun onFling(e1: MotionEvent?, e2: MotionEvent, velocityX: Float, velocityY: Float): Boolean {
+                if (e1 == null) return false
+                val dx = e2.x - e1.x
+                if (abs(dx) > 100 && abs(velocityX) > 200) {
+                    val layouts = layoutManager.getLayouts()
+                    val currentIdx = layouts.indexOfFirst { it.id == layoutManager.activeLayoutId }
+                    if (currentIdx < 0) return false
+                    val nextIdx = if (dx < 0) {
+                        (currentIdx + 1) % layouts.size
+                    } else {
+                        (currentIdx - 1 + layouts.size) % layouts.size
+                    }
+                    switchToLayout(layouts[nextIdx].id)
+                    return true
+                }
+                return false
+            }
+        })
+        binding.titleBar.setOnTouchListener { _, event ->
+            titleBarGesture.onTouchEvent(event)
             true
         }
 
@@ -258,29 +299,30 @@ class MainActivity : AppCompatActivity() {
         binding.txtLayoutName.text = name
     }
 
+    private fun switchToLayout(layoutId: String) {
+        if (layoutId == currentLayoutId) return
+        Log.i(TAG, "Switching layout from $currentLayoutId to $layoutId")
+        layoutManager.setActiveLayoutId(layoutId)
+        binding.loadingOverlay.visibility = android.view.View.VISIBLE
+        binding.lvglSurface.onPause()
+        binding.root.post {
+            val yaml = layoutManager.getLayoutContent(layoutId)
+            val (w, h) = if (yaml != null) layoutManager.detectResolution(yaml) else Pair(480, 480)
+            binding.lvglSurface.reinitializeAndReload(w, h) {
+                loadLayout()
+                binding.loadingOverlay.visibility = android.view.View.GONE
+            }
+            viewModel.pushAllEntityStates()
+            clockRunnable.run()
+        }
+    }
+
     override fun onResume() {
         super.onResume()
         if (::binding.isInitialized && ::layoutManager.isInitialized) {
-            // Check if the active layout changed while in settings
             val newLayoutId = layoutManager.activeLayoutId
             if (currentLayoutId != null && currentLayoutId != newLayoutId) {
-                Log.i(TAG, "Layout changed from $currentLayoutId to $newLayoutId")
-                binding.loadingOverlay.visibility = android.view.View.VISIBLE
-                // Stop render thread immediately — do NOT let onResume restart it
-                binding.lvglSurface.onPause()
-                // Post to next frame so spinner renders before heavy work
-                binding.root.post {
-                    val yaml = layoutManager.getLayoutContent(newLayoutId)
-                    val (w, h) = if (yaml != null) layoutManager.detectResolution(yaml) else Pair(480, 480)
-                    binding.lvglSurface.reinitializeAndReload(w, h) {
-                        loadLayout()
-                        binding.loadingOverlay.visibility = android.view.View.GONE
-                    }
-                    // Re-push all cached entity states
-                    viewModel.pushAllEntityStates()
-                    // Update clock immediately so time shows without waiting for next tick
-                    clockRunnable.run()
-                }
+                switchToLayout(newLayoutId)
             } else {
                 binding.lvglSurface.onResume()
             }
@@ -294,6 +336,14 @@ class MainActivity : AppCompatActivity() {
         if (::binding.isInitialized) {
             binding.lvglSurface.onPause()
         }
+        demoMedia.stop()
+    }
+
+    private fun demoToggleEntity(entityId: String) {
+        val current = demoEntityStates[entityId] ?: "off"
+        val next = if (current == "on") "off" else "on"
+        demoEntityStates[entityId] = next
+        NativeBridge.updateEntityState(entityId, next)
     }
 
     private fun showSnackbar(message: String) {
