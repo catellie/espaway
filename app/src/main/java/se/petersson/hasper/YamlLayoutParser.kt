@@ -715,8 +715,8 @@ class YamlLayoutParser {
             Log.d(TAG, "  Smoke icon $iconWidgetId bound to $entityId")
         }
 
-        // Pattern 5: Motion sensor icons — lv_label_set_text(id(ICON), motion ? "\uF554" : "\uF506")
-        val motionIconPattern = Regex("""lv_label_set_text\(id\((\w+)\),\s*\w+\s*\?\s*"\\uF554"\s*:\s*"\\uF506"\)""")
+        // Pattern 5: Motion sensor icons — lv_label_set_text(id(ICON), "\uF554") or ternary with \uF554/\uF506
+        val motionIconPattern = Regex("""lv_label_set_text\(id\((\w+)\),\s*(?:\w+\s*\?\s*"\\uF554"\s*:\s*"\\uF506"|"\\uF554")\)""")
         for (match in motionIconPattern.findAll(lambda)) {
             val iconWidgetId = match.groupValues[1]
             val blockBefore = lambda.substring(0, match.range.first)
@@ -864,6 +864,7 @@ class YamlLayoutParser {
             val entityId = sensorEntityMap[sensorId] ?: continue
             val iconEntities = iconEntityBindings.getOrPut(icoWidgetId) { mutableListOf() }
             if (entityId !in iconEntities) iconEntities.add(entityId)
+            NativeBridge.layoutSetEntityTypeHint(entityId, "presence")
             Log.d(TAG, "  Presence icon $icoWidgetId bound to $entityId")
         }
     }

@@ -10,6 +10,7 @@ object NativeBridge {
     external fun touchEvent(x: Int, y: Int, pressed: Boolean)
     external fun updateStatusText(status: String)
     external fun updateEntityState(entityId: String, state: String)
+    external fun updateEntityDisplayText(entityId: String, displayText: String)
     external fun pollAction(): String?
     external fun navigateBack(): Boolean
     external fun navigateNext()

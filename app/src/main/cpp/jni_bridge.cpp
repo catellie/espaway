@@ -55,6 +55,7 @@ static std::map<lv_obj_t*, WidgetAction> widget_action_map;
 
 /* ── Entity state cache ── */
 static std::map<std::string, std::string> entity_state_cache;
+static std::map<std::string, std::string> entity_display_text;  // rich display text for media players
 
 /* ── Widget tracking ── */
 static std::map<std::string, std::vector<lv_obj_t*>> entity_label_map;   // entity_id → text labels (multiple)
@@ -739,6 +740,8 @@ static void update_icon_colors(const std::string &changed_entity) {
         /* Determine on_color based on type */
         lv_color_t on_color;
         if (is_light) on_color = lv_color_hex(0xFFD60A);       // yellow
+        else if (is_presence) on_color = lv_color_hex(0xFFD60A); // yellow for presence
+        else if (is_motion) on_color = lv_color_hex(0xFFD60A);  // yellow for motion
         else if (is_media) on_color = lv_color_hex(0x5AC8FA);  // blue
         else if (is_smoke) on_color = err_color;                // red for alarm
         else if (is_door) on_color = err_color;                 // red for open door
@@ -760,9 +763,9 @@ static void update_icon_colors(const std::string &changed_entity) {
             lv_obj_set_style_text_color(icon, color, LV_PART_MAIN);
         }
 
-        /* Presence icons: swap person ↔ person-slash glyph */
+        /* Presence icons: always walking person, color handles active/inactive */
         if (is_presence) {
-            lv_label_set_text(icon, any_on ? "\xEF\x80\x87" : "\xEF\x94\x86");
+            lv_label_set_text(icon, "\xEF\x95\x94"); /* U+F554 = walking */
         }
         /* Door icons: swap open-door (F52B) ↔ closed-door (F52A) glyph */
         if (is_door && !is_button_icon) {
@@ -775,15 +778,9 @@ static void update_icon_colors(const std::string &changed_entity) {
                 lv_label_set_text(icon, "\xEF\x94\xAA"); /* U+F52A = closed */
             }
         }
-        /* Motion icons: swap walking (F554) ↔ person-slash (F506) glyph */
+        /* Motion icons: always walking person, color handles active/inactive */
         if (is_motion && !is_button_icon) {
-            if (any_unavail && !any_on) {
-                lv_label_set_text(icon, "\xEF\x94\x86"); /* U+F506 = person-slash (unavail) */
-            } else if (motion_state == "on") {
-                lv_label_set_text(icon, "\xEF\x95\x94"); /* U+F554 = walking */
-            } else {
-                lv_label_set_text(icon, "\xEF\x94\x86"); /* U+F506 = person-slash (idle) */
-            }
+            lv_label_set_text(icon, "\xEF\x95\x94"); /* U+F554 = walking */
         }
     }
 }
@@ -1919,6 +1916,11 @@ Java_se_petersson_hasper_NativeBridge_updateEntityState(JNIEnv *env, jobject thi
     /* Update cache */
     entity_state_cache[eid] = val;
 
+    /* Clear rich display text when media player stops playing/paused */
+    if (strcmp(val, "playing") != 0 && strcmp(val, "paused") != 0) {
+        entity_display_text.erase(eid);
+    }
+
     /* Update ALL labels mapped to this entity */
     auto it = entity_label_map.find(eid);
     if (it != entity_label_map.end()) {
@@ -1932,7 +1934,7 @@ Java_se_petersson_hasper_NativeBridge_updateEntityState(JNIEnv *env, jobject thi
                 format_multi_entity_label(label, we_it->second);
             } else {
                 /* Single-entity label: use format hint if available, else type hint, else entity_id patterns */
-                char buf[64];
+                char buf[128];
                 bool formatted = false;
 
                 /* Check for format hint extracted from lambda */
@@ -2058,15 +2060,21 @@ Java_se_petersson_hasper_NativeBridge_updateEntityState(JNIEnv *env, jobject thi
                         else if (strcmp(val, "triggered") == 0) snprintf(buf, sizeof(buf), "TRIGGERED!");
                         else snprintf(buf, sizeof(buf), "%s", val);
                     } else if (type == "media_player") {
-                        /* Media detail label: show display name + state */
+                        /* Media detail label: prefer rich display text, then display name, then static */
+                        auto dt = entity_display_text.find(eid);
                         auto dn = media_display_names.find(eid);
                         if (strcmp(val, "playing") == 0 || strcmp(val, "on") == 0) {
-                            if (dn != media_display_names.end())
+                            if (dt != entity_display_text.end() && !dt->second.empty())
+                                snprintf(buf, sizeof(buf), "%s", dt->second.c_str());
+                            else if (dn != media_display_names.end())
                                 snprintf(buf, sizeof(buf), "%s", dn->second.c_str());
                             else
                                 snprintf(buf, sizeof(buf), "Playing");
                         } else if (strcmp(val, "paused") == 0) {
-                            snprintf(buf, sizeof(buf), "Paused");
+                            if (dt != entity_display_text.end() && !dt->second.empty())
+                                snprintf(buf, sizeof(buf), "%s", dt->second.c_str());
+                            else
+                                snprintf(buf, sizeof(buf), "Paused");
                         } else if (strcmp(val, "idle") == 0 || strcmp(val, "standby") == 0) {
                             snprintf(buf, sizeof(buf), "Idle");
                         } else if (strcmp(val, "off") == 0) {
@@ -2114,6 +2122,47 @@ Java_se_petersson_hasper_NativeBridge_updateEntityState(JNIEnv *env, jobject thi
 
     env->ReleaseStringUTFChars(entityId, eid);
     env->ReleaseStringUTFChars(state, val);
+}
+
+/* Update rich display text for media players (app name + title) */
+JNIEXPORT void JNICALL
+Java_se_petersson_hasper_NativeBridge_updateEntityDisplayText(JNIEnv *env, jobject thiz,
+    jstring entityId, jstring displayText) {
+    if (!lvgl_initialized) return;
+
+    const char *eid = env->GetStringUTFChars(entityId, nullptr);
+    const char *txt = env->GetStringUTFChars(displayText, nullptr);
+    if (!eid || !txt) {
+        if (eid) env->ReleaseStringUTFChars(entityId, eid);
+        if (txt) env->ReleaseStringUTFChars(displayText, txt);
+        return;
+    }
+
+    std::lock_guard<std::mutex> lock(lvgl_mutex);
+
+    entity_display_text[eid] = txt;
+
+    /* Re-format labels bound to this entity so they pick up the rich text */
+    auto it = entity_label_map.find(eid);
+    if (it != entity_label_map.end()) {
+        for (lv_obj_t *label : it->second) {
+            if (!label) continue;
+            auto we_it = widget_entities_map.find(label);
+            if (we_it != widget_entities_map.end() && we_it->second.size() > 1) {
+                format_multi_entity_label(label, we_it->second);
+            } else {
+                /* Single-entity media label: check state is playing/paused */
+                auto sit = entity_state_cache.find(eid);
+                if (sit != entity_state_cache.end() &&
+                    (sit->second == "playing" || sit->second == "paused")) {
+                    lv_label_set_text(label, txt);
+                }
+            }
+        }
+    }
+
+    env->ReleaseStringUTFChars(entityId, eid);
+    env->ReleaseStringUTFChars(displayText, txt);
 }
 
 /* Poll for queued actions from LVGL button clicks */
@@ -2198,6 +2247,7 @@ Java_se_petersson_hasper_NativeBridge_destroy(JNIEnv *env, jobject thiz) {
     widget_ptr_format_map.clear();
     media_display_names.clear();
     entity_state_cache.clear();
+    entity_display_text.clear();
     grid_col_dscs.clear();
     grid_row_dscs.clear();
     page_map.clear();
@@ -2262,6 +2312,7 @@ Java_se_petersson_hasper_NativeBridge_resetLayout(JNIEnv *env, jobject thiz) {
     widget_ptr_format_map.clear();
     media_display_names.clear();
     entity_state_cache.clear();
+    entity_display_text.clear();
     grid_col_dscs.clear();
     grid_row_dscs.clear();
     page_map.clear();

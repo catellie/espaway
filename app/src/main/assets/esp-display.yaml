@@ -590,11 +590,11 @@ text_sensor:
   # --- Media ---
   - platform: homeassistant
     id: mp_vardagsrum
-    entity_id: media_player.shield_android_tv
+    entity_id: media_player.vardagsrum_2
     internal: true
   - platform: homeassistant
     id: mp_koket
-    entity_id: media_player.tvn_i_koket
+    entity_id: media_player.tvn_i_koket_3
     internal: true
   - platform: homeassistant
     id: mp_marantz
@@ -603,6 +603,10 @@ text_sensor:
   - platform: homeassistant
     id: mp_surround
     entity_id: media_player.surround
+    internal: true
+  - platform: homeassistant
+    id: mp_huset
+    entity_id: media_player.huset
     internal: true
   - platform: homeassistant
     id: mp_clock
@@ -631,6 +635,10 @@ text_sensor:
   - platform: homeassistant
     id: mp_entre_point
     entity_id: media_player.kok_point
+    internal: true
+  - platform: homeassistant
+    id: mp_vrum_home
+    entity_id: media_player.vardagsrum_home
     internal: true
   - platform: homeassistant
     id: mp_stereo
@@ -684,7 +692,7 @@ text_sensor:
     internal: true
   - platform: homeassistant
     id: pr_gastrum
-    entity_id: binary_sensor.presence_sensor_fp2_d574_presence_sensor_2
+    entity_id: binary_sensor.sensor_2
     internal: true
   - platform: homeassistant
     id: pr_kontor
@@ -1472,7 +1480,7 @@ lvgl:
                   height: 48
                   styles: style_card
                   widgets:
-                    - label: { text: "\uF043", align: LEFT_MID, x: 8, text_color: 0x8E8E93, text_font: roboto_24 }
+                    - label: { text: "\uF0E4", align: LEFT_MID, x: 8, text_color: 0x8E8E93, text_font: roboto_24 }
                     - label: { text: "Tryck (Sovrum)", align: LEFT_MID, x: 42, text_color: 0xFFFFFF, text_font: roboto_14 }
                     - label: { id: lbl_cl_pressure, align: RIGHT_MID, x: -8, text_color: 0x8E8E93, text_font: roboto_12, text: "-" }
               # Air quality
@@ -1560,9 +1568,11 @@ lvgl:
               - obj: { width: 460, height: 44, styles: style_card, widgets: [{ label: { text: "\uF028", align: LEFT_MID, x: 8, text_color: 0x3A3A3C, text_font: roboto_22 } }, { label: { text: "Kontor", align: LEFT_MID, x: 40, text_color: 0xFFFFFF, text_font: roboto_14 } }, { label: { id: lbl_mp_kontor, align: RIGHT_MID, x: -8, text_color: 0x8E8E93, text_font: roboto_12, text: "-" } }] }
               # Gatuplan
               - label: { text: "Gatuplan", x: 8, text_color: 0x8E8E93, text_font: roboto_14 }
-              - obj: { width: 460, height: 44, styles: style_card, widgets: [{ label: { text: "\uF26C", align: LEFT_MID, x: 8, text_color: 0x3A3A3C, text_font: roboto_22 } }, { label: { text: "Kök", align: LEFT_MID, x: 40, text_color: 0xFFFFFF, text_font: roboto_14 } }, { label: { id: lbl_mp_kok, align: RIGHT_MID, x: -8, text_color: 0x8E8E93, text_font: roboto_12, text: "-" } }] }
+              - obj: { width: 460, height: 44, styles: style_card, widgets: [{ label: { text: "\uF26C", align: LEFT_MID, x: 8, text_color: 0x3A3A3C, text_font: roboto_22 } }, { label: { text: "Kök (TV)", align: LEFT_MID, x: 40, text_color: 0xFFFFFF, text_font: roboto_14 } }, { label: { id: lbl_mp_kok, align: RIGHT_MID, x: -8, text_color: 0x8E8E93, text_font: roboto_12, text: "-" } }] }
+              - obj: { width: 460, height: 44, styles: style_card, widgets: [{ label: { text: "\uF3CB", align: LEFT_MID, x: 8, text_color: 0x3A3A3C, text_font: roboto_22 } }, { label: { text: "Kök (Tablet)", align: LEFT_MID, x: 40, text_color: 0xFFFFFF, text_font: roboto_14 } }, { label: { id: lbl_mp_kok_tablet, align: RIGHT_MID, x: -8, text_color: 0x8E8E93, text_font: roboto_12, text: "-" } }] }
               - obj: { width: 460, height: 44, styles: style_card, widgets: [{ label: { text: "\uF028", align: LEFT_MID, x: 8, text_color: 0x3A3A3C, text_font: roboto_22 } }, { label: { text: "Entre", align: LEFT_MID, x: 40, text_color: 0xFFFFFF, text_font: roboto_14 } }, { label: { id: lbl_mp_entre, align: RIGHT_MID, x: -8, text_color: 0x8E8E93, text_font: roboto_12, text: "-" } }] }
-              - obj: { width: 460, height: 44, styles: style_card, widgets: [{ label: { text: "\uF26C", align: LEFT_MID, x: 8, text_color: 0x3A3A3C, text_font: roboto_22 } }, { label: { text: "Vardagsrum", align: LEFT_MID, x: 40, text_color: 0xFFFFFF, text_font: roboto_14 } }, { label: { id: lbl_mp_vrum, align: RIGHT_MID, x: -8, text_color: 0x8E8E93, text_font: roboto_12, text: "-" } }] }
+              - obj: { width: 460, height: 44, styles: style_card, widgets: [{ label: { text: "\uF26C", align: LEFT_MID, x: 8, text_color: 0x3A3A3C, text_font: roboto_22 } }, { label: { text: "Vardagsrum (TV)", align: LEFT_MID, x: 40, text_color: 0xFFFFFF, text_font: roboto_14 } }, { label: { id: lbl_mp_vrum, align: RIGHT_MID, x: -8, text_color: 0x8E8E93, text_font: roboto_12, text: "-" } }] }
+              - obj: { width: 460, height: 44, styles: style_card, widgets: [{ label: { text: "\uF028", align: LEFT_MID, x: 8, text_color: 0x3A3A3C, text_font: roboto_22 } }, { label: { text: "Vardagsrum (Home)", align: LEFT_MID, x: 40, text_color: 0xFFFFFF, text_font: roboto_14 } }, { label: { id: lbl_mp_vrum_home, align: RIGHT_MID, x: -8, text_color: 0x8E8E93, text_font: roboto_12, text: "-" } }] }
               - obj: { width: 460, height: 44, styles: style_card, widgets: [{ label: { text: "\uF001", align: LEFT_MID, x: 8, text_color: 0x3A3A3C, text_font: roboto_22 } }, { label: { text: "Stereo", align: LEFT_MID, x: 40, text_color: 0xFFFFFF, text_font: roboto_14 } }, { label: { id: lbl_mp_stereo, align: RIGHT_MID, x: -8, text_color: 0x8E8E93, text_font: roboto_12, text: "-" } }] }
               - obj: { width: 460, height: 44, styles: style_card, widgets: [{ label: { text: "\uF028", align: LEFT_MID, x: 8, text_color: 0x3A3A3C, text_font: roboto_22 } }, { label: { text: "Garage", align: LEFT_MID, x: 40, text_color: 0xFFFFFF, text_font: roboto_14 } }, { label: { id: lbl_mp_garage, align: RIGHT_MID, x: -8, text_color: 0x8E8E93, text_font: roboto_12, text: "-" } }] }
               # Källare
@@ -1573,6 +1583,7 @@ lvgl:
               # Groups
               - label: { text: "Grupper", x: 8, text_color: 0x8E8E93, text_font: roboto_14 }
               - obj: { width: 460, height: 44, styles: style_card, widgets: [{ label: { text: "\uF028", align: LEFT_MID, x: 8, text_color: 0x3A3A3C, text_font: roboto_22 } }, { label: { text: "Surround", align: LEFT_MID, x: 40, text_color: 0xFFFFFF, text_font: roboto_14 } }, { label: { id: lbl_mp_surround, align: RIGHT_MID, x: -8, text_color: 0x8E8E93, text_font: roboto_12, text: "-" } }] }
+              - obj: { width: 460, height: 44, styles: style_card, widgets: [{ label: { text: "\uF028", align: LEFT_MID, x: 8, text_color: 0x3A3A3C, text_font: roboto_22 } }, { label: { text: "Huset", align: LEFT_MID, x: 40, text_color: 0xFFFFFF, text_font: roboto_14 } }, { label: { id: lbl_mp_huset, align: RIGHT_MID, x: -8, text_color: 0x8E8E93, text_font: roboto_12, text: "-" } }] }
 
     # ===============================================================
     # ENERGY
@@ -1718,7 +1729,7 @@ lvgl:
         - obj: { align: TOP_LEFT, x: 12, y: 10, width: 40, height: 40, styles: style_back, on_press: { lvgl.page.show: page_home }, widgets: [{ label: { text: "\uF053", align: CENTER, text_color: 0x30D158, text_font: roboto_18 } }] }
         - label: { text: "Badrum", align: TOP_MID, y: 16, text_color: 0xFFFFFF, text_font: roboto_28 }
         - label: { id: lbl_rd_badrum, align: TOP_MID, y: 56, text_color: 0xFFFFFF, text_font: roboto_28, text: "-" }
-        - label: { id: ico_pr_badrum, text: "\uF007", align: TOP_RIGHT, x: -20, y: 20, text_color: 0x3A3A3C, text_font: roboto_18 }
+        - label: { id: ico_pr_badrum, text: "\uF554", align: TOP_RIGHT, x: -20, y: 20, text_color: 0x3A3A3C, text_font: roboto_18 }
         - label: { text: "Pax fläkt", align: TOP_LEFT, x: 20, y: 110, text_color: 0x8E8E93, text_font: roboto_14 }
         - label: { id: ico_pax_bad, text: "\uF863", align: TOP_LEFT, x: 24, y: 136, text_color: 0x3A3A3C, text_font: roboto_22 }
         - label: { id: lbl_pax_bad, text: "-", align: TOP_LEFT, x: 56, y: 138, text_color: 0xFFFFFF, text_font: roboto_14 }
@@ -1750,7 +1761,7 @@ lvgl:
         - obj: { align: TOP_LEFT, x: 12, y: 10, width: 40, height: 40, styles: style_back, on_press: { lvgl.page.show: page_home }, widgets: [{ label: { text: "\uF053", align: CENTER, text_color: 0x30D158, text_font: roboto_18 } }] }
         - label: { text: "Gästrum", align: TOP_MID, y: 16, text_color: 0xFFFFFF, text_font: roboto_28 }
         - label: { id: lbl_rd_gastrum, align: TOP_MID, y: 56, text_color: 0xFFFFFF, text_font: roboto_28, text: "-" }
-        - label: { id: ico_pr_gastrum, text: "\uF007", align: TOP_RIGHT, x: -20, y: 20, text_color: 0x3A3A3C, text_font: roboto_18 }
+        - label: { id: ico_pr_gastrum, text: "\uF554", align: TOP_RIGHT, x: -20, y: 20, text_color: 0x3A3A3C, text_font: roboto_18 }
         - obj:
             id: rc_gastrum
             x: 16
@@ -1775,7 +1786,7 @@ lvgl:
         - obj: { align: TOP_LEFT, x: 12, y: 10, width: 40, height: 40, styles: style_back, on_press: { lvgl.page.show: page_home }, widgets: [{ label: { text: "\uF053", align: CENTER, text_color: 0x30D158, text_font: roboto_18 } }] }
         - label: { text: "Kontor", align: TOP_MID, y: 16, text_color: 0xFFFFFF, text_font: roboto_28 }
         - label: { id: lbl_rd_kontor, align: TOP_MID, y: 56, text_color: 0xFFFFFF, text_font: roboto_28, text: "-" }
-        - label: { id: ico_pr_kontor, text: "\uF007", align: TOP_RIGHT, x: -20, y: 20, text_color: 0x3A3A3C, text_font: roboto_18 }
+        - label: { id: ico_pr_kontor, text: "\uF554", align: TOP_RIGHT, x: -20, y: 20, text_color: 0x3A3A3C, text_font: roboto_18 }
         - label: { id: lbl_aq_kontor, align: TOP_MID, y: 90, text_color: 0x8E8E93, text_font: roboto_14, text: "" }
         - obj:
             id: rc_kontor
@@ -1883,7 +1894,7 @@ lvgl:
         - obj: { align: TOP_LEFT, x: 12, y: 10, width: 40, height: 40, styles: style_back, on_press: { lvgl.page.show: page_home }, widgets: [{ label: { text: "\uF053", align: CENTER, text_color: 0x30D158, text_font: roboto_18 } }] }
         - label: { text: "Kök", align: TOP_MID, y: 16, text_color: 0xFFFFFF, text_font: roboto_28 }
         - label: { id: lbl_rd_kok, align: TOP_MID, y: 56, text_color: 0xFFFFFF, text_font: roboto_28, text: "-" }
-        - label: { id: ico_pr_kok, text: "\uF506", align: TOP_RIGHT, x: -50, y: 16, text_color: 0x3A3A3C, text_font: roboto_22 }
+        - label: { id: ico_pr_kok, text: "\uF554", align: TOP_RIGHT, x: -50, y: 16, text_color: 0x3A3A3C, text_font: roboto_22 }
         - label: { id: ico_fridge_door, text: "\uF52A", align: TOP_RIGHT, x: -16, y: 16, text_color: 0x3A3A3C, text_font: roboto_22 }
         - label: { id: lbl_fridge_temps, align: TOP_MID, y: 92, text_color: 0x8E8E93, text_font: roboto_14, text: "-" }
         - obj:
@@ -1913,7 +1924,7 @@ lvgl:
         - obj: { align: TOP_LEFT, x: 12, y: 10, width: 40, height: 40, styles: style_back, on_press: { lvgl.page.show: page_home }, widgets: [{ label: { text: "\uF053", align: CENTER, text_color: 0x30D158, text_font: roboto_18 } }] }
         - label: { text: "Gästtoa", align: TOP_MID, y: 16, text_color: 0xFFFFFF, text_font: roboto_28 }
         - label: { id: lbl_rd_gasttoa, align: TOP_MID, y: 56, text_color: 0xFFFFFF, text_font: roboto_28, text: "-" }
-        - label: { id: ico_pr_gasttoa, text: "\uF506", align: TOP_RIGHT, x: -16, y: 16, text_color: 0x3A3A3C, text_font: roboto_22 }
+        - label: { id: ico_pr_gasttoa, text: "\uF554", align: TOP_RIGHT, x: -16, y: 16, text_color: 0x3A3A3C, text_font: roboto_22 }
         - label: { text: "Pax fläkt", align: TOP_LEFT, x: 20, y: 110, text_color: 0x8E8E93, text_font: roboto_14 }
         - label: { id: ico_pax_toa, text: "\uF863", align: TOP_LEFT, x: 24, y: 136, text_color: 0x3A3A3C, text_font: roboto_22 }
         - label: { id: lbl_pax_toa, text: "-", align: TOP_LEFT, x: 56, y: 138, text_color: 0xFFFFFF, text_font: roboto_14 }
@@ -2017,7 +2028,7 @@ lvgl:
         - obj: { align: TOP_LEFT, x: 12, y: 10, width: 40, height: 40, styles: style_back, on_press: { lvgl.page.show: page_home }, widgets: [{ label: { text: "\uF053", align: CENTER, text_color: 0x30D158, text_font: roboto_18 } }] }
         - label: { text: "Tvättstuga", align: TOP_MID, y: 16, text_color: 0xFFFFFF, text_font: roboto_28 }
         - label: { id: lbl_rd_tvattstuga, align: TOP_MID, y: 56, text_color: 0xFFFFFF, text_font: roboto_28, text: "-" }
-        - label: { id: ico_pr_tvatt, text: "\uF506", align: TOP_RIGHT, x: -16, y: 16, text_color: 0x3A3A3C, text_font: roboto_22 }
+        - label: { id: ico_pr_tvatt, text: "\uF554", align: TOP_RIGHT, x: -16, y: 16, text_color: 0x3A3A3C, text_font: roboto_22 }
         - label: { id: lbl_avfuktare, align: TOP_MID, y: 92, text_color: 0x8E8E93, text_font: roboto_14, text: "-" }
         - obj:
             id: rc_tvattstuga
@@ -2183,8 +2194,10 @@ interval:
             if (id(mp_top_point).has_state() && id(mp_top_point).state == "playing") { playing++; who = "Hall"; }
             if (id(mp_gastrum).has_state() && id(mp_gastrum).state == "playing") { playing++; who = "Gästrum"; }
             if (id(mp_nest).has_state() && id(mp_nest).state == "playing") { playing++; who = "Kontor"; }
-            if (id(mp_koket).has_state() && (id(mp_koket).state == "playing" || id(mp_koket).state == "on")) { playing++; who = "Köket"; }
+            if (id(mp_koket).has_state() && (id(mp_koket).state == "playing" || id(mp_koket).state == "on")) { playing++; who = "Kök TV"; }
+            if (id(mp_pixel_tablet).has_state() && id(mp_pixel_tablet).state == "playing") { playing++; who = "Kök Tablet"; }
             if (id(mp_entre_point).has_state() && id(mp_entre_point).state == "playing") { playing++; who = "Entre"; }
+            if (id(mp_vrum_home).has_state() && id(mp_vrum_home).state == "playing") { playing++; who = "Vardagsrum Home"; }
             if (id(mp_stereo).has_state() && id(mp_stereo).state == "playing") { playing++; who = "Stereo"; }
             if (id(mp_marantz).has_state() && id(mp_marantz).state == "playing") { playing++; who = "Marantz"; }
             if (id(mp_bio).has_state() && id(mp_bio).state == "playing") { playing++; who = "Bio"; }
@@ -2192,6 +2205,7 @@ interval:
             if (id(mp_garage_point).has_state() && id(mp_garage_point).state == "playing") { playing++; who = "Garage"; }
             if (id(mp_tvatt).has_state() && id(mp_tvatt).state == "playing") { playing++; who = "Tvätt"; }
             if (id(mp_surround).has_state() && id(mp_surround).state == "playing") { playing++; who = "Surround"; }
+            if (id(mp_huset).has_state() && id(mp_huset).state == "playing") { playing++; who = "Huset"; }
             if (playing == 0) return std::string("Nothing playing");
             if (playing == 1) return who;
             return str_sprintf("%d playing", playing);
@@ -2578,11 +2592,11 @@ interval:
           dot(id(dot_mp_hall), mp_on(id(mp_top_point)), mp_unavail(id(mp_top_point)));
           dot(id(dot_mp_gastrum), mp_on(id(mp_gastrum)), mp_unavail(id(mp_gastrum)));
           dot(id(dot_mp_kontor), mp_on(id(mp_nest)), mp_unavail(id(mp_nest)));
-          dot(id(dot_mp_kok), mp_on(id(mp_koket)), mp_unavail(id(mp_koket)));
+          dot(id(dot_mp_kok), mp_on(id(mp_koket)) || mp_on(id(mp_pixel_tablet)), mp_unavail(id(mp_koket)) || mp_unavail(id(mp_pixel_tablet)));
           dot(id(dot_mp_farstu), false);
           dot(id(dot_mp_gasttoa), false);
           dot(id(dot_mp_entre), mp_on(id(mp_entre_point)), mp_unavail(id(mp_entre_point)));
-          dot(id(dot_mp_vrum), mp_on(id(mp_vardagsrum)) || mp_on(id(mp_stereo)), mp_unavail(id(mp_vardagsrum)) || mp_unavail(id(mp_stereo)));
+          dot(id(dot_mp_vrum), mp_on(id(mp_vardagsrum)) || mp_on(id(mp_vrum_home)) || mp_on(id(mp_stereo)), mp_unavail(id(mp_vardagsrum)) || mp_unavail(id(mp_vrum_home)) || mp_unavail(id(mp_stereo)));
           dot(id(dot_mp_kallare), mp_on(id(mp_bio)) || mp_on(id(mp_kallare)) || mp_on(id(mp_marantz)), mp_unavail(id(mp_bio)) || mp_unavail(id(mp_kallare)) || mp_unavail(id(mp_marantz)));
           dot(id(dot_mp_tvatt), mp_on(id(mp_tvatt)), mp_unavail(id(mp_tvatt)));
           dot(id(dot_mp_altan), false);
@@ -2617,15 +2631,15 @@ interval:
           auto col_sw = [&](auto* s) -> lv_color_t { return unavail(s) ? c_err : is_on(s) ? on_c : off_c; };
           // Helper: tri-state color for lights (yellow on, dark off, red unavailable)
           auto col_lt = [&](auto* s) -> lv_color_t { return unavail(s) ? c_err : is_on(s) ? c_light : off_c; };
-          // Presence indicators: user/user-slash, red if unavailable
+          // Presence indicators: walking person, yellow active / grey inactive / red unavailable
           auto pr_fix = [&](lv_obj_t* lbl, auto* sensor) {
             if (unavail(sensor)) {
-              lv_label_set_text(lbl, "\uF007");
+              lv_label_set_text(lbl, "\uF554");
               lv_obj_set_style_text_color(lbl, c_err, 0);
             } else {
               bool present = sensor->state == "on";
-              lv_label_set_text(lbl, present ? "\uF007" : "\uF506");
-              lv_obj_set_style_text_color(lbl, present ? on_c : off_c, 0);
+              lv_label_set_text(lbl, "\uF554");
+              lv_obj_set_style_text_color(lbl, present ? c_light : off_c, 0);
             }
           };
           pr_fix(id(ico_pr_badrum), id(pr_badrum));
@@ -2700,8 +2714,8 @@ interval:
               lv_obj_set_style_text_color(id(ico_motion_vrum), c_err, 0);
             } else {
               bool motion = mo->state == "on";
-              lv_label_set_text(id(ico_motion_vrum), motion ? "\uF554" : "\uF506");
-              lv_obj_set_style_text_color(id(ico_motion_vrum), motion ? on_c : off_c, 0);
+              lv_label_set_text(id(ico_motion_vrum), "\uF554");
+              lv_obj_set_style_text_color(id(ico_motion_vrum), motion ? c_light : off_c, 0);
             }
           }
           {
@@ -2738,8 +2752,8 @@ interval:
               lv_obj_set_style_text_color(id(ico_motion_hall), c_err, 0);
             } else {
               bool motion = mh->state == "on";
-              lv_label_set_text(id(ico_motion_hall), motion ? "\uF554" : "\uF506");
-              lv_obj_set_style_text_color(id(ico_motion_hall), motion ? on_c : off_c, 0);
+              lv_label_set_text(id(ico_motion_hall), "\uF554");
+              lv_obj_set_style_text_color(id(ico_motion_hall), motion ? c_light : off_c, 0);
             }
           }
           // Toothbrush
@@ -2799,14 +2813,17 @@ interval:
       - lvgl.label.update: { id: lbl_mp_gastrum, text: !lambda 'if(id(mp_gastrum).has_state()) return id(mp_gastrum).state; return std::string("-");' }
       - lvgl.label.update: { id: lbl_mp_kontor, text: !lambda 'if(id(mp_nest).has_state()) return id(mp_nest).state; return std::string("-");' }
       - lvgl.label.update: { id: lbl_mp_kok, text: !lambda 'if(id(mp_koket).has_state()) return id(mp_koket).state; return std::string("-");' }
+      - lvgl.label.update: { id: lbl_mp_kok_tablet, text: !lambda 'if(id(mp_pixel_tablet).has_state()) return id(mp_pixel_tablet).state; return std::string("-");' }
       - lvgl.label.update: { id: lbl_mp_entre, text: !lambda 'if(id(mp_entre_point).has_state()) return id(mp_entre_point).state; return std::string("-");' }
       - lvgl.label.update: { id: lbl_mp_vrum, text: !lambda 'if(id(mp_vardagsrum).has_state()) return id(mp_vardagsrum).state; return std::string("-");' }
+      - lvgl.label.update: { id: lbl_mp_vrum_home, text: !lambda 'if(id(mp_vrum_home).has_state()) return id(mp_vrum_home).state; return std::string("-");' }
       - lvgl.label.update: { id: lbl_mp_stereo, text: !lambda 'if(id(mp_stereo).has_state()) return id(mp_stereo).state; return std::string("-");' }
       - lvgl.label.update: { id: lbl_mp_garage, text: !lambda 'if(id(mp_garage_point).has_state()) return id(mp_garage_point).state; return std::string("-");' }
       - lvgl.label.update: { id: lbl_mp_marantz, text: !lambda 'if(id(mp_marantz).has_state()) return id(mp_marantz).state; return std::string("-");' }
       - lvgl.label.update: { id: lbl_mp_kallare, text: !lambda 'if(id(mp_kallare).has_state()) return id(mp_kallare).state; return std::string("-");' }
       - lvgl.label.update: { id: lbl_mp_tvatt, text: !lambda 'if(id(mp_tvatt).has_state()) return id(mp_tvatt).state; return std::string("-");' }
       - lvgl.label.update: { id: lbl_mp_surround, text: !lambda 'if(id(mp_surround).has_state()) return id(mp_surround).state; return std::string("-");' }
+      - lvgl.label.update: { id: lbl_mp_huset, text: !lambda 'if(id(mp_huset).has_state()) return id(mp_huset).state; return std::string("-");' }
       # === Media per room ===
       - lambda: |-
           auto c_on = lv_color_hex(0x5AC8FA);
@@ -2838,9 +2855,17 @@ interval:
           mp_update(id(ico_lbl_media_hall), id(lbl_media_hall), id(mp_top_point), "Top Point");
           mp_update(id(ico_lbl_media_gastrum), id(lbl_media_gastrum), id(mp_gastrum), "Gästrum");
           mp_update(id(ico_lbl_media_kontor), id(lbl_media_kontor), id(mp_nest), "Nest");
-          mp_update(id(ico_lbl_media_kok), id(lbl_media_kok), id(mp_koket), "Kök");
+          {
+            bool tv_on = id(mp_koket).has_state() && (id(mp_koket).state == "playing" || id(mp_koket).state == "paused");
+            if (tv_on) mp_update(id(ico_lbl_media_kok), id(lbl_media_kok), id(mp_koket), "TV");
+            else mp_update(id(ico_lbl_media_kok), id(lbl_media_kok), id(mp_pixel_tablet), "Tablet");
+          }
           mp_update(id(ico_lbl_media_entre), id(lbl_media_entre), id(mp_entre_point), "Entre");
-          mp_update(id(ico_lbl_media_vrum), id(lbl_media_vrum), id(mp_vardagsrum), "Vardagsrum");
+          {
+            bool tv_on = id(mp_vardagsrum).has_state() && (id(mp_vardagsrum).state == "playing" || id(mp_vardagsrum).state == "paused");
+            if (tv_on) mp_update(id(ico_lbl_media_vrum), id(lbl_media_vrum), id(mp_vardagsrum), "TV");
+            else mp_update(id(ico_lbl_media_vrum), id(lbl_media_vrum), id(mp_vrum_home), "Home");
+          }
           // Bio/Källare room: show whichever is active (Bio prioritized), or both
           {
             bool bio_on = id(mp_bio).has_state() && (id(mp_bio).state == "playing" || id(mp_bio).state == "paused");

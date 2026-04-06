@@ -197,11 +197,32 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
+        // For media players, build a richer display string from attributes
+        fun mediaDisplayText(entity: HAWebSocketClient.EntityState): String? {
+            if (!entity.entityId.startsWith("media_player.")) return null
+            if (entity.state != "playing" && entity.state != "paused") return null
+            val title = entity.attributes["media_title"]?.toString()
+            val app = entity.attributes["app_name"]?.toString()
+            return when {
+                !title.isNullOrBlank() && !app.isNullOrBlank() -> "$app: $title"
+                !title.isNullOrBlank() -> title
+                !app.isNullOrBlank() -> "${entity.state} · $app"
+                else -> null
+            }
+        }
+
+        fun pushEntityState(entity: HAWebSocketClient.EntityState) {
+            NativeBridge.updateEntityState(entity.entityId, entity.state)
+            mediaDisplayText(entity)?.let {
+                NativeBridge.updateEntityDisplayText(entity.entityId, it)
+            }
+        }
+
         // Push entity state changes to LVGL (HA path)
         lifecycleScope.launch {
             viewModel.wsClient.events.collect { entity ->
                 if (viewModel.connectionMode.value == PanelViewModel.ConnectionMode.HA_WEBSOCKET) {
-                    NativeBridge.updateEntityState(entity.entityId, entity.state)
+                    pushEntityState(entity)
                 }
             }
         }
@@ -210,7 +231,7 @@ class MainActivity : AppCompatActivity() {
         lifecycleScope.launch {
             viewModel.espClient.events.collect { entity ->
                 if (viewModel.connectionMode.value == PanelViewModel.ConnectionMode.ESPHOME_NATIVE) {
-                    NativeBridge.updateEntityState(entity.entityId, entity.state)
+                    pushEntityState(entity)
                 }
             }
         }
@@ -221,8 +242,8 @@ class MainActivity : AppCompatActivity() {
             viewModel.entityStates.debounce(500).collect { states ->
                 if (states.isNotEmpty() && viewModel.connectionMode.value == PanelViewModel.ConnectionMode.HA_WEBSOCKET) {
                     Log.i(TAG, "Pushing ${states.size} HA entity states to LVGL")
-                    for ((entityId, entity) in states) {
-                        NativeBridge.updateEntityState(entityId, entity.state)
+                    for ((_, entity) in states) {
+                        pushEntityState(entity)
                     }
                 }
             }
@@ -234,8 +255,8 @@ class MainActivity : AppCompatActivity() {
             viewModel.espEntityStates.debounce(500).collect { states ->
                 if (states.isNotEmpty() && viewModel.connectionMode.value == PanelViewModel.ConnectionMode.ESPHOME_NATIVE) {
                     Log.i(TAG, "Pushing ${states.size} ESPHome entity states to LVGL")
-                    for ((entityId, entity) in states) {
-                        NativeBridge.updateEntityState(entityId, entity.state)
+                    for ((_, entity) in states) {
+                        pushEntityState(entity)
                     }
                 }
             }
