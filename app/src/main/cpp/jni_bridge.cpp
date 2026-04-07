@@ -35,13 +35,25 @@ struct Action {
 };
 static std::mutex action_mutex;
 static std::queue<Action> action_queue;
+static Action last_action;
+static uint32_t last_action_time = 0;
 
 static void queue_action(const std::string &type, const std::string &entity_id,
     const std::string &domain = "", const std::string &service = "",
     const std::string &data = "")
 {
     std::lock_guard<std::mutex> lock(action_mutex);
-    action_queue.push({type, entity_id, domain, service, data});
+    /* Debounce: drop duplicate toggle/call_service within 300ms */
+    uint32_t now = lv_tick_get();
+    if ((type == "toggle" || type == "call_service") &&
+        type == last_action.type && entity_id == last_action.entity_id &&
+        domain == last_action.domain && service == last_action.service &&
+        (now - last_action_time) < 300) {
+        return;
+    }
+    last_action = {type, entity_id, domain, service, data};
+    last_action_time = now;
+    action_queue.push(last_action);
 }
 
 /* ── Widget action storage for interactive widgets ── */
