@@ -751,6 +751,10 @@ text_sensor:
     entity_id: binary_sensor.vardagsrum
     internal: true
   - platform: homeassistant
+    id: pr_vrum_fp2
+    entity_id: binary_sensor.presence_sensor_fp2_d574_presence_sensor_1
+    internal: true
+  - platform: homeassistant
     id: st_printer
     entity_id: switch.rfhub_7c2c67b18c28_telldus_remote_3aac000_switch_4
     internal: true
@@ -2608,7 +2612,7 @@ interval:
           dot(id(dot_pr_kontor), pr_on(id(pr_kontor)), pr_unavail(id(pr_kontor)));
           dot(id(dot_pr_kok), pr_on(id(pr_kok)), pr_unavail(id(pr_kok)));
           dot(id(dot_pr_gasttoa), pr_on(id(pr_gasttoa)), pr_unavail(id(pr_gasttoa)));
-          dot(id(dot_pr_vrum), pr_on(id(st_motion_vrum)), pr_unavail(id(st_motion_vrum)));
+          dot(id(dot_pr_vrum), pr_on(id(st_motion_vrum)) || pr_on(id(pr_vrum_fp2)), pr_unavail(id(st_motion_vrum)) && pr_unavail(id(pr_vrum_fp2)));
           dot(id(dot_pr_tvatt), pr_on(id(pr_tvatt)), pr_unavail(id(pr_tvatt)));
 
       # === Room extras (presence, switches, sensors — with unavailable=red) ===
@@ -2702,12 +2706,14 @@ interval:
           }
           {
             auto* mo = id(st_motion_vrum);
-            if (unavail(mo)) {
+            auto* fp2 = id(pr_vrum_fp2);
+            bool any_unavail = unavail(mo) && unavail(fp2);
+            bool any_on = (mo->has_state() && mo->state == "on") || (fp2->has_state() && fp2->state == "on");
+            if (any_unavail) {
               lv_obj_set_style_text_color(id(ico_motion_vrum), c_err, 0);
             } else {
-              bool motion = mo->state == "on";
               lv_label_set_text(id(ico_motion_vrum), "\uF554");
-              lv_obj_set_style_text_color(id(ico_motion_vrum), motion ? c_light : off_c, 0);
+              lv_obj_set_style_text_color(id(ico_motion_vrum), any_on ? c_light : off_c, 0);
             }
           }
           {
