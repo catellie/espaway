@@ -10,6 +10,7 @@ import androidx.core.graphics.createBitmap
 import android.view.GestureDetector
 import android.view.MotionEvent
 import android.view.SurfaceHolder
+import android.view.HapticFeedbackConstants
 import android.view.SurfaceView
 import kotlin.math.abs
 
@@ -192,6 +193,9 @@ class LvglSurfaceView @JvmOverloads constructor(
                     if (parts.size >= 4) {
                         val data = if (parts.size >= 5) parts[4] else ""
                         Log.d(TAG, "Action: ${parts[0]} ${parts[1]} data=$data")
+                        post {
+                            performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK)
+                        }
                         onAction?.invoke(parts[0], parts[1], parts[2], parts[3], data)
                     }
                     action = NativeBridge.pollAction()
