@@ -720,14 +720,16 @@ class YamlLayoutParser {
         val autoVarPattern = Regex("""auto\*?\s+(\w+)\s*=\s*id\((\w+)\)""")
         for (match in motionIconPattern.findAll(lambda)) {
             val iconWidgetId = match.groupValues[1]
-            // Find enclosing scope with auto* declarations — walk up through braces if needed
+            // Walk up through enclosing { } scopes until we find auto* sensor declarations
             val blockBefore = lambda.substring(0, match.range.first)
-            var scopeStart = blockBefore.lastIndexOf('{')
-            var blockContent = if (scopeStart >= 0) blockBefore.substring(scopeStart) else blockBefore
-            // If innermost scope has no auto* vars, try one level out (e.g. else { } inside outer { auto* ... })
-            if (!autoVarPattern.containsMatchIn(blockContent) && scopeStart > 0) {
-                val outerStart = blockBefore.lastIndexOf('{', scopeStart - 1)
-                if (outerStart >= 0) blockContent = blockBefore.substring(outerStart)
+            var searchPos = blockBefore.length
+            var blockContent = ""
+            while (searchPos > 0) {
+                val bracePos = blockBefore.lastIndexOf('{', searchPos - 1)
+                if (bracePos < 0) { blockContent = blockBefore; break }
+                blockContent = blockBefore.substring(bracePos)
+                if (autoVarPattern.containsMatchIn(blockContent)) break
+                searchPos = bracePos
             }
             val entities = iconEntityBindings.getOrPut(iconWidgetId) { mutableListOf() }
             for (autoMatch in autoVarPattern.findAll(blockContent)) {
