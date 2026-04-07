@@ -717,14 +717,20 @@ class YamlLayoutParser {
 
         // Pattern 5: Motion sensor icons — lv_label_set_text(id(ICON), "\uF554") or ternary with \uF554/\uF506
         val motionIconPattern = Regex("""lv_label_set_text\(id\((\w+)\),\s*(?:\w+\s*\?\s*"\\uF554"\s*:\s*"\\uF506"|"\\uF554")\)""")
+        val autoVarPattern = Regex("""auto\*?\s+(\w+)\s*=\s*id\((\w+)\)""")
         for (match in motionIconPattern.findAll(lambda)) {
             val iconWidgetId = match.groupValues[1]
-            // Find the enclosing { } block and bind ALL auto* sensors in it
+            // Find enclosing scope with auto* declarations — walk up through braces if needed
             val blockBefore = lambda.substring(0, match.range.first)
-            val blockStart = blockBefore.lastIndexOf('{')
-            val blockContent = if (blockStart >= 0) blockBefore.substring(blockStart) else blockBefore
+            var scopeStart = blockBefore.lastIndexOf('{')
+            var blockContent = if (scopeStart >= 0) blockBefore.substring(scopeStart) else blockBefore
+            // If innermost scope has no auto* vars, try one level out (e.g. else { } inside outer { auto* ... })
+            if (!autoVarPattern.containsMatchIn(blockContent) && scopeStart > 0) {
+                val outerStart = blockBefore.lastIndexOf('{', scopeStart - 1)
+                if (outerStart >= 0) blockContent = blockBefore.substring(outerStart)
+            }
             val entities = iconEntityBindings.getOrPut(iconWidgetId) { mutableListOf() }
-            for (autoMatch in Regex("""auto\*?\s+(\w+)\s*=\s*id\((\w+)\)""").findAll(blockContent)) {
+            for (autoMatch in autoVarPattern.findAll(blockContent)) {
                 val sensorId = autoMatch.groupValues[2]
                 val entityId = sensorEntityMap[sensorId] ?: continue
                 if (entityId !in entities) entities.add(entityId)
