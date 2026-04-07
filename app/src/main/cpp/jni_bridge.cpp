@@ -198,7 +198,31 @@ static void light_btn_click_cb(lv_event_t *e) {
     }
 }
 
+static lv_obj_t *long_press_fired_obj = nullptr;
+
+static void service_long_press_cb(lv_event_t *e) {
+    long_press_fired_obj = lv_event_get_target(e);
+    const char *data = (const char *)lv_event_get_user_data(e);
+    if (data) {
+        std::string s(data);
+        size_t p1 = s.find('|');
+        size_t p2 = s.find('|', p1 + 1);
+        if (p1 != std::string::npos && p2 != std::string::npos) {
+            std::string domain = s.substr(0, p1);
+            std::string service = s.substr(p1 + 1, p2 - p1 - 1);
+            std::string entity = s.substr(p2 + 1);
+            queue_action("call_service", entity, domain, service);
+        }
+    }
+}
+
 static void service_btn_click_cb(lv_event_t *e) {
+    /* Suppress click if a long press already fired on this object */
+    lv_obj_t *target = lv_event_get_target(e);
+    if (target == long_press_fired_obj) {
+        long_press_fired_obj = nullptr;
+        return;
+    }
     const char *data = (const char *)lv_event_get_user_data(e);
     if (data) {
         // data format: "domain|service|entity_id"
@@ -1216,6 +1240,33 @@ Java_se_petersson_hasper_NativeBridge_layoutSetServiceAction(JNIEnv *env, jobjec
 }
 
 JNIEXPORT void JNICALL
+Java_se_petersson_hasper_NativeBridge_layoutSetLongPressAction(JNIEnv *env, jobject thiz,
+    jlong handle, jstring domain, jstring service, jstring entityId)
+{
+    const char *d = env->GetStringUTFChars(domain, nullptr);
+    const char *s = env->GetStringUTFChars(service, nullptr);
+    const char *e = env->GetStringUTFChars(entityId, nullptr);
+    if (!d || !s || !e) {
+        if (d) env->ReleaseStringUTFChars(domain, d);
+        if (s) env->ReleaseStringUTFChars(service, s);
+        if (e) env->ReleaseStringUTFChars(entityId, e);
+        return;
+    }
+
+    std::lock_guard<std::mutex> lock(lvgl_mutex);
+    lv_obj_t *obj = (lv_obj_t *)(intptr_t)handle;
+    if (obj) {
+        std::string action_data = std::string(d) + "|" + s + "|" + e;
+        char *stored = strdup(action_data.c_str());
+        lv_obj_add_event_cb(obj, service_long_press_cb, LV_EVENT_LONG_PRESSED, stored);
+    }
+
+    env->ReleaseStringUTFChars(domain, d);
+    env->ReleaseStringUTFChars(service, s);
+    env->ReleaseStringUTFChars(entityId, e);
+}
+
+JNIEXPORT void JNICALL
 Java_se_petersson_hasper_NativeBridge_layoutSetWidgetAction(JNIEnv *env, jobject thiz,
     jlong handle, jstring domain, jstring service, jstring entityId, jstring dataKey,
     jint widgetType)
@@ -1962,10 +2013,12 @@ Java_se_petersson_hasper_NativeBridge_updateEntityState(JNIEnv *env, jobject thi
                     }
                     /* Check if format contains %s (string/timestamp) or %f/%d (numeric) */
                     else if (fmt.find("%s") != std::string::npos) {
-                        /* Timestamp format: "Lucka: %s" — format the relative time first */
+                        /* Plain "%s" passthrough with a rich type hint → skip, use type-based formatting */
                         auto hint_it = entity_type_hints.find(eid);
                         std::string type = (hint_it != entity_type_hints.end()) ? hint_it->second : "";
-                        if (type == "timestamp") {
+                        if (fmt == "%s" && !type.empty() && type != "pax_state" && type != "climate") {
+                            /* Let the type hint handler below format this */
+                        } else if (type == "timestamp") {
                             char rel[32] = "";
                             int diff = -1;
                             /* Try unix epoch first (pure number) */
@@ -1995,14 +2048,16 @@ Java_se_petersson_hasper_NativeBridge_updateEntityState(JNIEnv *env, jobject thi
                                 snprintf(rel, sizeof(rel), "%s", val);
                             }
                             snprintf(buf, sizeof(buf), fmt.c_str(), rel);
+                            formatted = true;
                         } else {
                             snprintf(buf, sizeof(buf), fmt.c_str(), val);
+                            formatted = true;
                         }
                     } else {
                         /* Numeric format: "%.1f°", "%.0f W", etc. */
                         snprintf(buf, sizeof(buf), fmt.c_str(), atof(val));
+                        formatted = true;
                     }
-                    formatted = true;
                 }
 
                 if (!formatted) {

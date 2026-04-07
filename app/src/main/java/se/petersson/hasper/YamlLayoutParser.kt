@@ -1457,21 +1457,45 @@ class YamlLayoutParser {
     }
 
     private fun processActions(handle: Long, props: Map<*, *>) {
-        val action = props["on_press"] ?: props["on_click"] ?: props["on_release"] ?: return
-        // Action can be a map or a list of maps
-        val actionMap = asMap(action)
-        if (actionMap != null) {
-            processActionMap(handle, actionMap)
-            return
-        }
-        val actionList = asList(action)
-        if (actionList != null) {
-            for (item in actionList) {
-                val itemMap = asMap(item)
-                if (itemMap != null) {
-                    processActionMap(handle, itemMap)
+        val action = props["on_press"] ?: props["on_click"] ?: props["on_release"]
+        if (action != null) {
+            val actionMap = asMap(action)
+            if (actionMap != null) {
+                processActionMap(handle, actionMap)
+            } else {
+                val actionList = asList(action)
+                if (actionList != null) {
+                    for (item in actionList) {
+                        val itemMap = asMap(item)
+                        if (itemMap != null) {
+                            processActionMap(handle, itemMap)
+                        }
+                    }
                 }
             }
+        }
+
+        // Long press action
+        val longAction = props["on_long_press"]
+        if (longAction != null) {
+            val longMap = asMap(longAction)
+            if (longMap != null) {
+                processLongPressAction(handle, longMap)
+            }
+        }
+    }
+
+    private fun processLongPressAction(handle: Long, action: Map<*, *>) {
+        val service = asMap(action["homeassistant.service"])
+        if (service != null) {
+            val svc = service["service"]?.toString() ?: return
+            val data = asMap(service["data"])
+            val entityId = data?.get("entity_id")?.toString() ?: ""
+            val parts = svc.split(".", limit = 2)
+            val domain = parts.getOrElse(0) { "" }
+            val svcName = parts.getOrElse(1) { "" }
+            NativeBridge.layoutSetClickable(handle)
+            NativeBridge.layoutSetLongPressAction(handle, domain, svcName, entityId)
         }
     }
 
