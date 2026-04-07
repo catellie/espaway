@@ -719,12 +719,14 @@ class YamlLayoutParser {
         val motionIconPattern = Regex("""lv_label_set_text\(id\((\w+)\),\s*(?:\w+\s*\?\s*"\\uF554"\s*:\s*"\\uF506"|"\\uF554")\)""")
         for (match in motionIconPattern.findAll(lambda)) {
             val iconWidgetId = match.groupValues[1]
+            // Find the enclosing { } block and bind ALL auto* sensors in it
             val blockBefore = lambda.substring(0, match.range.first)
-            val lastAuto = Regex("""auto\*?\s+(\w+)\s*=\s*id\((\w+)\)""").findAll(blockBefore).lastOrNull()
-            if (lastAuto != null) {
-                val sensorId = lastAuto.groupValues[2]
+            val blockStart = blockBefore.lastIndexOf('{')
+            val blockContent = if (blockStart >= 0) blockBefore.substring(blockStart) else blockBefore
+            val entities = iconEntityBindings.getOrPut(iconWidgetId) { mutableListOf() }
+            for (autoMatch in Regex("""auto\*?\s+(\w+)\s*=\s*id\((\w+)\)""").findAll(blockContent)) {
+                val sensorId = autoMatch.groupValues[2]
                 val entityId = sensorEntityMap[sensorId] ?: continue
-                val entities = iconEntityBindings.getOrPut(iconWidgetId) { mutableListOf() }
                 if (entityId !in entities) entities.add(entityId)
                 NativeBridge.layoutSetEntityTypeHint(entityId, "motion")
                 Log.d(TAG, "  Motion icon $iconWidgetId bound to $entityId")
