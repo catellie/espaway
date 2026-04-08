@@ -45,6 +45,7 @@ object NativeBridge {
     external fun layoutSetClickable(handle: Long)
     external fun layoutSetClickThrough(handle: Long)
     external fun layoutSetPageNav(handle: Long, pageId: String)
+    external fun layoutSetCubeNav(handle: Long, entityId: String)
     external fun layoutSetServiceAction(handle: Long, domain: String, service: String, entityId: String)
     external fun layoutSetLongPressAction(handle: Long, domain: String, service: String, entityId: String)
     external fun layoutSetWidgetAction(handle: Long, domain: String, service: String, entityId: String, dataKey: String, widgetType: Int)

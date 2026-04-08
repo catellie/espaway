@@ -104,6 +104,28 @@ static lv_obj_t *home_page = nullptr;
    (referenced by lvgl.widget.show in sensor on_value sections) */
 static std::set<lv_obj_t*> auto_show_eligible;
 
+/* Cube widget: entity_id → {icon_label, text_label} for Aqara cube display */
+struct CubeNavInfo {
+    std::string entity_id;
+};
+static std::map<lv_obj_t*, CubeNavInfo> cube_nav_map;  // clickable obj → entity binding
+
+/* Cube side → dice icon (UTF-8 encoded BMP codepoints 0xE600-0xE605, remapped from MDI dice-1..6) */
+static const char *cube_dice_icons[] = {
+    "\xEE\x98\x80",  /* side 1: U+E600 (dice-1) */
+    "\xEE\x98\x81",  /* side 2: U+E601 (dice-2) */
+    "\xEE\x98\x82",  /* side 3: U+E602 (dice-3) */
+    "\xEE\x98\x83",  /* side 4: U+E603 (dice-4) */
+    "\xEE\x98\x84",  /* side 5: U+E604 (dice-5) */
+    "\xEE\x98\x85",  /* side 6: U+E605 (dice-6) */
+};
+static const char *cube_room_names[] = {
+    "Vardagsrum", "K\xC3\xB6k", "Farstu", "Entr\xC3\xA9", "Hall", "Altan"
+};
+static const char *cube_page_ids[] = {
+    "page_d_vardagsrum", "page_d_kok", "page_d_farstu", "page_d_entre", "page_d_hall", "page_d_altan"
+};
+
 /* Btnmatrix: map btnmatrix obj → vector of action strings per button */
 static std::map<lv_obj_t*, std::vector<std::string>> btnmatrix_actions;
 
@@ -258,6 +280,25 @@ static void nav_click_cb(lv_event_t *e) {
     lv_obj_t *target = (lv_obj_t *)lv_event_get_user_data(e);
     if (target) {
         show_page(target);
+    }
+}
+
+static void cube_nav_click_cb(lv_event_t *e) {
+    lv_obj_t *obj = lv_event_get_target(e);
+    /* Walk up to find the registered clickable parent */
+    while (obj && cube_nav_map.find(obj) == cube_nav_map.end()) {
+        obj = lv_obj_get_parent(obj);
+    }
+    if (!obj) return;
+    auto &info = cube_nav_map[obj];
+    auto sit = entity_state_cache.find(info.entity_id);
+    if (sit == entity_state_cache.end()) return;
+    int side = atoi(sit->second.c_str());
+    if (side < 1 || side > 6) return;
+    const char *page_id = cube_page_ids[side - 1];
+    auto pit = page_map.find(page_id);
+    if (pit != page_map.end()) {
+        show_page(pit->second);
     }
 }
 
@@ -1216,6 +1257,24 @@ Java_se_petersson_hasper_NativeBridge_layoutSetPageNav(JNIEnv *env, jobject thiz
 }
 
 JNIEXPORT void JNICALL
+Java_se_petersson_hasper_NativeBridge_layoutSetCubeNav(JNIEnv *env, jobject thiz,
+    jlong handle, jstring entityId)
+{
+    const char *eid = env->GetStringUTFChars(entityId, nullptr);
+    if (!eid) return;
+
+    std::lock_guard<std::mutex> lock(lvgl_mutex);
+    lv_obj_t *obj = (lv_obj_t *)(intptr_t)handle;
+    if (obj) {
+        cube_nav_map[obj] = {eid};
+        lv_obj_add_flag(obj, LV_OBJ_FLAG_CLICKABLE);
+        lv_obj_add_event_cb(obj, cube_nav_click_cb, LV_EVENT_CLICKED, nullptr);
+    }
+
+    env->ReleaseStringUTFChars(entityId, eid);
+}
+
+JNIEXPORT void JNICALL
 Java_se_petersson_hasper_NativeBridge_layoutSetServiceAction(JNIEnv *env, jobject thiz,
     jlong handle, jstring domain, jstring service, jstring entityId)
 {
@@ -1461,6 +1520,7 @@ Java_se_petersson_hasper_NativeBridge_layoutSetWidgetFormat(JNIEnv *env, jobject
         return;
     }
     widget_format_hints[wid] = fmt;
+    __android_log_print(ANDROID_LOG_DEBUG, TAG, "Format hint: %s → %s", wid, fmt);
     env->ReleaseStringUTFChars(widgetId, wid);
     env->ReleaseStringUTFChars(format, fmt);
 }
@@ -1853,6 +1913,15 @@ Java_se_petersson_hasper_NativeBridge_layoutFinalize(JNIEnv *env, jobject thiz,
         auto wit = widget_id_map.find(pair.first);
         if (wit != widget_id_map.end()) {
             widget_ptr_format_map[wit->second] = pair.second;
+            if (pair.second.find("cube") != std::string::npos) {
+                __android_log_print(ANDROID_LOG_INFO, TAG,
+                    "Cube format resolved: %s → ptr=%p fmt=%s",
+                    pair.first.c_str(), (void*)wit->second, pair.second.c_str());
+            }
+        } else if (pair.second.find("cube") != std::string::npos) {
+            __android_log_print(ANDROID_LOG_WARN, TAG,
+                "Cube format NOT resolved (no widget): %s → %s",
+                pair.first.c_str(), pair.second.c_str());
         }
     }
 
@@ -2004,8 +2073,23 @@ Java_se_petersson_hasper_NativeBridge_updateEntityState(JNIEnv *env, jobject thi
                 auto fmt_it = widget_ptr_format_map.find(label);
                 if (fmt_it != widget_ptr_format_map.end()) {
                     const std::string &fmt = fmt_it->second;
+                    /* Cube format hints: map side number to dice icon or room name */
+                    if (fmt == "cube_icon" || fmt == "cube_room") {
+                        int side = atoi(val);
+                        __android_log_print(ANDROID_LOG_INFO, TAG,
+                            "Cube update: fmt=%s val=%s side=%d", fmt.c_str(), val, side);
+                        if (side >= 1 && side <= 6) {
+                            if (fmt == "cube_icon")
+                                snprintf(buf, sizeof(buf), "%s", cube_dice_icons[side - 1]);
+                            else
+                                snprintf(buf, sizeof(buf), "%s", cube_room_names[side - 1]);
+                        } else {
+                            snprintf(buf, sizeof(buf), "-");
+                        }
+                        formatted = true;
+                    }
                     /* Conditional format: "cond:THRESHOLD|activeFormat|fallbackText" */
-                    if (fmt.compare(0, 5, "cond:") == 0) {
+                    else if (fmt.compare(0, 5, "cond:") == 0) {
                         /* Parse: threshold, active format, fallback text */
                         size_t p1 = fmt.find('|', 5);
                         size_t p2 = fmt.find('|', p1 + 1);
@@ -2320,6 +2404,7 @@ Java_se_petersson_hasper_NativeBridge_destroy(JNIEnv *env, jobject thiz) {
     page_map.clear();
     page_order.clear();
     btnmatrix_actions.clear();
+    cube_nav_map.clear();
     widget_action_map.clear();
     widget_id_map.clear();
     auto_show_eligible.clear();
@@ -2385,6 +2470,7 @@ Java_se_petersson_hasper_NativeBridge_resetLayout(JNIEnv *env, jobject thiz) {
     page_map.clear();
     page_order.clear();
     btnmatrix_actions.clear();
+    cube_nav_map.clear();
     widget_action_map.clear();
     widget_id_map.clear();
     auto_show_eligible.clear();

@@ -602,6 +602,10 @@ class YamlLayoutParser {
     }
 
     private fun extractFormatHint(widgetId: String, lambda: String) {
+        // Don't override cube-specific format hints set during widget creation
+        val existing = widgetFormatHints[widgetId]
+        if (existing != null && existing.startsWith("cube_")) return
+
         // Pattern 1: str_sprintf("FORMAT", id(sensor).state)
         // For single-value: "%.1f°" or "%.0f%%" or "%.0f W" etc.
         val sprintfMatch = Regex("""str_sprintf\("([^"]+)",\s*id\(\w+\)\.state\)""").find(lambda)
@@ -1128,13 +1132,31 @@ class YamlLayoutParser {
         // Actions (on_press, on_click)
         processActions(handle, resolved)
 
-        // Recurse into children
+        // Recurse into children (must happen before cube setup so labels exist)
         val children = asList(resolved["widgets"])
         if (children != null) {
             val widgetId = resolved["id"]?.toString() ?: "anon"
             Log.d(TAG, "  obj $widgetId: ${children.size} children, w=$width h=$height flex=${asMap(resolved["layout"])?.get("flex_flow")} scroll=$scrollMode")
             for (child in children) {
                 processWidget(handle, child)
+            }
+        }
+
+        // Cube nav: obj with id "cube_*" gets dynamic page navigation + explicit entity bindings
+        if (id != null && id.startsWith("cube_")) {
+            val cubeEntityId = sensorEntityMap.values.firstOrNull { it.contains("_side") }
+            if (cubeEntityId != null) {
+                NativeBridge.layoutSetCubeNav(handle, cubeEntityId)
+                // Explicitly bind child labels and set format hints
+                val icoId = "ico_$id"
+                val lblId = "lbl_$id"
+                val icoEntities = widgetEntityBindings.getOrPut(icoId) { mutableListOf() }
+                if (cubeEntityId !in icoEntities) icoEntities.add(cubeEntityId)
+                val lblEntities = widgetEntityBindings.getOrPut(lblId) { mutableListOf() }
+                if (cubeEntityId !in lblEntities) lblEntities.add(cubeEntityId)
+                widgetFormatHints[icoId] = "cube_icon"
+                widgetFormatHints[lblId] = "cube_room"
+                Log.i(TAG, "  Cube bound: $id → $cubeEntityId (ico=$icoId, lbl=$lblId)")
             }
         }
 
@@ -1426,6 +1448,12 @@ class YamlLayoutParser {
             val idLower = id.lowercase()
             if (idLower.contains("time") || idLower.contains("clock")) {
                 _timeWidgetIds.add(id)
+            }
+            // Cube widget format hints: ico_cube_* → dice icon, lbl_cube_* → room name
+            if (id.startsWith("ico_cube_")) {
+                widgetFormatHints[id] = "cube_icon"
+            } else if (id.startsWith("lbl_cube_")) {
+                widgetFormatHints[id] = "cube_room"
             }
         }
 
