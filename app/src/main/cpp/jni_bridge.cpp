@@ -610,7 +610,7 @@ static void format_multi_entity_label(lv_obj_t *label, const std::vector<std::st
             }
             if (parsed) {
                 tm.tm_year -= 1900; tm.tm_mon -= 1; tm.tm_isdst = -1;
-                int diff = (int)(time(nullptr) - mktime(&tm));
+                int diff = (int)(time(nullptr) - timegm(&tm));
                 if (diff < 0) diff = 0;
                 if (diff < 60) snprintf(buf, sizeof(buf), "Senast: %ds sedan", diff);
                 else if (diff < 3600) snprintf(buf, sizeof(buf), "Senast: %dm sedan", diff / 60);
@@ -666,7 +666,7 @@ static void format_multi_entity_label(lv_obj_t *label, const std::vector<std::st
                     &tm.tm_year, &tm.tm_mon, &tm.tm_mday,
                     &tm.tm_hour, &tm.tm_min, &tm.tm_sec) < 6) continue;
             tm.tm_year -= 1900; tm.tm_mon -= 1; tm.tm_isdst = -1;
-            time_t t = mktime(&tm);
+            time_t t = timegm(&tm);
             if (t > most_recent) {
                 most_recent = t;
                 /* Derive label from entity_id: "sensor.postladans_lucka" → "Lucka", "sensor.postladans_dorr" → "Dörr" */
@@ -695,6 +695,16 @@ static void format_multi_entity_label(lv_obj_t *label, const std::vector<std::st
             else
                 snprintf(buf, sizeof(buf), "%s", rel);
             lv_label_set_text(label, buf);
+            /* Update companion icon to match (Lucka → envelope, Dörr → mailbox) */
+            if (!most_recent_label.empty()) {
+                auto ico_it = widget_id_map.find("ico_postbox");
+                if (ico_it != widget_id_map.end()) {
+                    if (most_recent_label == "Lucka")
+                        lv_label_set_text(ico_it->second, "\xEF\x83\xA0"); /* U+F0E0 envelope */
+                    else
+                        lv_label_set_text(ico_it->second, "\xEF\x91\xA6"); /* U+F466 mailbox */
+                }
+            }
             return;
         }
         lv_label_set_text(label, "...");
@@ -763,6 +773,7 @@ static void update_icon_colors(const std::string &changed_entity) {
         bool is_climate = false;
         bool is_media = false;
         bool is_button_icon = false; /* fix() pattern: icon is first child of button */
+        bool fp2_on = false;         /* FP2 presence sensor active → green */
         std::string door_state;      /* track first door entity state for glyph swap */
         std::string motion_state;
 
@@ -798,13 +809,19 @@ static void update_icon_colors(const std::string &changed_entity) {
             } else if (type == "toothbrush") {
                 if (val == "running") { any_on = true; }
             } else if (type == "presence") {
-                if (val == "on") { any_on = true; }
+                if (val == "on") {
+                    any_on = true;
+                    if (eid.find("fp2") != std::string::npos) fp2_on = true;
+                }
             } else if (type == "door") {
                 if (val == "on") { any_on = true; } /* on = open */
             } else if (type == "smoke") {
                 if (val == "on") { any_on = true; } /* on = alarm */
             } else if (type == "motion") {
-                if (val == "on") { any_on = true; } /* on = motion detected */
+                if (val == "on") {
+                    any_on = true;
+                    if (eid.find("fp2") != std::string::npos) fp2_on = true;
+                }
             } else if (type == "climate") {
                 if (val != "off") { any_on = true; } /* anything not "off" is active */
             } else if (type == "media_player") {
@@ -817,8 +834,8 @@ static void update_icon_colors(const std::string &changed_entity) {
         /* Determine on_color based on type */
         lv_color_t on_color;
         if (is_light) on_color = lv_color_hex(0xFFD60A);       // yellow
-        else if (is_presence) on_color = lv_color_hex(0xFFD60A); // yellow for presence
-        else if (is_motion) on_color = lv_color_hex(0xFFD60A);  // yellow for motion
+        else if (is_presence) on_color = fp2_on ? lv_color_hex(0x30D158) : lv_color_hex(0xFFD60A);
+        else if (is_motion) on_color = fp2_on ? lv_color_hex(0x30D158) : lv_color_hex(0xFFD60A);
         else if (is_media) on_color = lv_color_hex(0x5AC8FA);  // blue
         else if (is_smoke) on_color = err_color;                // red for alarm
         else if (is_door) on_color = err_color;                 // red for open door
@@ -879,17 +896,22 @@ static void update_dot_colors(const std::string &changed_entity) {
 
         bool any_on = false, any_unavail = false;
         bool is_media = false;
+        bool fp2_on = false;
         for (auto &eid : de_it->second) {
             if (eid.find("media_player.") != std::string::npos) is_media = true;
             auto sit = entity_state_cache.find(eid);
             if (sit == entity_state_cache.end()) continue;
-            if (sit->second == "playing" || sit->second == "on") any_on = true;
+            if (sit->second == "playing" || sit->second == "on") {
+                any_on = true;
+                if (eid.find("fp2") != std::string::npos) fp2_on = true;
+            }
             if (sit->second == "unavailable") any_unavail = true;
         }
 
+        lv_color_t green = lv_color_hex(0x30D158);
         lv_color_t color;
         if (any_unavail && !any_on) color = red;
-        else if (any_on) color = is_media ? blue : yellow;
+        else if (any_on) color = is_media ? blue : (fp2_on ? green : yellow);
         else color = hide_color;
         lv_obj_set_style_bg_color(dot, color, LV_PART_MAIN);
     }
@@ -2132,7 +2154,7 @@ Java_se_petersson_hasper_NativeBridge_updateEntityState(JNIEnv *env, jobject thi
                                     &tm.tm_hour, &tm.tm_min, &tm.tm_sec) >= 6;
                                 if (parsed) {
                                     tm.tm_year -= 1900; tm.tm_mon -= 1; tm.tm_isdst = -1;
-                                    diff = (int)(time(nullptr) - mktime(&tm));
+                                    diff = (int)(time(nullptr) - timegm(&tm));
                                 }
                             }
                             if (diff >= 0) {
@@ -2186,7 +2208,7 @@ Java_se_petersson_hasper_NativeBridge_updateEntityState(JNIEnv *env, jobject thi
                                 &tm.tm_hour, &tm.tm_min, &tm.tm_sec) >= 6;
                             if (parsed) {
                                 tm.tm_year -= 1900; tm.tm_mon -= 1; tm.tm_isdst = -1;
-                                diff = (int)(time(nullptr) - mktime(&tm));
+                                diff = (int)(time(nullptr) - timegm(&tm));
                             }
                         }
                         if (diff >= 0) {

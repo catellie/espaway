@@ -883,7 +883,7 @@ font:
     glyphs: '!"%()+-.,:/°0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ abcdefghijklmnopqrstuvwxyzåäöÅÄÖéÉ'
     extras:
       - file: "https://github.com/FortAwesome/Font-Awesome/raw/master/webfonts/fa-solid-900.ttf"
-        glyphs: ""
+        glyphs: ""
   - file: "gfonts://Roboto"
     id: roboto_28
     size: 28
@@ -1037,7 +1037,7 @@ lvgl:
               - obj: { x: 318, y: 42, width: 148, height: 52, bg_color: 0x1C1C1E, bg_opa: COVER, radius: 12, border_width: 0, pad_all: 8, scrollbar_mode: "off", on_click: { lvgl.page.show: page_security }, widgets: [{ label: { text: "\uF3ED", align: LEFT_MID, x: 0, text_color: 0x34C759, text_font: roboto_24 } }, { label: { text: "Security", align: LEFT_MID, x: 30, y: -4, text_color: 0xFFFFFF, text_font: roboto_16 } }, { label: { id: lbl_security, align: LEFT_MID, x: 30, y: 12, text_color: 0x8E8E93, text_font: roboto_14, text: "..." } }] }
               - obj: { x: 10, y: 100, width: 148, height: 52, bg_color: 0x1C1C1E, bg_opa: COVER, radius: 12, border_width: 0, pad_all: 8, scrollbar_mode: "off", on_click: { lvgl.page.show: page_energy }, widgets: [{ label: { text: "\uF0E7", align: LEFT_MID, x: 0, text_color: 0xFFD60A, text_font: roboto_24 } }, { label: { text: "Energy", align: LEFT_MID, x: 30, y: -4, text_color: 0xFFFFFF, text_font: roboto_16 } }, { label: { id: lbl_energy, align: LEFT_MID, x: 30, y: 12, text_color: 0x8E8E93, text_font: roboto_14, text: "..." } }] }
               - obj: { x: 164, y: 100, width: 148, height: 52, bg_color: 0x1C1C1E, bg_opa: COVER, radius: 12, border_width: 0, pad_all: 8, scrollbar_mode: "off", on_click: { lvgl.page.show: page_media }, widgets: [{ label: { text: "\uF001", align: LEFT_MID, x: 0, text_color: 0x5AC8FA, text_font: roboto_24 } }, { label: { text: "Media", align: LEFT_MID, x: 30, y: -4, text_color: 0xFFFFFF, text_font: roboto_16 } }, { label: { id: lbl_media, align: LEFT_MID, x: 30, y: 12, text_color: 0x8E8E93, text_font: roboto_14, text: "..." } }] }
-              - obj: { x: 318, y: 100, width: 148, height: 52, bg_color: 0x1C1C1E, bg_opa: COVER, radius: 12, border_width: 0, pad_all: 8, scrollbar_mode: "off", on_click: { lvgl.page.show: page_postbox }, widgets: [{ label: { text: "\uF0E0", align: LEFT_MID, x: 0, text_color: 0xFFFFFF, text_font: roboto_24 } }, { label: { text: "Postlådan", align: LEFT_MID, x: 30, y: -4, text_color: 0xFFFFFF, text_font: roboto_16 } }, { label: { id: lbl_postbox, align: LEFT_MID, x: 30, y: 12, text_color: 0x8E8E93, text_font: roboto_14, text: "..." } }] }
+              - obj: { x: 318, y: 100, width: 148, height: 52, bg_color: 0x1C1C1E, bg_opa: COVER, radius: 12, border_width: 0, pad_all: 8, scrollbar_mode: "off", on_click: { lvgl.page.show: page_postbox }, widgets: [{ label: { id: ico_postbox, text: "\uF0E0", align: LEFT_MID, x: 0, text_color: 0xFFFFFF, text_font: roboto_24 } }, { label: { text: "Postlådan", align: LEFT_MID, x: 30, y: -4, text_color: 0xFFFFFF, text_font: roboto_16 } }, { label: { id: lbl_postbox, align: LEFT_MID, x: 30, y: 12, text_color: 0x8E8E93, text_font: roboto_14, text: "..." } }] }
               # --- Uppe (absolute positioning, 5 per row) ---
               - label: { x: 16, y: 180, text_color: 0xFFFFFF, text_font: roboto_18, text: "Uppe" }
               - obj: { x: 10, y: 202, width: 86, height: 62, bg_color: 0x1C1C1E, bg_opa: COVER, radius: 12, border_width: 0, pad_all: 0, on_click: { then: [lambda: "id(return_page)=0;", lvgl.page.show: page_d_sovrum] }, widgets: [{ label: { id: ico_rt_sovrum, text: "\uEA45", align: TOP_MID, y: 2, text_color: 0x3A3A3C, text_font: roboto_22 } }, { label: { id: lbl_ht_sovrum, text: "-", align: CENTER, y: 4, text_color: 0xFFD60A, text_font: roboto_12 } }, { label: { text: "Sov", align: BOTTOM_MID, y: -2, text_color: 0xFFFFFF, text_font: roboto_14 }}, { obj: { id: dot_mp_sovrum, align: TOP_RIGHT, x: -2, y: 4, width: 6, height: 6, radius: 3, bg_color: 0x1C1C1E, bg_opa: COVER, border_width: 0, pad_all: 0 } }] }
@@ -2268,6 +2268,20 @@ interval:
               return std::string("Lucka: ") + fmt_rel(t_lucka, now);
             return std::string("Dörr: ") + fmt_rel(t_dorr, now);
       - lvgl.label.update:
+          id: ico_postbox
+          text: !lambda |-
+            auto parse_ts = [](const std::string &ts) -> time_t {
+              if (ts.empty() || ts == "unknown") return -1;
+              struct tm tm = {};
+              if (sscanf(ts.c_str(), "%d-%d-%dT%d:%d:%d", &tm.tm_year, &tm.tm_mon, &tm.tm_mday, &tm.tm_hour, &tm.tm_min, &tm.tm_sec) < 6) return -1;
+              tm.tm_year -= 1900; tm.tm_mon -= 1; tm.tm_isdst = -1;
+              return mktime(&tm);
+            };
+            time_t t_lucka = id(postladan_lucka).has_state() ? parse_ts(id(postladan_lucka).state) : -1;
+            time_t t_dorr = id(postladan_dorr).has_state() ? parse_ts(id(postladan_dorr).state) : -1;
+            if (t_dorr > t_lucka) return std::string("\uF466");
+            return std::string("\uF0E0");
+      - lvgl.label.update:
           id: lbl_d_lucka
           text: !lambda |-
             auto fmt_rel = [](const std::string &ts, ESPTime now) -> std::string {
@@ -2621,6 +2635,7 @@ interval:
           dot(id(dot_pr_kok), pr_on(id(pr_kok)), pr_unavail(id(pr_kok)));
           dot(id(dot_pr_gasttoa), pr_on(id(pr_gasttoa)), pr_unavail(id(pr_gasttoa)));
           dot(id(dot_pr_vrum), pr_on(id(st_motion_vrum)) || pr_on(id(pr_vrum_fp2)), pr_unavail(id(st_motion_vrum)) && pr_unavail(id(pr_vrum_fp2)));
+          if (pr_on(id(pr_vrum_fp2))) lv_obj_set_style_bg_color(id(dot_pr_vrum), lv_color_hex(0x30D158), 0);
           dot(id(dot_pr_tvatt), pr_on(id(pr_tvatt)), pr_unavail(id(pr_tvatt)));
 
       # === Room extras (presence, switches, sensors — with unavailable=red) ===
@@ -2715,13 +2730,15 @@ interval:
           {
             auto* mo = id(st_motion_vrum);
             auto* fp2 = id(pr_vrum_fp2);
-            bool any_unavail = unavail(mo) && unavail(fp2);
-            bool any_on = (mo->has_state() && mo->state == "on") || (fp2->has_state() && fp2->state == "on");
-            if (any_unavail) {
+            bool all_unavail = unavail(mo) && unavail(fp2);
+            bool fp2_on = fp2->has_state() && fp2->state == "on";
+            bool pir_on = mo->has_state() && mo->state == "on";
+            auto c_green = lv_color_hex(0x30D158);
+            if (all_unavail) {
               lv_obj_set_style_text_color(id(ico_motion_vrum), c_err, 0);
             } else {
               lv_label_set_text(id(ico_motion_vrum), "\uF554");
-              lv_obj_set_style_text_color(id(ico_motion_vrum), any_on ? c_light : off_c, 0);
+              lv_obj_set_style_text_color(id(ico_motion_vrum), fp2_on ? c_green : (pir_on ? c_light : off_c), 0);
             }
           }
           {
