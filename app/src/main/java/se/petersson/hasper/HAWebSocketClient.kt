@@ -81,11 +81,16 @@ class HAWebSocketClient(
             put("domain", domain)
             put("service", service)
             val serviceData = JSONObject()
-            for ((k, v) in data) serviceData.put(k, v)
+            for ((k, v) in data) {
+                when (v) {
+                    is List<*> -> serviceData.put(k, org.json.JSONArray(v))
+                    else -> serviceData.put(k, v)
+                }
+            }
             if (entityId != null) serviceData.put("entity_id", entityId)
             put("service_data", serviceData)
         }
-        Log.d(TAG, "call_service: $domain.$service ${entityId ?: ""}")
+        Log.i(TAG, "call_service: $msg")
         ws.send(msg.toString())
     }
 

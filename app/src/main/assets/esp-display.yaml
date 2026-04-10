@@ -2052,6 +2052,7 @@ lvgl:
               - obj: { width: 135, height: 70, styles: style_btn_off, on_press: { homeassistant.service: { service: light.toggle, data: { entity_id: light.lampa_54 } } }, widgets: [{ label: { id: ico_bank_tvatt, text: "\uF0EB", align: TOP_MID, text_color: 0x3A3A3C, text_font: roboto_24 } }, { label: { text: "Bänk", align: BOTTOM_MID, text_color: 0xFFFFFF, text_font: roboto_14 } }] }
         - obj: { align: BOTTOM_MID, y: -8, width: 450, height: 44, styles: style_card, on_press: { homeassistant.service: { service: media_player.media_play_pause, data: { entity_id: media_player.kontor_mini } } }, on_long_press: { homeassistant.service: { service: media_player.turn_off, data: { entity_id: media_player.kontor_mini } } }, widgets: [{ label: { id: ico_rd_mp_tvatt, text: "\uF028", align: LEFT_MID, x: 8, text_color: 0x3A3A3C, text_font: roboto_18 } }, { label: { text: "Tvätt", align: LEFT_MID, x: 36, text_color: 0xFFFFFF, text_font: roboto_12 } }, { label: { id: lbl_rd_mp_tvatt, align: RIGHT_MID, x: -8, text_color: 0x8E8E93, text_font: roboto_12, text: "-" } }] }
 
+
 interval:
   - interval: 1s
     then:

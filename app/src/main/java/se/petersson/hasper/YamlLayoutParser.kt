@@ -1495,11 +1495,14 @@ class YamlLayoutParser {
     }
 
     private fun processActions(handle: Long, props: Map<*, *>) {
-        val action = props["on_press"] ?: props["on_click"] ?: props["on_release"]
+        var detectedLightEntityId: String? = null
+
+        val action = props["on_press"] ?: props["on_short_click"] ?: props["on_click"] ?: props["on_release"]
         if (action != null) {
             val actionMap = asMap(action)
             if (actionMap != null) {
                 processActionMap(handle, actionMap)
+                detectedLightEntityId = detectLightToggleEntity(actionMap)
             } else {
                 val actionList = asList(action)
                 if (actionList != null) {
@@ -1507,13 +1510,27 @@ class YamlLayoutParser {
                         val itemMap = asMap(item)
                         if (itemMap != null) {
                             processActionMap(handle, itemMap)
+                            if (detectedLightEntityId == null) {
+                                detectedLightEntityId = detectLightToggleEntity(itemMap)
+                            }
                         }
                     }
                 }
             }
         }
 
-        // Long press action
+        // Auto-detect: light.toggle on_press/on_click → Hasper popup takes priority over YAML on_long_press
+        if (detectedLightEntityId != null) {
+            Log.d(TAG, "Auto-registering light popup long-press for $detectedLightEntityId")
+            // Ensure the toggle service action is registered (lambda-based on_click won't have done this)
+            NativeBridge.layoutSetClickable(handle)
+            NativeBridge.layoutSetServiceAction(handle, "light", "toggle", detectedLightEntityId)
+            NativeBridge.layoutBindEntityButton(detectedLightEntityId, "")
+            NativeBridge.layoutSetLightPopupAction(handle, detectedLightEntityId)
+            return
+        }
+
+        // Explicit long press action (non-light buttons, e.g. media player turn_off)
         val longAction = props["on_long_press"]
         if (longAction != null) {
             val longMap = asMap(longAction)
@@ -1523,7 +1540,35 @@ class YamlLayoutParser {
         }
     }
 
+    /** Returns the entity_id if this action is a light.toggle service call, null otherwise. */
+    private fun detectLightToggleEntity(action: Map<*, *>): String? {
+        // Direct homeassistant.service format
+        val service = asMap(action["homeassistant.service"])
+        if (service != null) {
+            val svc = service["service"]?.toString() ?: return null
+            if (svc != "light.toggle") return null
+            val data = asMap(service["data"]) ?: return null
+            return data["entity_id"]?.toString()
+        }
+        // Lambda format: 'id(lc_entity) = "light.xxx"; id(lc_toggle).execute();'
+        val lambda = action["lambda"]?.toString()
+        if (lambda != null) {
+            val match = Regex("""id\(lc_entity\)\s*=\s*"(light\.[^"]+)"""").find(lambda)
+            if (match != null) return match.groupValues[1]
+        }
+        return null
+    }
+
     private fun processLongPressAction(handle: Long, action: Map<*, *>) {
+        // Light popup: hasper.light_popup: { entity_id: light.xxx }
+        val lightPopup = asMap(action["hasper.light_popup"])
+        if (lightPopup != null) {
+            val entityId = lightPopup["entity_id"]?.toString() ?: return
+            NativeBridge.layoutSetClickable(handle)
+            NativeBridge.layoutSetLightPopupAction(handle, entityId)
+            return
+        }
+
         val service = asMap(action["homeassistant.service"])
         if (service != null) {
             val svc = service["service"]?.toString() ?: return

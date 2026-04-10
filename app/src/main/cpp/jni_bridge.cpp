@@ -126,6 +126,9 @@ static const char *cube_page_ids[] = {
     "page_d_vardagsrum", "page_d_kok", "page_d_farstu", "page_d_entre", "page_d_hall", "page_d_altan"
 };
 
+/* ── Light popup state ── */
+/* Light popup: long-press detection only, UI handled by native Android */
+
 /* Btnmatrix: map btnmatrix obj → vector of action strings per button */
 static std::map<lv_obj_t*, std::vector<std::string>> btnmatrix_actions;
 
@@ -299,6 +302,14 @@ static void cube_nav_click_cb(lv_event_t *e) {
     auto pit = page_map.find(page_id);
     if (pit != page_map.end()) {
         show_page(pit->second);
+    }
+}
+
+/* ── Light popup: long-press queues action, native Android UI handles the rest ── */
+static void light_popup_long_press_cb(lv_event_t *e) {
+    const char *eid = (const char *)lv_event_get_user_data(e);
+    if (eid) {
+        queue_action("show_light_popup", eid);
     }
 }
 
@@ -1297,6 +1308,24 @@ Java_se_petersson_hasper_NativeBridge_layoutSetCubeNav(JNIEnv *env, jobject thiz
 }
 
 JNIEXPORT void JNICALL
+Java_se_petersson_hasper_NativeBridge_layoutSetLightPopupAction(JNIEnv *env, jobject thiz,
+    jlong handle, jstring entityId)
+{
+    const char *eid = env->GetStringUTFChars(entityId, nullptr);
+    if (!eid) return;
+    std::lock_guard<std::mutex> lock(lvgl_mutex);
+    lv_obj_t *obj = (lv_obj_t *)(intptr_t)handle;
+    if (obj) {
+        char *stored = strdup(eid);
+        lv_obj_add_flag(obj, LV_OBJ_FLAG_CLICKABLE);
+        lv_obj_add_event_cb(obj, light_popup_long_press_cb, LV_EVENT_LONG_PRESSED, stored);
+    }
+    env->ReleaseStringUTFChars(entityId, eid);
+}
+
+/* showLightPopup/hideLightPopup removed — popup UI is now native Android (BottomSheet) */
+
+JNIEXPORT void JNICALL
 Java_se_petersson_hasper_NativeBridge_layoutSetServiceAction(JNIEnv *env, jobject thiz,
     jlong handle, jstring domain, jstring service, jstring entityId)
 {
@@ -1316,7 +1345,7 @@ Java_se_petersson_hasper_NativeBridge_layoutSetServiceAction(JNIEnv *env, jobjec
         // Store action data as "domain|service|entity_id" — strdup for stable pointer
         std::string action_data = std::string(d) + "|" + s + "|" + e;
         char *stored = strdup(action_data.c_str());
-        lv_obj_add_event_cb(obj, service_btn_click_cb, LV_EVENT_CLICKED, stored);
+        lv_obj_add_event_cb(obj, service_btn_click_cb, LV_EVENT_SHORT_CLICKED, stored);
 
         // Track for auto-binding
         last_action_widget = obj;

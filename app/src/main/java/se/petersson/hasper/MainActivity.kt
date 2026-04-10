@@ -127,13 +127,28 @@ class MainActivity : AppCompatActivity() {
                         if (kv.size == 2) {
                             val key = kv[0]
                             val value = kv[1]
-                            // Try numeric conversion (int first, then double, then string)
-                            serviceData[key] = value.toIntOrNull()
-                                ?: value.toDoubleOrNull()
-                                ?: value
+                            // Parse array values like hs_color=[120,100]
+                            if (value.startsWith("[") && value.endsWith("]")) {
+                                val inner = value.substring(1, value.length - 1)
+                                val nums = inner.split(",").mapNotNull { it.trim().toDoubleOrNull() }
+                                serviceData[key] = nums
+                            } else {
+                                // Try numeric conversion (int first, then double, then string)
+                                serviceData[key] = value.toIntOrNull()
+                                    ?: value.toDoubleOrNull()
+                                    ?: value
+                            }
                         }
                     }
                     viewModel.callService(domain, service, entityId, serviceData)
+                }
+                "show_light_popup" -> {
+                    val entity = viewModel.getEntityState(entityId)
+                    if (entity != null) {
+                        runOnUiThread { showLightControlSheet(entityId, entity) }
+                    } else {
+                        Log.w(TAG, "show_light_popup: entity $entityId not found")
+                    }
                 }
             }
         }
@@ -419,6 +434,173 @@ class MainActivity : AppCompatActivity() {
             showWarningLogDialog()
             true
         }
+    }
+
+    private fun showLightControlSheet(entityId: String, entity: HAWebSocketClient.EntityState) {
+        val attrs = entity.attributes
+        val supportedModes = (attrs["supported_color_modes"] as? List<*>)?.map { it.toString() } ?: emptyList()
+        val supportsBrightness = supportedModes.any { it in listOf("brightness", "color_temp", "xy", "rgb", "rgbw", "rgbww", "hs") }
+        val supportsColorTemp = "color_temp" in supportedModes
+        val supportsColor = supportedModes.any { it in listOf("rgb", "rgbw", "rgbww", "xy", "hs") }
+        val brightness = (attrs["brightness"] as? Number)?.toInt() ?: 0
+        val colorTemp = (attrs["color_temp"] as? Number)?.toInt() ?: 250
+        val minMireds = (attrs["min_mireds"] as? Number)?.toInt() ?: 153
+        val maxMireds = (attrs["max_mireds"] as? Number)?.toInt() ?: 500
+        val hsColor = (attrs["hs_color"] as? List<*>)
+        val initHue = (hsColor?.getOrNull(0) as? Number)?.toFloat() ?: 0f
+        val initSat = (hsColor?.getOrNull(1) as? Number)?.toFloat() ?: 0f
+        val friendlyName = (attrs["friendly_name"] as? String) ?: entityId.substringAfter(".")
+
+        val sheet = com.google.android.material.bottomsheet.BottomSheetDialog(this)
+        val dp = resources.displayMetrics.density
+        val pad = (24 * dp).toInt()
+
+        val layout = android.widget.LinearLayout(this).apply {
+            orientation = android.widget.LinearLayout.VERTICAL
+            setPadding(pad, pad, pad, pad)
+            setBackgroundColor(0xFF1C1C1E.toInt())
+        }
+
+        // Title
+        layout.addView(android.widget.TextView(this).apply {
+            text = friendlyName
+            setTextColor(0xFFFFFFFF.toInt())
+            textSize = 20f
+            setPadding(0, 0, 0, (16 * dp).toInt())
+        })
+
+        // Brightness slider
+        if (supportsBrightness) {
+            val pctLabel = android.widget.TextView(this).apply {
+                text = "Brightness  ${brightness * 100 / 255}%"
+                setTextColor(0xFF8E8E93.toInt())
+                textSize = 14f
+            }
+            layout.addView(pctLabel)
+
+            layout.addView(com.google.android.material.slider.Slider(this).apply {
+                valueFrom = 0f
+                valueTo = 255f
+                value = brightness.toFloat().coerceIn(0f, 255f)
+                trackActiveTintList = android.content.res.ColorStateList.valueOf(0xFFFFD60A.toInt())
+                trackInactiveTintList = android.content.res.ColorStateList.valueOf(0xFF3A3A3C.toInt())
+                thumbTintList = android.content.res.ColorStateList.valueOf(0xFFFFFFFF.toInt())
+                addOnChangeListener { _, v, fromUser ->
+                    if (fromUser) {
+                        pctLabel.text = "Brightness  ${(v * 100 / 255).toInt()}%"
+                        viewModel.callService("light", "turn_on", entityId, mapOf("brightness" to v.toInt()))
+                    }
+                }
+            })
+        }
+
+        // Color temperature slider
+        if (supportsColorTemp) {
+            layout.addView(android.widget.TextView(this).apply {
+                text = "Color Temperature"
+                setTextColor(0xFF8E8E93.toInt())
+                textSize = 14f
+                setPadding(0, (8 * dp).toInt(), 0, 0)
+            })
+
+            layout.addView(com.google.android.material.slider.Slider(this).apply {
+                valueFrom = minMireds.toFloat()
+                valueTo = maxMireds.toFloat()
+                value = colorTemp.toFloat().coerceIn(minMireds.toFloat(), maxMireds.toFloat())
+                trackActiveTintList = android.content.res.ColorStateList.valueOf(0xFFFFD60A.toInt())
+                trackInactiveTintList = android.content.res.ColorStateList.valueOf(0xFF5AC8FA.toInt())
+                thumbTintList = android.content.res.ColorStateList.valueOf(0xFFFFFFFF.toInt())
+                addOnChangeListener { _, v, fromUser ->
+                    if (fromUser) {
+                        viewModel.callService("light", "turn_on", entityId, mapOf("color_temp" to v.toInt()))
+                    }
+                }
+            })
+        }
+
+        // Color: hue slider + saturation slider + White button
+        if (supportsColor) {
+            layout.addView(android.widget.TextView(this).apply {
+                text = "Hue"
+                setTextColor(0xFF8E8E93.toInt())
+                textSize = 14f
+                setPadding(0, (8 * dp).toInt(), 0, 0)
+            })
+
+            var currentHue = initHue
+            var currentSat = initSat
+
+            val initColor = android.graphics.Color.HSVToColor(floatArrayOf(initHue, initSat / 100f, 1f))
+            val hueSlider = com.google.android.material.slider.Slider(this).apply {
+                valueFrom = 0f
+                valueTo = 360f
+                value = initHue.coerceIn(0f, 360f)
+                trackActiveTintList = android.content.res.ColorStateList.valueOf(initColor)
+                thumbTintList = android.content.res.ColorStateList.valueOf(0xFFFFFFFF.toInt())
+            }
+
+            layout.addView(hueSlider)
+
+            layout.addView(android.widget.TextView(this).apply {
+                text = "Saturation"
+                setTextColor(0xFF8E8E93.toInt())
+                textSize = 14f
+            })
+
+            val satSlider = com.google.android.material.slider.Slider(this).apply {
+                valueFrom = 0f
+                valueTo = 100f
+                value = initSat.coerceIn(0f, 100f)
+                trackActiveTintList = android.content.res.ColorStateList.valueOf(0xFFFFFFFF.toInt())
+                trackInactiveTintList = android.content.res.ColorStateList.valueOf(0xFF3A3A3C.toInt())
+                thumbTintList = android.content.res.ColorStateList.valueOf(0xFFFFFFFF.toInt())
+            }
+
+            layout.addView(satSlider)
+
+            hueSlider.addOnChangeListener { _, v, fromUser ->
+                if (fromUser) {
+                    currentHue = v
+                    val color = android.graphics.Color.HSVToColor(floatArrayOf(v, currentSat / 100f, 1f))
+                    hueSlider.trackActiveTintList = android.content.res.ColorStateList.valueOf(color)
+                    viewModel.callService("light", "turn_on", entityId,
+                        mapOf("hs_color" to listOf(v.toDouble(), currentSat.toDouble())))
+                }
+            }
+
+            satSlider.addOnChangeListener { _, v, fromUser ->
+                if (fromUser) {
+                    currentSat = v
+                    viewModel.callService("light", "turn_on", entityId,
+                        mapOf("hs_color" to listOf(currentHue.toDouble(), v.toDouble())))
+                }
+            }
+
+            // White button
+            val btnRow = android.widget.LinearLayout(this).apply {
+                orientation = android.widget.LinearLayout.HORIZONTAL
+                setPadding(0, (12 * dp).toInt(), 0, 0)
+            }
+            btnRow.addView(com.google.android.material.button.MaterialButton(this).apply {
+                text = "White"
+                setBackgroundColor(0xFFFFFFFF.toInt())
+                setTextColor(0xFF000000.toInt())
+                setOnClickListener {
+                    hueSlider.value = 0f
+                    satSlider.value = 0f
+                    currentHue = 0f
+                    currentSat = 0f
+                    hueSlider.trackActiveTintList = android.content.res.ColorStateList.valueOf(0xFFFF0000.toInt())
+                    viewModel.callService("light", "turn_on", entityId,
+                        mapOf("rgb_color" to listOf(255, 255, 255)))
+                }
+            })
+            layout.addView(btnRow)
+        }
+
+        sheet.setContentView(layout)
+        sheet.window?.navigationBarColor = 0xFF1C1C1E.toInt()
+        sheet.show()
     }
 
     private fun showWarningLogDialog() {
