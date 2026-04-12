@@ -120,6 +120,7 @@ ota:
 wifi:
   ssid: !secret wifi_ssid
   password: !secret wifi_password
+  power_save_mode: NONE
   ap:
     ssid: "${name} Fallback"
     password: !secret wifi_password
@@ -1243,6 +1244,8 @@ lvgl:
               - obj: { x: 10, y: 100, width: 148, height: 52, bg_color: 0x1C1C1E, bg_opa: COVER, radius: 12, border_width: 0, pad_all: 8, scrollbar_mode: "off", on_click: { lvgl.page.show: page_energy }, widgets: [{ label: { text: "\uF0E7", align: LEFT_MID, x: 0, text_color: 0xFFD60A, text_font: roboto_24 } }, { label: { text: "Energy", align: LEFT_MID, x: 30, y: -4, text_color: 0xFFFFFF, text_font: roboto_16 } }, { label: { id: lbl_energy, align: LEFT_MID, x: 30, y: 12, text_color: 0x8E8E93, text_font: roboto_14, text: "..." } }] }
               - obj: { x: 164, y: 100, width: 148, height: 52, bg_color: 0x1C1C1E, bg_opa: COVER, radius: 12, border_width: 0, pad_all: 8, scrollbar_mode: "off", on_click: { lvgl.page.show: page_media }, widgets: [{ label: { text: "\uF001", align: LEFT_MID, x: 0, text_color: 0x5AC8FA, text_font: roboto_24 } }, { label: { text: "Media", align: LEFT_MID, x: 30, y: -4, text_color: 0xFFFFFF, text_font: roboto_16 } }, { label: { id: lbl_media, align: LEFT_MID, x: 30, y: 12, text_color: 0x8E8E93, text_font: roboto_14, text: "..." } }, { obj: { id: btn_skip_home, align: RIGHT_MID, width: 32, height: 36, bg_color: 0x2C2C2E, bg_opa: COVER, radius: 8, border_width: 0, pad_all: 0, on_press: { lambda: 'id(skip_media).execute();' }, widgets: [{ label: { text: ">>", align: CENTER, text_color: 0x5AC8FA, text_font: roboto_16 } }] } }] }
               - obj: { x: 318, y: 100, width: 148, height: 52, bg_color: 0x1C1C1E, bg_opa: COVER, radius: 12, border_width: 0, pad_all: 8, scrollbar_mode: "off", on_click: { lvgl.page.show: page_postbox }, widgets: [{ label: { id: ico_postbox, text: "\uF0E0", align: LEFT_MID, x: 0, text_color: 0xFFFFFF, text_font: roboto_24 } }, { label: { text: "Postlådan", align: LEFT_MID, x: 30, y: -4, text_color: 0xFFFFFF, text_font: roboto_16 } }, { label: { id: lbl_postbox, align: LEFT_MID, x: 30, y: 12, text_color: 0x8E8E93, text_font: roboto_14, text: "..." } }] }
+              # --- Now playing banner ---
+              - label: { id: lbl_home_np, align: TOP_MID, y: 160, text_color: 0x5AC8FA, text_font: roboto_12, text: "" }
               # --- Uppe (absolute positioning, 5 per row) ---
               - label: { x: 16, y: 180, text_color: 0xFFFFFF, text_font: roboto_18, text: "Uppe" }
               - obj: { x: 10, y: 202, width: 86, height: 62, bg_color: 0x1C1C1E, bg_opa: COVER, radius: 12, border_width: 0, pad_all: 0, on_click: { then: [lambda: "id(return_page)=0;", lvgl.page.show: page_d_sovrum] }, widgets: [{ label: { id: ico_rt_sovrum, text: "\uEA45", align: TOP_MID, y: 2, text_color: 0x3A3A3C, text_font: roboto_22 } }, { label: { id: lbl_ht_sovrum, text: "-", align: CENTER, y: 4, text_color: 0xFFD60A, text_font: roboto_12 } }, { label: { text: "Sov", align: BOTTOM_MID, y: -2, text_color: 0xFFFFFF, text_font: roboto_14 }}, { obj: { id: dot_mp_sovrum, align: TOP_RIGHT, x: -2, y: 4, width: 6, height: 6, radius: 3, bg_color: 0x1C1C1E, bg_opa: COVER, border_width: 0, pad_all: 0 } }] }
@@ -2590,6 +2593,43 @@ interval:
             if (playing == 0) return std::string("Nothing playing");
             if (playing == 1) return who;
             return str_sprintf("%d playing", playing);
+
+      # === Home now-playing banner ===
+      - lvgl.label.update:
+          id: lbl_home_np
+          text: !lambda |-
+            auto trunc = [](std::string s, size_t max_len = 55) -> std::string {
+              if (s.length() <= max_len) return s;
+              size_t cut = max_len - 3;
+              while (cut > 0 && (s[cut] & 0xC0) == 0x80) cut--;
+              return s.substr(0, cut) + "...";
+            };
+            // Prefer Huset now-playing
+            if (id(mp_huset).has_state() && id(mp_huset).state == "playing" &&
+                id(np_huset).has_state() && id(np_huset).state.length() > 0)
+              return "\uF001 " + trunc(id(np_huset).state);
+            // Then Stereo
+            if (id(mp_stereo).has_state() && id(mp_stereo).state == "playing" &&
+                id(np_stereo).has_state() && id(np_stereo).state.length() > 0)
+              return "\uF001 " + trunc(id(np_stereo).state);
+            // Fallback: first playing device by name
+            auto p = [](auto* s) { return s->has_state() && s->state == "playing"; };
+            if (p(id(mp_clock))) return std::string("\uF001 Sovrum");
+            if (p(id(mp_badrum))) return std::string("\uF001 Badrum");
+            if (p(id(mp_top_point))) return std::string("\uF001 Hall");
+            if (p(id(mp_gastrum))) return std::string("\uF001 Gästrum");
+            if (p(id(mp_nest))) return std::string("\uF001 Kontor");
+            if (p(id(mp_koket))) return std::string("\uF001 Kök");
+            if (p(id(mp_pixel_tablet))) return std::string("\uF001 Tablet");
+            if (p(id(mp_entre_point))) return std::string("\uF001 Entré");
+            if (p(id(mp_vardagsrum))) return std::string("\uF001 Vardagsrum");
+            if (p(id(mp_vrum_home))) return std::string("\uF001 Vrum Home");
+            if (p(id(mp_marantz))) return std::string("\uF001 Marantz");
+            if (p(id(mp_kallare))) return std::string("\uF001 Källare");
+            if (p(id(mp_tvatt))) return std::string("\uF001 Tvätt");
+            if (p(id(mp_garage_point))) return std::string("\uF001 Garage");
+            if (p(id(mp_surround))) return std::string("\uF001 Surround");
+            return std::string("");
 
       # === Media skip button visibility ===
       - lambda: |-
