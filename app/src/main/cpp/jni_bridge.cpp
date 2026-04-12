@@ -129,6 +129,9 @@ static const char *cube_page_ids[] = {
 /* ── Light popup state ── */
 /* Light popup: long-press detection only, UI handled by native Android */
 
+/* ── Media skip button: show when Stereo or Huset is playing ── */
+static std::vector<lv_obj_t*> skip_buttons;  // btn_skip_home, btn_skip_media, etc.
+
 /* Btnmatrix: map btnmatrix obj → vector of action strings per button */
 static std::map<lv_obj_t*, std::vector<std::string>> btnmatrix_actions;
 
@@ -302,6 +305,20 @@ static void cube_nav_click_cb(lv_event_t *e) {
     auto pit = page_map.find(page_id);
     if (pit != page_map.end()) {
         show_page(pit->second);
+    }
+}
+
+/* ── Media skip: determine which player to skip and queue action ── */
+static void skip_btn_click_cb(lv_event_t *e) {
+    // Prefer Huset (group) if playing, else Stereo
+    auto it_h = entity_state_cache.find("media_player.huset");
+    if (it_h != entity_state_cache.end() && it_h->second == "playing") {
+        queue_action("call_service", "media_player.huset", "media_player", "media_next_track");
+        return;
+    }
+    auto it_s = entity_state_cache.find("media_player.stereo");
+    if (it_s != entity_state_cache.end() && it_s->second == "playing") {
+        queue_action("call_service", "media_player.stereo", "media_player", "media_next_track");
     }
 }
 
@@ -1198,7 +1215,7 @@ Java_se_petersson_hasper_NativeBridge_layoutSetScrollbarOff(JNIEnv *env, jobject
     std::lock_guard<std::mutex> lock(lvgl_mutex);
     lv_obj_t *obj = (lv_obj_t *)(intptr_t)handle;
     if (!obj) return;
-    /* ESPHome scrollbar_mode: "off" hides the bar but still allows scrolling */
+    /* scrollbar_mode: "off" — enable scrolling but hide the bar */
     lv_obj_add_flag(obj, LV_OBJ_FLAG_SCROLLABLE);
     lv_obj_set_scrollbar_mode(obj, LV_SCROLLBAR_MODE_OFF);
     lv_obj_set_scroll_dir(obj, LV_DIR_VER);
@@ -1212,9 +1229,16 @@ Java_se_petersson_hasper_NativeBridge_layoutSetScrollable(JNIEnv *env, jobject t
     lv_obj_t *obj = (lv_obj_t *)(intptr_t)handle;
     if (!obj) return;
     lv_obj_add_flag(obj, LV_OBJ_FLAG_SCROLLABLE);
-    lv_obj_set_scrollbar_mode(obj, LV_SCROLLBAR_MODE_AUTO);
+    lv_obj_set_scrollbar_mode(obj, LV_SCROLLBAR_MODE_ACTIVE); /* show only while scrolling */
     lv_obj_set_scroll_dir(obj, LV_DIR_VER);  /* vertical only */
     lv_obj_scroll_to(obj, 0, 0, LV_ANIM_OFF); /* ensure starts at origin */
+
+    /* Android-style thin scrollbar: narrow, rounded, semi-transparent */
+    lv_obj_set_style_width(obj, 3, LV_PART_SCROLLBAR);
+    lv_obj_set_style_bg_opa(obj, LV_OPA_40, LV_PART_SCROLLBAR);
+    lv_obj_set_style_bg_color(obj, lv_color_white(), LV_PART_SCROLLBAR);
+    lv_obj_set_style_radius(obj, 2, LV_PART_SCROLLBAR);
+    lv_obj_set_style_pad_right(obj, 2, LV_PART_SCROLLBAR);
 }
 
 JNIEXPORT void JNICALL
@@ -1324,6 +1348,18 @@ Java_se_petersson_hasper_NativeBridge_layoutSetLightPopupAction(JNIEnv *env, job
 }
 
 /* showLightPopup/hideLightPopup removed — popup UI is now native Android (BottomSheet) */
+
+JNIEXPORT void JNICALL
+Java_se_petersson_hasper_NativeBridge_layoutSetMediaSkipButton(JNIEnv *env, jobject thiz,
+    jlong handle)
+{
+    std::lock_guard<std::mutex> lock(lvgl_mutex);
+    lv_obj_t *obj = (lv_obj_t *)(intptr_t)handle;
+    if (!obj) return;
+    lv_obj_add_flag(obj, LV_OBJ_FLAG_CLICKABLE | LV_OBJ_FLAG_HIDDEN);
+    lv_obj_add_event_cb(obj, skip_btn_click_cb, LV_EVENT_SHORT_CLICKED, nullptr);
+    skip_buttons.push_back(obj);
+}
 
 JNIEXPORT void JNICALL
 Java_se_petersson_hasper_NativeBridge_layoutSetServiceAction(JNIEnv *env, jobject thiz,
@@ -2322,6 +2358,19 @@ Java_se_petersson_hasper_NativeBridge_updateEntityState(JNIEnv *env, jobject thi
 
     /* Light summary is handled by format_multi_entity_label via label bindings */
 
+    /* Show/hide skip buttons when Stereo or Huset state changes */
+    if (!skip_buttons.empty() &&
+        (strcmp(eid, "media_player.stereo") == 0 || strcmp(eid, "media_player.huset") == 0)) {
+        auto s_it = entity_state_cache.find("media_player.stereo");
+        auto h_it = entity_state_cache.find("media_player.huset");
+        bool show = (s_it != entity_state_cache.end() && s_it->second == "playing") ||
+                    (h_it != entity_state_cache.end() && h_it->second == "playing");
+        for (auto *btn : skip_buttons) {
+            if (show) lv_obj_clear_flag(btn, LV_OBJ_FLAG_HIDDEN);
+            else      lv_obj_add_flag(btn, LV_OBJ_FLAG_HIDDEN);
+        }
+    }
+
     env->ReleaseStringUTFChars(entityId, eid);
     env->ReleaseStringUTFChars(state, val);
 }
@@ -2456,6 +2505,7 @@ Java_se_petersson_hasper_NativeBridge_destroy(JNIEnv *env, jobject thiz) {
     page_order.clear();
     btnmatrix_actions.clear();
     cube_nav_map.clear();
+    skip_buttons.clear();
     widget_action_map.clear();
     widget_id_map.clear();
     auto_show_eligible.clear();
@@ -2522,6 +2572,7 @@ Java_se_petersson_hasper_NativeBridge_resetLayout(JNIEnv *env, jobject thiz) {
     page_order.clear();
     btnmatrix_actions.clear();
     cube_nav_map.clear();
+    skip_buttons.clear();
     widget_action_map.clear();
     widget_id_map.clear();
     auto_show_eligible.clear();

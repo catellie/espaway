@@ -40,6 +40,7 @@ class MainActivity : AppCompatActivity() {
     private var currentLayoutId: String? = null
     private var clockWidgetIds = listOf("lbl_time")
     private var activeSnackbar: Snackbar? = null
+    private var activeLightSheet: com.google.android.material.bottomsheet.BottomSheetDialog? = null
     private lateinit var settings: HasperSettings
     private val viewModel: PanelViewModel by viewModels()
     private val demoMedia = DemoMediaController()
@@ -145,7 +146,10 @@ class MainActivity : AppCompatActivity() {
                 "show_light_popup" -> {
                     val entity = viewModel.getEntityState(entityId)
                     if (entity != null) {
-                        runOnUiThread { showLightControlSheet(entityId, entity) }
+                        runOnUiThread {
+                            if (activeLightSheet?.isShowing == true) return@runOnUiThread
+                            showLightControlSheet(entityId, entity)
+                        }
                     } else {
                         Log.w(TAG, "show_light_popup: entity $entityId not found")
                     }
@@ -217,13 +221,16 @@ class MainActivity : AppCompatActivity() {
             if (!entity.entityId.startsWith("media_player.")) return null
             if (entity.state != "playing" && entity.state != "paused") return null
             val title = entity.attributes["media_title"]?.toString()
+            val artist = entity.attributes["media_artist"]?.toString()
             val app = entity.attributes["app_name"]?.toString()
-            return when {
+            val raw = when {
+                !title.isNullOrBlank() && !artist.isNullOrBlank() -> "$artist - $title"
                 !title.isNullOrBlank() && !app.isNullOrBlank() -> "$app: $title"
                 !title.isNullOrBlank() -> title
                 !app.isNullOrBlank() -> "${entity.state} · $app"
                 else -> null
-            }
+            } ?: return null
+            return if (raw.length > 55) raw.substring(0, 52) + "..." else raw
         }
 
         fun pushEntityState(entity: HAWebSocketClient.EntityState) {
@@ -600,6 +607,8 @@ class MainActivity : AppCompatActivity() {
 
         sheet.setContentView(layout)
         sheet.window?.navigationBarColor = 0xFF1C1C1E.toInt()
+        sheet.setOnDismissListener { activeLightSheet = null }
+        activeLightSheet = sheet
         sheet.show()
     }
 

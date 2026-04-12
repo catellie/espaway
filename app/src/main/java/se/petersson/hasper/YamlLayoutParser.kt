@@ -550,7 +550,9 @@ class YamlLayoutParser {
                         extractPresenceBindingsFromLambda(lambda)
                         val bindingsAfter = iconEntityBindings.size + dotEntityBindings.size +
                             widgetEntityBindings.size
-                        if (bindingsAfter == bindingsBefore) {
+                        if (bindingsAfter == bindingsBefore &&
+                            !lambda.contains("LV_OBJ_FLAG_HIDDEN") &&
+                            !lambda.contains("lv_label_set_text")) {
                             val preview = lambda.trim().replace('\n', ' ')
                             _warnings.add("Unparsed lambda: $preview")
                             Log.w(TAG, "Unparsed lambda: $preview")
@@ -822,6 +824,38 @@ class YamlLayoutParser {
             Log.d(TAG, "  Media detail: ico=$icoWidgetId lbl=$lblWidgetId entity=$entityId name=$displayName")
         }
 
+        // Media page: lv_label_set_text(id(lbl_mp_X), np(id(mp_Y), "Name").c_str())
+        val npMediaPattern = Regex("""lv_label_set_text\(id\((\w+)\),\s*np\(id\((\w+)\),\s*"([^"]+)"\)\.c_str\(\)\)""")
+        for (match in npMediaPattern.findAll(lambda)) {
+            val lblWidgetId = match.groupValues[1]
+            val sensorId = match.groupValues[2]
+            val displayName = match.groupValues[3]
+            val entityId = sensorEntityMap[sensorId] ?: continue
+            val labelEntities = widgetEntityBindings.getOrPut(lblWidgetId) { mutableListOf() }
+            if (entityId !in labelEntities) labelEntities.add(entityId)
+            NativeBridge.layoutSetEntityTypeHint(entityId, "media_player")
+            NativeBridge.layoutSetMediaDisplayName(entityId, displayName)
+            Log.d(TAG, "  Media np: lbl=$lblWidgetId entity=$entityId name=$displayName")
+        }
+
+        // Media page: auto* VAR = id(mp_X); ... lv_label_set_text(id(lbl_mp_X), ...VAR...)
+        // Handles Stereo/Huset special cases with inline code instead of np()
+        val autoVarPattern = Regex("""auto\*\s+(\w+)\s*=\s*id\((mp_\w+)\)""")
+        for (varMatch in autoVarPattern.findAll(lambda)) {
+            val varName = varMatch.groupValues[1]
+            val sensorId = varMatch.groupValues[2]
+            val entityId = sensorEntityMap[sensorId] ?: continue
+            // Find lv_label_set_text calls that reference this variable
+            val lblPattern = Regex("""lv_label_set_text\(id\((lbl_mp_\w+)\),\s*.*\b${Regex.escape(varName)}\b""")
+            for (lblMatch in lblPattern.findAll(lambda)) {
+                val lblWidgetId = lblMatch.groupValues[1]
+                val labelEntities = widgetEntityBindings.getOrPut(lblWidgetId) { mutableListOf() }
+                if (entityId !in labelEntities) labelEntities.add(entityId)
+                NativeBridge.layoutSetEntityTypeHint(entityId, "media_player")
+                Log.d(TAG, "  Media auto*: lbl=$lblWidgetId entity=$entityId (via $varName)")
+            }
+        }
+
         // Media summary: extract entity→room name from playing count lambda
         // Pattern: id(mp_X).state == "playing") { playing++; who = "Name"; }
         val mediaSummaryPattern = Regex("""id\((\w+)\)\.has_state\(\)\s*&&\s*(?:id\(\1\)\.)?state\s*==\s*"(?:playing|on)"\)\s*\{\s*playing\+\+;\s*who\s*=\s*"([^"]+)"""")
@@ -1053,6 +1087,10 @@ class YamlLayoutParser {
         val id = resolved["id"]?.toString()
         if (id != null) {
             NativeBridge.layoutSetWidgetId(handle, id)
+            // Media skip buttons: btn_skip_home, btn_skip_media, etc.
+            if (id.startsWith("btn_skip_")) {
+                NativeBridge.layoutSetMediaSkipButton(handle)
+            }
         }
 
         // Hidden
@@ -1093,8 +1131,9 @@ class YamlLayoutParser {
 
         // Scrollbar
         val scrollMode = resolved["scrollbar_mode"]?.toString()?.lowercase()
+        val hasLayout = resolved.containsKey("layout")
         when (scrollMode) {
-            "off" -> NativeBridge.layoutSetScrollbarOff(handle)
+            "off" -> if (hasLayout) NativeBridge.layoutSetScrollbarOff(handle)
             "auto", "on", "active" -> NativeBridge.layoutSetScrollable(handle)
             else -> {
                 // Flex COLUMN containers default to scrollable (LVGL/ESPHome behavior)
@@ -1194,7 +1233,7 @@ class YamlLayoutParser {
                 labels.add(mapFaToMdi(text))
 
                 // Extract action
-                val action = btnMap["on_release"] ?: btnMap["on_click"] ?: btnMap["on_press"]
+                val action = btnMap["on_release"] ?: btnMap["on_click"] ?: btnMap["on_short_click"] ?: btnMap["on_press"]
                 val actionStr = extractBtnAction(action)
                 actions.add(actionStr)
             }

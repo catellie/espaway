@@ -92,4 +92,7 @@ object NativeBridge {
 
     // ── Light popup ──
     external fun layoutSetLightPopupAction(handle: Long, entityId: String)
+
+    // ── Media skip ──
+    external fun layoutSetMediaSkipButton(handle: Long)
 }
