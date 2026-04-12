@@ -609,6 +609,10 @@ text_sensor:
     id: np_stereo
     entity_id: sensor.stereo_now_playing
     internal: true
+  - platform: homeassistant
+    id: np_summary
+    entity_id: sensor.now_playing_summary
+    internal: true
   # --- Selected light color support ---
   - platform: homeassistant
     id: sel_supports_color
@@ -2488,7 +2492,7 @@ interval:
             if (id(ls_rela).has_state() && id(ls_rela).state == "on") on++;
             if (id(ls_hive).has_state() && id(ls_hive).state == "on") on++;
             if (on == 0) return std::string("All off");
-            return str_sprintf("%d on", on);
+            return str_sprintf("%d/38 on", on);
       - lvgl.label.update:
           id: lbl_lights_detail
           text: !lambda |-
@@ -2552,7 +2556,7 @@ interval:
               if (!isnan(t)) { if (t < mn) mn = t; if (t > mx) mx = t; }
             }
             if (mn > 90) return std::string("...");
-            return str_sprintf("%.0f - %.0f°", mn, mx);
+            return str_sprintf("%.0f - %.0f°C", mn, mx);
 
       # === Security summary ===
       - lvgl.label.update:
@@ -2570,66 +2574,30 @@ interval:
       - lvgl.label.update:
           id: lbl_media
           text: !lambda |-
-            int playing = 0;
-            std::string who;
-            if (id(mp_vardagsrum).has_state() && id(mp_vardagsrum).state == "playing") { playing++; who = "Vardagsrum"; }
-            if (id(mp_clock).has_state() && id(mp_clock).state == "playing") { playing++; who = "Sovrum"; }
-            if (id(mp_badrum).has_state() && id(mp_badrum).state == "playing") { playing++; who = "Badrum"; }
-            if (id(mp_top_point).has_state() && id(mp_top_point).state == "playing") { playing++; who = "Hall"; }
-            if (id(mp_gastrum).has_state() && id(mp_gastrum).state == "playing") { playing++; who = "Gästrum"; }
-            if (id(mp_nest).has_state() && id(mp_nest).state == "playing") { playing++; who = "Kontor"; }
-            if (id(mp_koket).has_state() && (id(mp_koket).state == "playing" || id(mp_koket).state == "on")) { playing++; who = "Kök TV"; }
-            if (id(mp_pixel_tablet).has_state() && id(mp_pixel_tablet).state == "playing") { playing++; who = "Kök Tablet"; }
-            if (id(mp_entre_point).has_state() && id(mp_entre_point).state == "playing") { playing++; who = "Entre"; }
-            if (id(mp_vrum_home).has_state() && id(mp_vrum_home).state == "playing") { playing++; who = "Vardagsrum Home"; }
-            if (id(mp_stereo).has_state() && id(mp_stereo).state == "playing") { playing++; who = "Stereo"; }
-            if (id(mp_marantz).has_state() && id(mp_marantz).state == "playing") { playing++; who = "Marantz"; }
-            if (id(mp_bio).has_state() && id(mp_bio).state == "playing") { playing++; who = "Bio"; }
-            if (id(mp_kallare).has_state() && id(mp_kallare).state == "playing") { playing++; who = "Källare"; }
-            if (id(mp_garage_point).has_state() && id(mp_garage_point).state == "playing") { playing++; who = "Garage"; }
-            if (id(mp_tvatt).has_state() && id(mp_tvatt).state == "playing") { playing++; who = "Tvätt"; }
-            if (id(mp_surround).has_state() && id(mp_surround).state == "playing") { playing++; who = "Surround"; }
-            if (id(mp_huset).has_state() && id(mp_huset).state == "playing") { playing++; who = "Huset"; }
-            if (playing == 0) return std::string("Nothing playing");
-            if (playing == 1) return who;
-            return str_sprintf("%d playing", playing);
+            if (id(np_summary).has_state() && !id(np_summary).state.empty() && id(np_summary).state != "unknown") {
+              std::string s = id(np_summary).state;
+              if (s.length() > 22) {
+                size_t cut = 19;
+                while (cut > 0 && (s[cut] & 0xC0) == 0x80) cut--;
+                s = s.substr(0, cut) + "...";
+              }
+              return s;
+            }
+            return std::string("");
 
       # === Home now-playing banner ===
       - lvgl.label.update:
           id: lbl_home_np
           text: !lambda |-
-            auto trunc = [](std::string s, size_t max_len = 55) -> std::string {
-              if (s.length() <= max_len) return s;
-              size_t cut = max_len - 3;
+            if (!id(np_summary).has_state() || id(np_summary).state.empty() || id(np_summary).state == "unknown")
+              return std::string("");
+            std::string s = id(np_summary).state;
+            if (s.length() > 55) {
+              size_t cut = 52;
               while (cut > 0 && (s[cut] & 0xC0) == 0x80) cut--;
-              return s.substr(0, cut) + "...";
-            };
-            // Prefer Huset now-playing
-            if (id(mp_huset).has_state() && id(mp_huset).state == "playing" &&
-                id(np_huset).has_state() && id(np_huset).state.length() > 0)
-              return "\uF001 " + trunc(id(np_huset).state);
-            // Then Stereo
-            if (id(mp_stereo).has_state() && id(mp_stereo).state == "playing" &&
-                id(np_stereo).has_state() && id(np_stereo).state.length() > 0)
-              return "\uF001 " + trunc(id(np_stereo).state);
-            // Fallback: first playing device by name
-            auto p = [](auto* s) { return s->has_state() && s->state == "playing"; };
-            if (p(id(mp_clock))) return std::string("\uF001 Sovrum");
-            if (p(id(mp_badrum))) return std::string("\uF001 Badrum");
-            if (p(id(mp_top_point))) return std::string("\uF001 Hall");
-            if (p(id(mp_gastrum))) return std::string("\uF001 Gästrum");
-            if (p(id(mp_nest))) return std::string("\uF001 Kontor");
-            if (p(id(mp_koket))) return std::string("\uF001 Kök");
-            if (p(id(mp_pixel_tablet))) return std::string("\uF001 Tablet");
-            if (p(id(mp_entre_point))) return std::string("\uF001 Entré");
-            if (p(id(mp_vardagsrum))) return std::string("\uF001 Vardagsrum");
-            if (p(id(mp_vrum_home))) return std::string("\uF001 Vrum Home");
-            if (p(id(mp_marantz))) return std::string("\uF001 Marantz");
-            if (p(id(mp_kallare))) return std::string("\uF001 Källare");
-            if (p(id(mp_tvatt))) return std::string("\uF001 Tvätt");
-            if (p(id(mp_garage_point))) return std::string("\uF001 Garage");
-            if (p(id(mp_surround))) return std::string("\uF001 Surround");
-            return std::string("");
+              s = s.substr(0, cut) + "...";
+            }
+            return "\uF001 " + s;
 
       # === Media skip button visibility ===
       - lambda: |-

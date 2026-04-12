@@ -448,47 +448,52 @@ static void format_multi_entity_label(lv_obj_t *label, const std::vector<std::st
 
     char buf[64];
 
-    /* Media players: prefer now-playing text from Huset/Stereo, then first playing room */
+    /* Media players: prefer now-playing text from Huset/Stereo, then any playing device's display text */
     if (has_media && media_count >= 2) {
         int playing = 0;
-        std::string who;
+        std::string first_eid;
         for (auto &eid : entities) {
             if (eid.find("media_player.") == std::string::npos) continue;
             auto sit = entity_state_cache.find(eid);
             if (sit == entity_state_cache.end()) continue;
             if (sit->second == "playing" || sit->second == "on") {
                 playing++;
-                if (who.empty()) {
-                    auto dn = media_display_names.find(eid);
-                    if (dn != media_display_names.end()) who = dn->second;
-                }
+                if (first_eid.empty()) first_eid = eid;
             }
         }
         if (playing == 0) {
             snprintf(buf, sizeof(buf), "Nothing playing");
         } else {
-            // Prefer rich display text from Huset, then Stereo
+            auto trunc40 = [](std::string t) -> std::string {
+                if (t.length() > 40) { size_t c = 37; while (c > 0 && (t[c] & 0xC0) == 0x80) c--; t = t.substr(0, c) + "..."; }
+                return t;
+            };
+            // Prefer rich display text from Huset, then Stereo, then first playing device
+            std::string text;
             auto dt_h = entity_display_text.find("media_player.huset");
             auto st_h = entity_state_cache.find("media_player.huset");
             if (st_h != entity_state_cache.end() && st_h->second == "playing" &&
                 dt_h != entity_display_text.end() && !dt_h->second.empty()) {
-                std::string t = dt_h->second;
-                if (t.length() > 40) { size_t c = 37; while (c > 0 && (t[c] & 0xC0) == 0x80) c--; t = t.substr(0, c) + "..."; }
-                snprintf(buf, sizeof(buf), "%s", t.c_str());
+                text = trunc40(dt_h->second);
             } else {
                 auto dt_s = entity_display_text.find("media_player.stereo");
                 auto st_s = entity_state_cache.find("media_player.stereo");
                 if (st_s != entity_state_cache.end() && st_s->second == "playing" &&
                     dt_s != entity_display_text.end() && !dt_s->second.empty()) {
-                    std::string t = dt_s->second;
-                    if (t.length() > 40) { size_t c = 37; while (c > 0 && (t[c] & 0xC0) == 0x80) c--; t = t.substr(0, c) + "..."; }
-                    snprintf(buf, sizeof(buf), "%s", t.c_str());
-                } else if (!who.empty()) {
-                    snprintf(buf, sizeof(buf), "%s", who.c_str());
-                } else {
-                    snprintf(buf, sizeof(buf), "%d playing", playing);
+                    text = trunc40(dt_s->second);
+                } else if (!first_eid.empty()) {
+                    // Try display text for first playing device
+                    auto dt = entity_display_text.find(first_eid);
+                    if (dt != entity_display_text.end() && !dt->second.empty()) {
+                        text = trunc40(dt->second);
+                    } else {
+                        auto dn = media_display_names.find(first_eid);
+                        if (dn != media_display_names.end()) text = dn->second;
+                    }
                 }
             }
+            if (!text.empty()) snprintf(buf, sizeof(buf), "%s", text.c_str());
+            else snprintf(buf, sizeof(buf), "%d playing", playing);
         }
         lv_label_set_text(label, buf);
         return;
@@ -2395,45 +2400,31 @@ Java_se_petersson_hasper_NativeBridge_updateEntityState(JNIEnv *env, jobject thi
         }
     }
 
-    /* Update home now-playing banner when any media player changes */
-    if (strncmp(eid, "media_player.", 13) == 0) {
+    /* Update lbl_media and lbl_home_np from HA now_playing_summary sensor (single source of truth) */
+    if (strcmp(eid, "sensor.now_playing_summary") == 0) {
+        std::string summary = (val && strcmp(val, "unknown") != 0 && strcmp(val, "") != 0) ? val : "";
+
+        // lbl_media: truncate to 22 chars (matches ESP)
+        auto media_it = widget_id_map.find("lbl_media");
+        if (media_it != widget_id_map.end()) {
+            if (summary.empty()) {
+                lv_label_set_text(media_it->second, "");
+            } else {
+                std::string t = summary;
+                if (t.length() > 22) { size_t c = 19; while (c > 0 && (t[c] & 0xC0) == 0x80) c--; t = t.substr(0, c) + "..."; }
+                lv_label_set_text(media_it->second, t.c_str());
+            }
+        }
+
+        // lbl_home_np: music note prefix + truncate to 55 chars (matches ESP)
         auto np_it = widget_id_map.find("lbl_home_np");
         if (np_it != widget_id_map.end()) {
-            lv_obj_t *np_lbl = np_it->second;
-            // Prefer Huset display text
-            auto st_h = entity_state_cache.find("media_player.huset");
-            auto dt_h = entity_display_text.find("media_player.huset");
-            if (st_h != entity_state_cache.end() && st_h->second == "playing" &&
-                dt_h != entity_display_text.end() && !dt_h->second.empty()) {
-                std::string t = dt_h->second;
+            if (summary.empty()) {
+                lv_label_set_text(np_it->second, "");
+            } else {
+                std::string t = summary;
                 if (t.length() > 55) { size_t c = 52; while (c > 0 && (t[c] & 0xC0) == 0x80) c--; t = t.substr(0, c) + "..."; }
-                lv_label_set_text(np_lbl, ("\xEF\x80\x81 " + t).c_str());  // U+F001 music note
-            }
-            // Then Stereo
-            else {
-                auto st_s = entity_state_cache.find("media_player.stereo");
-                auto dt_s = entity_display_text.find("media_player.stereo");
-                if (st_s != entity_state_cache.end() && st_s->second == "playing" &&
-                    dt_s != entity_display_text.end() && !dt_s->second.empty()) {
-                    std::string t = dt_s->second;
-                    if (t.length() > 55) { size_t c = 52; while (c > 0 && (t[c] & 0xC0) == 0x80) c--; t = t.substr(0, c) + "..."; }
-                    lv_label_set_text(np_lbl, ("\xEF\x80\x81 " + t).c_str());
-                }
-                // Fallback: first playing device by display name
-                else {
-                    std::string first_who;
-                    for (auto &ec : entity_state_cache) {
-                        if (ec.first.find("media_player.") == 0 &&
-                            (ec.second == "playing" || ec.second == "on")) {
-                            auto dn = media_display_names.find(ec.first);
-                            if (dn != media_display_names.end()) { first_who = dn->second; break; }
-                        }
-                    }
-                    if (!first_who.empty())
-                        lv_label_set_text(np_lbl, ("\xEF\x80\x81 " + first_who).c_str());
-                    else
-                        lv_label_set_text(np_lbl, "");
-                }
+                lv_label_set_text(np_it->second, ("\xEF\x80\x81 " + t).c_str());
             }
         }
     }
@@ -2474,26 +2465,6 @@ Java_se_petersson_hasper_NativeBridge_updateEntityDisplayText(JNIEnv *env, jobje
                 if (sit != entity_state_cache.end() &&
                     (sit->second == "playing" || sit->second == "paused")) {
                     lv_label_set_text(label, txt);
-                }
-            }
-        }
-    }
-
-    /* Also refresh home now-playing banner when display text updates */
-    if (strncmp(eid, "media_player.", 13) == 0) {
-        auto np_it = widget_id_map.find("lbl_home_np");
-        if (np_it != widget_id_map.end()) {
-            auto st = entity_state_cache.find(eid);
-            if (st != entity_state_cache.end() && st->second == "playing") {
-                // Check if this is the preferred source (Huset > Stereo > other)
-                bool is_huset = (strcmp(eid, "media_player.huset") == 0);
-                bool is_stereo = (strcmp(eid, "media_player.stereo") == 0);
-                auto st_h = entity_state_cache.find("media_player.huset");
-                bool huset_playing = (st_h != entity_state_cache.end() && st_h->second == "playing");
-                if (is_huset || (is_stereo && !huset_playing)) {
-                    std::string t = txt;
-                    if (t.length() > 55) { size_t c = 52; while (c > 0 && (t[c] & 0xC0) == 0x80) c--; t = t.substr(0, c) + "..."; }
-                    lv_label_set_text(np_it->second, ("\xEF\x80\x81 " + t).c_str());
                 }
             }
         }
