@@ -119,12 +119,24 @@ static const char *cube_dice_icons[] = {
     "\xEE\x98\x84",  /* side 5: U+E604 (dice-5) */
     "\xEE\x98\x85",  /* side 6: U+E605 (dice-6) */
 };
-static const char *cube_room_names[] = {
-    "Vardagsrum", "K\xC3\xB6k", "Farstu", "Entr\xC3\xA9", "Hall", "Altan"
-};
-static const char *cube_page_ids[] = {
-    "page_d_vardagsrum", "page_d_kok", "page_d_farstu", "page_d_entre", "page_d_hall", "page_d_altan"
-};
+/* Cube mapping from Hasper config (side 1-6 → room name + page ID) */
+static std::map<int, std::pair<std::string, std::string>> cube_config_mapping;
+
+/* ── Hasper config maps (populated from YAML comment block) ── */
+static std::map<std::string, std::string> config_strings;   // "ds.unavailable" → "ej tillgänglig"
+static std::vector<std::string> config_skip_targets;         // ["media_player.huset", ...]
+static std::vector<std::string> config_media_priority;       // ["media_player.huset", ...]
+static std::vector<std::string> config_climate_sensors;      // ["sensor.kok_temperature", ...]
+
+/* Config helper: get string with fallback */
+static std::string cfg(const std::string &key, const std::string &fallback = "") {
+    auto it = config_strings.find(key);
+    return (it != config_strings.end()) ? it->second : fallback;
+}
+static int cfg_int(const std::string &key, int fallback = 0) {
+    auto it = config_strings.find(key);
+    return (it != config_strings.end()) ? atoi(it->second.c_str()) : fallback;
+}
 
 /* ── Light popup state ── */
 /* Light popup: long-press detection only, UI handled by native Android */
@@ -301,8 +313,9 @@ static void cube_nav_click_cb(lv_event_t *e) {
     if (sit == entity_state_cache.end()) return;
     int side = atoi(sit->second.c_str());
     if (side < 1 || side > 6) return;
-    const char *page_id = cube_page_ids[side - 1];
-    auto pit = page_map.find(page_id);
+    auto cm = cube_config_mapping.find(side);
+    if (cm == cube_config_mapping.end()) return;
+    auto pit = page_map.find(cm->second.second);
     if (pit != page_map.end()) {
         show_page(pit->second);
     }
@@ -310,15 +323,13 @@ static void cube_nav_click_cb(lv_event_t *e) {
 
 /* ── Media skip: determine which player to skip and queue action ── */
 static void skip_btn_click_cb(lv_event_t *e) {
-    // Prefer Huset (group) if playing, else Stereo
-    auto it_h = entity_state_cache.find("media_player.huset");
-    if (it_h != entity_state_cache.end() && it_h->second == "playing") {
-        queue_action("call_service", "media_player.huset", "media_player", "media_next_track");
-        return;
-    }
-    auto it_s = entity_state_cache.find("media_player.stereo");
-    if (it_s != entity_state_cache.end() && it_s->second == "playing") {
-        queue_action("call_service", "media_player.stereo", "media_player", "media_next_track");
+    // Iterate skip targets in priority order (from hasper config)
+    for (auto &target : config_skip_targets) {
+        auto it = entity_state_cache.find(target);
+        if (it != entity_state_cache.end() && it->second == "playing") {
+            queue_action("call_service", target.c_str(), "media_player", "media_next_track");
+            return;
+        }
     }
 }
 
@@ -462,34 +473,41 @@ static void format_multi_entity_label(lv_obj_t *label, const std::vector<std::st
             }
         }
         if (playing == 0) {
-            snprintf(buf, sizeof(buf), "Nothing playing");
+            snprintf(buf, sizeof(buf), "%s", cfg("ds.nothing_playing", "").c_str());
         } else {
             auto trunc40 = [](std::string t) -> std::string {
                 if (t.length() > 40) { size_t c = 37; while (c > 0 && (t[c] & 0xC0) == 0x80) c--; t = t.substr(0, c) + "..."; }
                 return t;
             };
-            // Prefer rich display text from Huset, then Stereo, then first playing device
+            // Prefer rich display text from priority players, then first playing device
             std::string text;
-            auto dt_h = entity_display_text.find("media_player.huset");
-            auto st_h = entity_state_cache.find("media_player.huset");
-            if (st_h != entity_state_cache.end() && st_h->second == "playing" &&
-                dt_h != entity_display_text.end() && !dt_h->second.empty()) {
-                text = trunc40(dt_h->second);
-            } else {
-                auto dt_s = entity_display_text.find("media_player.stereo");
-                auto st_s = entity_state_cache.find("media_player.stereo");
-                if (st_s != entity_state_cache.end() && st_s->second == "playing" &&
-                    dt_s != entity_display_text.end() && !dt_s->second.empty()) {
-                    text = trunc40(dt_s->second);
-                } else if (!first_eid.empty()) {
-                    // Try display text for first playing device
-                    auto dt = entity_display_text.find(first_eid);
-                    if (dt != entity_display_text.end() && !dt->second.empty()) {
-                        text = trunc40(dt->second);
-                    } else {
-                        auto dn = media_display_names.find(first_eid);
-                        if (dn != media_display_names.end()) text = dn->second;
-                    }
+            int detail_limit = cfg_int("trunc.media_detail", 40);
+            auto trunc_detail = [detail_limit](std::string t) -> std::string {
+                if ((int)t.length() > detail_limit) {
+                    size_t c = detail_limit - 3;
+                    while (c > 0 && (t[c] & 0xC0) == 0x80) c--;
+                    t = t.substr(0, c) + "...";
+                }
+                return t;
+            };
+            // Check priority players first (from hasper config)
+            for (auto &prio : config_media_priority) {
+                auto dt = entity_display_text.find(prio);
+                auto st = entity_state_cache.find(prio);
+                if (st != entity_state_cache.end() && st->second == "playing" &&
+                    dt != entity_display_text.end() && !dt->second.empty()) {
+                    text = trunc_detail(dt->second);
+                    break;
+                }
+            }
+            // Fallback: first playing device's display text or name
+            if (text.empty() && !first_eid.empty()) {
+                auto dt = entity_display_text.find(first_eid);
+                if (dt != entity_display_text.end() && !dt->second.empty()) {
+                    text = trunc_detail(dt->second);
+                } else {
+                    auto dn = media_display_names.find(first_eid);
+                    if (dn != media_display_names.end()) text = dn->second;
                 }
             }
             if (!text.empty()) snprintf(buf, sizeof(buf), "%s", text.c_str());
@@ -507,8 +525,9 @@ static void format_multi_entity_label(lv_obj_t *label, const std::vector<std::st
             auto sit = entity_state_cache.find(eid);
             if (sit != entity_state_cache.end() && sit->second == "on") on++;
         }
-        if (on == 0) snprintf(buf, sizeof(buf), "All off");
-        else snprintf(buf, sizeof(buf), "%d/%d on", on, light_count);
+        int total = cfg_int("total_lights", light_count);
+        if (on == 0) snprintf(buf, sizeof(buf), "%s", cfg("ds.all_off", "All off").c_str());
+        else snprintf(buf, sizeof(buf), "%d/%d on", on, total);
         lv_label_set_text(label, buf);
         return;
     }
@@ -597,7 +616,9 @@ static void format_multi_entity_label(lv_obj_t *label, const std::vector<std::st
             else snprintf(fridge_str, sizeof(fridge_str), "-");
             if (has_freezer) snprintf(freezer_str, sizeof(freezer_str), "%.0f\xC2\xB0", freezer_t);
             else snprintf(freezer_str, sizeof(freezer_str), "-");
-            snprintf(buf, sizeof(buf), "Kyl %s  Frys %s", fridge_str, freezer_str);
+            snprintf(buf, sizeof(buf), "%s %s  %s %s",
+                cfg("ds.fridge", "Kyl").c_str(), fridge_str,
+                cfg("ds.freezer", "Frys").c_str(), freezer_str);
             lv_label_set_text(label, buf);
             return;
         }
@@ -651,9 +672,9 @@ static void format_multi_entity_label(lv_obj_t *label, const std::vector<std::st
             else if (get_type(eid) == "timestamp") ts_val = sit->second;
         }
         if (tb_state == "unavailable" || tb_state == "unknown") {
-            lv_label_set_text(label, "ej tillg\xC3\xA4nglig");
+            lv_label_set_text(label, cfg("ds.unavailable", "unavailable").c_str());
         } else if (tb_state == "running") {
-            lv_label_set_text(label, "Borstar nu!");
+            lv_label_set_text(label, cfg("ds.brushing_now", "Brushing!").c_str());
         } else if (!ts_val.empty() && ts_val != "unknown") {
             struct tm tm = {};
             bool parsed = sscanf(ts_val.c_str(), "%d-%d-%dT%d:%d:%d",
@@ -667,14 +688,16 @@ static void format_multi_entity_label(lv_obj_t *label, const std::vector<std::st
             }
             if (parsed) {
                 tm.tm_year -= 1900; tm.tm_mon -= 1; tm.tm_isdst = -1;
-                int diff = (int)(time(nullptr) - timegm(&tm));
+                int diff = (int)(time(nullptr) - mktime(&tm));
                 if (diff < 0) diff = 0;
-                if (diff < 60) snprintf(buf, sizeof(buf), "Senast: %ds sedan", diff);
-                else if (diff < 3600) snprintf(buf, sizeof(buf), "Senast: %dm sedan", diff / 60);
-                else if (diff < 86400) snprintf(buf, sizeof(buf), "Senast: %dh sedan", diff / 3600);
-                else snprintf(buf, sizeof(buf), "Senast: %dd sedan", diff / 86400);
+                std::string prefix = cfg("ds.last_prefix", "Last");
+                std::string suffix = cfg("ds.ago_suffix", "ago");
+                if (diff < 60) snprintf(buf, sizeof(buf), "%s: %ds %s", prefix.c_str(), diff, suffix.c_str());
+                else if (diff < 3600) snprintf(buf, sizeof(buf), "%s: %dm %s", prefix.c_str(), diff / 60, suffix.c_str());
+                else if (diff < 86400) snprintf(buf, sizeof(buf), "%s: %dh %s", prefix.c_str(), diff / 3600, suffix.c_str());
+                else snprintf(buf, sizeof(buf), "%s: %dd %s", prefix.c_str(), diff / 86400, suffix.c_str());
             } else {
-                snprintf(buf, sizeof(buf), "Senast: %s", ts_val.c_str());
+                snprintf(buf, sizeof(buf), "%s: %s", cfg("ds.last_prefix", "Last").c_str(), ts_val.c_str());
             }
             lv_label_set_text(label, buf);
         } else {
@@ -699,7 +722,7 @@ static void format_multi_entity_label(lv_obj_t *label, const std::vector<std::st
             }
         }
         if (state_text.empty() || state_text == "unavailable" || state_text == "unknown") {
-            lv_label_set_text(label, "ej tillgänglig");
+            lv_label_set_text(label, cfg("ds.unavailable", "unavailable").c_str());
         } else if (got_rpm) {
             snprintf(buf, sizeof(buf), "%s  %.0f rpm", state_text.c_str(), rpm);
             lv_label_set_text(label, buf);
@@ -723,17 +746,22 @@ static void format_multi_entity_label(lv_obj_t *label, const std::vector<std::st
                     &tm.tm_year, &tm.tm_mon, &tm.tm_mday,
                     &tm.tm_hour, &tm.tm_min, &tm.tm_sec) < 6) continue;
             tm.tm_year -= 1900; tm.tm_mon -= 1; tm.tm_isdst = -1;
-            time_t t = timegm(&tm);
+            time_t t = mktime(&tm);
             if (t > most_recent) {
                 most_recent = t;
-                /* Derive label from entity_id: "sensor.postladans_lucka" → "Lucka", "sensor.postladans_dorr" → "Dörr" */
+                /* Derive label from entity_id, with postbox_labels config override */
                 std::string label;
                 size_t pos = eid.rfind('_');
                 if (pos != std::string::npos) {
-                    label = eid.substr(pos + 1);
-                    if (!label.empty()) label[0] = toupper(label[0]);
-                    /* Swedish: dorr → Dörr */
-                    if (label == "Dorr") label = "D\xC3\xB6rr";
+                    std::string suffix = eid.substr(pos + 1);
+                    // Check postbox_labels config for override (e.g. "dorr" → "Dörr")
+                    std::string override_label = cfg("pb." + suffix);
+                    if (!override_label.empty()) {
+                        label = override_label;
+                    } else {
+                        label = suffix;
+                        if (!label.empty()) label[0] = toupper(label[0]);
+                    }
                 }
                 most_recent_label = label;
             }
@@ -743,23 +771,25 @@ static void format_multi_entity_label(lv_obj_t *label, const std::vector<std::st
             int diff = (int)(now - most_recent);
             if (diff < 0) diff = 0;
             char rel[32];
-            if (diff < 60) snprintf(rel, sizeof(rel), "%ds sedan", diff);
-            else if (diff < 3600) snprintf(rel, sizeof(rel), "%dm sedan", diff / 60);
-            else if (diff < 86400) snprintf(rel, sizeof(rel), "%dh sedan", diff / 3600);
-            else snprintf(rel, sizeof(rel), "%dd sedan", diff / 86400);
+            std::string ago = cfg("ds.ago_suffix", "ago");
+            if (diff < 60) snprintf(rel, sizeof(rel), "%ds %s", diff, ago.c_str());
+            else if (diff < 3600) snprintf(rel, sizeof(rel), "%dm %s", diff / 60, ago.c_str());
+            else if (diff < 86400) snprintf(rel, sizeof(rel), "%dh %s", diff / 3600, ago.c_str());
+            else snprintf(rel, sizeof(rel), "%dd %s", diff / 86400, ago.c_str());
             if (!most_recent_label.empty())
                 snprintf(buf, sizeof(buf), "%s: %s", most_recent_label.c_str(), rel);
             else
                 snprintf(buf, sizeof(buf), "%s", rel);
             lv_label_set_text(label, buf);
-            /* Update companion icon to match (Lucka → envelope, Dörr → mailbox) */
+            /* Update companion icon based on postbox_icons config */
             if (!most_recent_label.empty()) {
                 auto ico_it = widget_id_map.find("ico_postbox");
                 if (ico_it != widget_id_map.end()) {
-                    if (most_recent_label == "Lucka")
-                        lv_label_set_text(ico_it->second, "\xEF\x83\xA0"); /* U+F0E0 envelope */
-                    else
-                        lv_label_set_text(ico_it->second, "\xEF\x91\xA6"); /* U+F466 mailbox */
+                    // Find matching icon from config, lowercase label for lookup
+                    std::string lbl_lower = most_recent_label;
+                    for (auto &c : lbl_lower) c = tolower(c);
+                    std::string icon = cfg("pi." + lbl_lower, cfg("pi.default", "\xEF\x91\xA6"));
+                    lv_label_set_text(ico_it->second, icon.c_str());
                 }
             }
             return;
@@ -779,18 +809,63 @@ static void format_multi_entity_label(lv_obj_t *label, const std::vector<std::st
     lv_label_set_text(label, "-");
 }
 
-/* ── Update light count summary ── */
+/* ── Update light count summary (local fallback when HA sensor unavailable) ── */
 static void update_lights_summary() {
     auto it = widget_id_map.find("lbl_lights");
     if (it == widget_id_map.end()) return;
     int on = 0, total = 0;
     for (auto &pair : entity_button_map) {
-        total++;  /* count unique entities, not widgets */
+        /* Only count light.* entities */
+        if (pair.first.compare(0, 6, "light.") != 0) continue;
+        total++;
         auto sit = entity_state_cache.find(pair.first);
         if (sit != entity_state_cache.end() && sit->second == "on") on++;
     }
-    char buf[24];
-    snprintf(buf, sizeof(buf), "%d on / %d", on, total);
+    int total_cfg = cfg_int("total_lights", total);
+    char buf[32];
+    if (on == 0) snprintf(buf, sizeof(buf), "%s", cfg("ds.all_off", "All off").c_str());
+    else snprintf(buf, sizeof(buf), "%d/%d on", on, total_cfg);
+    lv_label_set_text(it->second, buf);
+    /* Also update detail page header */
+    auto dit = widget_id_map.find("lbl_lights_detail");
+    if (dit != widget_id_map.end()) {
+        lv_label_set_text(dit->second, buf);
+    }
+}
+
+/* ── Update climate summary (always compute locally) ── */
+static void update_climate_summary() {
+    auto it = widget_id_map.find("lbl_climate");
+    if (it == widget_id_map.end()) return;
+    float min_t = 999, max_t = -999;
+    int count = 0;
+    if (!config_climate_sensors.empty()) {
+        /* Use configured sensor list */
+        for (auto &sensor : config_climate_sensors) {
+            auto sit = entity_state_cache.find(sensor);
+            if (sit == entity_state_cache.end()) continue;
+            if (sit->second.empty() || sit->second == "unknown" || sit->second == "unavailable") continue;
+            float t = atof(sit->second.c_str());
+            if (t < min_t) min_t = t;
+            if (t > max_t) max_t = t;
+            count++;
+        }
+    } else {
+        /* Fallback: scan all sensor.*_temperature with sane range */
+        for (auto &pair : entity_state_cache) {
+            if (pair.first.find("_temperature") == std::string::npos) continue;
+            if (pair.first.compare(0, 7, "sensor.") != 0) continue;
+            if (pair.second.empty() || pair.second == "unknown" || pair.second == "unavailable") continue;
+            float t = atof(pair.second.c_str());
+            if (t < -20 || t > 50) continue;  // skip outliers
+            if (t < min_t) min_t = t;
+            if (t > max_t) max_t = t;
+            count++;
+        }
+    }
+    char buf[32];
+    if (count > 0) snprintf(buf, sizeof(buf), "%.0f - %.0f\xC2\xB0""C", min_t, max_t);
+    else snprintf(buf, sizeof(buf), "...");
     lv_label_set_text(it->second, buf);
 }
 
@@ -1388,6 +1463,63 @@ Java_se_petersson_hasper_NativeBridge_layoutSetMediaSkipButton(JNIEnv *env, jobj
     lv_obj_add_flag(obj, LV_OBJ_FLAG_CLICKABLE | LV_OBJ_FLAG_HIDDEN);
     lv_obj_add_event_cb(obj, skip_btn_click_cb, LV_EVENT_SHORT_CLICKED, nullptr);
     skip_buttons.push_back(obj);
+}
+
+/* ── Hasper config JNI methods ── */
+
+JNIEXPORT void JNICALL
+Java_se_petersson_hasper_NativeBridge_layoutSetConfigString(JNIEnv *env, jobject thiz,
+    jstring key, jstring value)
+{
+    const char *k = env->GetStringUTFChars(key, nullptr);
+    const char *v = env->GetStringUTFChars(value, nullptr);
+    if (k && v) {
+        config_strings[k] = v;
+        __android_log_print(ANDROID_LOG_DEBUG, TAG, "Config: %s = %s", k, v);
+    }
+    if (k) env->ReleaseStringUTFChars(key, k);
+    if (v) env->ReleaseStringUTFChars(value, v);
+}
+
+JNIEXPORT void JNICALL
+Java_se_petersson_hasper_NativeBridge_layoutSetConfigStringList(JNIEnv *env, jobject thiz,
+    jstring key, jobjectArray values)
+{
+    const char *k = env->GetStringUTFChars(key, nullptr);
+    if (!k) return;
+    std::string keyStr = k;
+    env->ReleaseStringUTFChars(key, k);
+
+    std::vector<std::string> vec;
+    int len = env->GetArrayLength(values);
+    for (int i = 0; i < len; i++) {
+        jstring js = (jstring)env->GetObjectArrayElement(values, i);
+        const char *s = env->GetStringUTFChars(js, nullptr);
+        if (s) {
+            vec.push_back(s);
+            env->ReleaseStringUTFChars(js, s);
+        }
+    }
+
+    if (keyStr == "skip_targets") config_skip_targets = vec;
+    else if (keyStr == "media_priority") config_media_priority = vec;
+    else if (keyStr == "climate_sensors") config_climate_sensors = vec;
+
+    __android_log_print(ANDROID_LOG_INFO, TAG, "Config list: %s = [%d items]", keyStr.c_str(), (int)vec.size());
+}
+
+JNIEXPORT void JNICALL
+Java_se_petersson_hasper_NativeBridge_layoutSetCubeMapping(JNIEnv *env, jobject thiz,
+    jint side, jstring room, jstring page)
+{
+    const char *r = env->GetStringUTFChars(room, nullptr);
+    const char *p = env->GetStringUTFChars(page, nullptr);
+    if (r && p) {
+        cube_config_mapping[side] = {r, p};
+        __android_log_print(ANDROID_LOG_DEBUG, TAG, "Cube mapping: side %d → %s (%s)", side, r, p);
+    }
+    if (r) env->ReleaseStringUTFChars(room, r);
+    if (p) env->ReleaseStringUTFChars(page, p);
 }
 
 JNIEXPORT void JNICALL
@@ -2164,8 +2296,8 @@ Java_se_petersson_hasper_NativeBridge_updateEntityState(JNIEnv *env, jobject thi
     /* Update cache */
     entity_state_cache[eid] = val;
 
-    /* Clear rich display text when media player stops playing/paused */
-    if (strcmp(val, "playing") != 0 && strcmp(val, "paused") != 0) {
+    /* Clear rich display text when media player stops playing/paused/on */
+    if (strcmp(val, "playing") != 0 && strcmp(val, "paused") != 0 && strcmp(val, "on") != 0) {
         entity_display_text.erase(eid);
     }
 
@@ -2194,11 +2326,12 @@ Java_se_petersson_hasper_NativeBridge_updateEntityState(JNIEnv *env, jobject thi
                         int side = atoi(val);
                         __android_log_print(ANDROID_LOG_INFO, TAG,
                             "Cube update: fmt=%s val=%s side=%d", fmt.c_str(), val, side);
-                        if (side >= 1 && side <= 6) {
-                            if (fmt == "cube_icon")
+                        auto cm = cube_config_mapping.find(side);
+                        if (cm != cube_config_mapping.end()) {
+                            if (fmt == "cube_icon" && side >= 1 && side <= 6)
                                 snprintf(buf, sizeof(buf), "%s", cube_dice_icons[side - 1]);
                             else
-                                snprintf(buf, sizeof(buf), "%s", cube_room_names[side - 1]);
+                                snprintf(buf, sizeof(buf), "%s", cm->second.first.c_str());
                         } else {
                             snprintf(buf, sizeof(buf), "-");
                         }
@@ -2228,7 +2361,7 @@ Java_se_petersson_hasper_NativeBridge_updateEntityState(JNIEnv *env, jobject thi
                         /* Plain "%s" passthrough with a rich type hint → skip, use type-based formatting */
                         auto hint_it = entity_type_hints.find(eid);
                         std::string type = (hint_it != entity_type_hints.end()) ? hint_it->second : "";
-                        if (fmt == "%s" && !type.empty() && type != "pax_state" && type != "climate") {
+                        if (fmt == "%s" && !type.empty() && type != "pax_state") {
                             /* Let the type hint handler below format this */
                         } else if (type == "timestamp") {
                             char rel[32] = "";
@@ -2252,10 +2385,11 @@ Java_se_petersson_hasper_NativeBridge_updateEntityState(JNIEnv *env, jobject thi
                                 }
                             }
                             if (diff >= 0) {
-                                if (diff < 60) snprintf(rel, sizeof(rel), "%ds sedan", diff);
-                                else if (diff < 3600) snprintf(rel, sizeof(rel), "%dm sedan", diff / 60);
-                                else if (diff < 86400) snprintf(rel, sizeof(rel), "%dh sedan", diff / 3600);
-                                else snprintf(rel, sizeof(rel), "%dd sedan", diff / 86400);
+                                    std::string a = cfg("ds.ago_suffix", "ago");
+                                if (diff < 60) snprintf(rel, sizeof(rel), "%ds %s", diff, a.c_str());
+                                else if (diff < 3600) snprintf(rel, sizeof(rel), "%dm %s", diff / 60, a.c_str());
+                                else if (diff < 86400) snprintf(rel, sizeof(rel), "%dh %s", diff / 3600, a.c_str());
+                                else snprintf(rel, sizeof(rel), "%dd %s", diff / 86400, a.c_str());
                             } else {
                                 snprintf(rel, sizeof(rel), "%s", val);
                             }
@@ -2307,24 +2441,25 @@ Java_se_petersson_hasper_NativeBridge_updateEntityState(JNIEnv *env, jobject thi
                         }
                         if (diff >= 0) {
                             if (diff < 0) diff = 0;
-                            if (diff < 60) snprintf(buf, sizeof(buf), "%ds sedan", diff);
-                            else if (diff < 3600) snprintf(buf, sizeof(buf), "%dm sedan", diff / 60);
-                            else if (diff < 86400) snprintf(buf, sizeof(buf), "%dh sedan", diff / 3600);
-                            else snprintf(buf, sizeof(buf), "%dd sedan", diff / 86400);
+                            std::string a = cfg("ds.ago_suffix", "ago");
+                            if (diff < 60) snprintf(buf, sizeof(buf), "%ds %s", diff, a.c_str());
+                            else if (diff < 3600) snprintf(buf, sizeof(buf), "%dm %s", diff / 60, a.c_str());
+                            else if (diff < 86400) snprintf(buf, sizeof(buf), "%dh %s", diff / 3600, a.c_str());
+                            else snprintf(buf, sizeof(buf), "%dd %s", diff / 86400, a.c_str());
                         } else {
                             snprintf(buf, sizeof(buf), "%s", val);
                         }
                     } else if (type == "smoke") {
-                        if (strcmp(val, "on") == 0) snprintf(buf, sizeof(buf), "ALARM!");
-                        else snprintf(buf, sizeof(buf), "OK");
+                        if (strcmp(val, "on") == 0) snprintf(buf, sizeof(buf), "%s", cfg("ds.smoke_alarm", "ALARM!").c_str());
+                        else snprintf(buf, sizeof(buf), "%s", cfg("ds.smoke_ok", "OK").c_str());
                     } else if (type == "alarm") {
-                        if (strcmp(val, "disarmed") == 0) snprintf(buf, sizeof(buf), "Disarmed");
-                        else if (strcmp(val, "armed_away") == 0) snprintf(buf, sizeof(buf), "Armed");
-                        else if (strcmp(val, "armed_home") == 0) snprintf(buf, sizeof(buf), "Home");
-                        else if (strcmp(val, "armed_night") == 0) snprintf(buf, sizeof(buf), "Night");
-                        else if (strcmp(val, "arming") == 0) snprintf(buf, sizeof(buf), "Arming...");
-                        else if (strcmp(val, "pending") == 0) snprintf(buf, sizeof(buf), "Pending");
-                        else if (strcmp(val, "triggered") == 0) snprintf(buf, sizeof(buf), "TRIGGERED!");
+                        if (strcmp(val, "disarmed") == 0) snprintf(buf, sizeof(buf), "%s", cfg("ds.alarm_disarmed", "Disarmed").c_str());
+                        else if (strcmp(val, "armed_away") == 0) snprintf(buf, sizeof(buf), "%s", cfg("ds.alarm_armed", "Armed").c_str());
+                        else if (strcmp(val, "armed_home") == 0) snprintf(buf, sizeof(buf), "%s", cfg("ds.alarm_home", "Home").c_str());
+                        else if (strcmp(val, "armed_night") == 0) snprintf(buf, sizeof(buf), "%s", cfg("ds.alarm_night", "Night").c_str());
+                        else if (strcmp(val, "arming") == 0) snprintf(buf, sizeof(buf), "%s", cfg("ds.alarm_arming", "Arming...").c_str());
+                        else if (strcmp(val, "pending") == 0) snprintf(buf, sizeof(buf), "%s", cfg("ds.alarm_pending", "Pending").c_str());
+                        else if (strcmp(val, "triggered") == 0) snprintf(buf, sizeof(buf), "%s", cfg("ds.alarm_triggered", "TRIGGERED!").c_str());
                         else snprintf(buf, sizeof(buf), "%s", val);
                     } else if (type == "media_player") {
                         /* Media detail label: prefer rich display text, then display name, then static */
@@ -2336,28 +2471,37 @@ Java_se_petersson_hasper_NativeBridge_updateEntityState(JNIEnv *env, jobject thi
                             else if (dn != media_display_names.end())
                                 snprintf(buf, sizeof(buf), "%s", dn->second.c_str());
                             else
-                                snprintf(buf, sizeof(buf), "Playing");
+                                snprintf(buf, sizeof(buf), "%s", cfg("ds.playing", "Playing").c_str());
                         } else if (strcmp(val, "paused") == 0) {
                             if (dt != entity_display_text.end() && !dt->second.empty())
                                 snprintf(buf, sizeof(buf), "%s", dt->second.c_str());
                             else
-                                snprintf(buf, sizeof(buf), "Paused");
+                                snprintf(buf, sizeof(buf), "%s", cfg("ds.paused", "Paused").c_str());
                         } else if (strcmp(val, "idle") == 0 || strcmp(val, "standby") == 0) {
-                            snprintf(buf, sizeof(buf), "Idle");
+                            snprintf(buf, sizeof(buf), "%s", cfg("ds.idle", "Idle").c_str());
                         } else if (strcmp(val, "off") == 0) {
-                            snprintf(buf, sizeof(buf), "Off");
+                            snprintf(buf, sizeof(buf), "%s", cfg("ds.off", "Off").c_str());
                         } else if (strcmp(val, "unavailable") == 0) {
-                            snprintf(buf, sizeof(buf), "ej tillg\xC3\xA4nglig");
+                            snprintf(buf, sizeof(buf), "%s", cfg("ds.unavailable", "unavailable").c_str());
                         } else {
                             snprintf(buf, sizeof(buf), "%s", val);
                         }
+                    } else if (type == "climate") {
+                        if (strcmp(val, "off") == 0) snprintf(buf, sizeof(buf), "%s", cfg("ds.climate_off", "Off").c_str());
+                        else if (strcmp(val, "heat") == 0) snprintf(buf, sizeof(buf), "%s", cfg("ds.climate_heat", "Heat").c_str());
+                        else if (strcmp(val, "cool") == 0) snprintf(buf, sizeof(buf), "%s", cfg("ds.climate_cool", "Cool").c_str());
+                        else if (strcmp(val, "heat_cool") == 0) snprintf(buf, sizeof(buf), "%s", cfg("ds.climate_auto", "Auto").c_str());
+                        else if (strcmp(val, "auto") == 0) snprintf(buf, sizeof(buf), "%s", cfg("ds.climate_auto", "Auto").c_str());
+                        else if (strcmp(val, "dry") == 0) snprintf(buf, sizeof(buf), "%s", cfg("ds.climate_dry", "Dry").c_str());
+                        else if (strcmp(val, "fan_only") == 0) snprintf(buf, sizeof(buf), "%s", cfg("ds.climate_fan_only", "Fan").c_str());
+                        else snprintf(buf, sizeof(buf), "%s", val);
                     } else if (type == "door") {
-                        if (strcmp(val, "on") == 0) snprintf(buf, sizeof(buf), "OPEN");
-                        else if (strcmp(val, "off") == 0) snprintf(buf, sizeof(buf), "Closed");
+                        if (strcmp(val, "on") == 0) snprintf(buf, sizeof(buf), "%s", cfg("ds.door_open", "Open").c_str());
+                        else if (strcmp(val, "off") == 0) snprintf(buf, sizeof(buf), "%s", cfg("ds.door_closed", "Closed").c_str());
                         else snprintf(buf, sizeof(buf), "%s", val);
                     } else if (strncmp(eid, "binary_sensor.", 14) == 0) {
-                        if (strcmp(val, "off") == 0) snprintf(buf, sizeof(buf), "Closed");
-                        else if (strcmp(val, "on") == 0) snprintf(buf, sizeof(buf), "Open");
+                        if (strcmp(val, "off") == 0) snprintf(buf, sizeof(buf), "%s", cfg("ds.door_closed", "Closed").c_str());
+                        else if (strcmp(val, "on") == 0) snprintf(buf, sizeof(buf), "%s", cfg("ds.door_open", "Open").c_str());
                         else snprintf(buf, sizeof(buf), "%s", val);
                     } else {
                         snprintf(buf, sizeof(buf), "%s", val);
@@ -2385,46 +2529,89 @@ Java_se_petersson_hasper_NativeBridge_updateEntityState(JNIEnv *env, jobject thi
     /* Update dot colors (media/presence indicators on room tiles) */
     update_dot_colors(eid);
 
-    /* Light summary is handled by format_multi_entity_label via label bindings */
+    /* Update light/climate summaries — always run to guard against stray parser bindings */
+    update_lights_summary();
+    update_climate_summary();
 
-    /* Show/hide skip buttons when Stereo or Huset state changes */
-    if (!skip_buttons.empty() &&
-        (strcmp(eid, "media_player.stereo") == 0 || strcmp(eid, "media_player.huset") == 0)) {
-        auto s_it = entity_state_cache.find("media_player.stereo");
-        auto h_it = entity_state_cache.find("media_player.huset");
-        bool show = (s_it != entity_state_cache.end() && s_it->second == "playing") ||
-                    (h_it != entity_state_cache.end() && h_it->second == "playing");
-        for (auto *btn : skip_buttons) {
-            if (show) lv_obj_clear_flag(btn, LV_OBJ_FLAG_HIDDEN);
-            else      lv_obj_add_flag(btn, LV_OBJ_FLAG_HIDDEN);
+    /* Show/hide skip buttons when any skip target state changes */
+    if (!skip_buttons.empty() && !config_skip_targets.empty()) {
+        bool is_skip_target = false;
+        for (auto &t : config_skip_targets) {
+            if (t == eid) { is_skip_target = true; break; }
+        }
+        if (is_skip_target) {
+            bool show = false;
+            for (auto &t : config_skip_targets) {
+                auto it = entity_state_cache.find(t);
+                if (it != entity_state_cache.end() && it->second == "playing") { show = true; break; }
+            }
+            for (auto *btn : skip_buttons) {
+                if (show) lv_obj_clear_flag(btn, LV_OBJ_FLAG_HIDDEN);
+                else      lv_obj_add_flag(btn, LV_OBJ_FLAG_HIDDEN);
+            }
         }
     }
 
     /* Update lbl_media and lbl_home_np from HA now_playing_summary sensor (single source of truth) */
-    if (strcmp(eid, "sensor.now_playing_summary") == 0) {
-        std::string summary = (val && strcmp(val, "unknown") != 0 && strcmp(val, "") != 0) ? val : "";
+    {
+        std::string np_sensor = cfg("ss.now_playing", "sensor.now_playing_summary");
+        if (np_sensor == eid) {
+            std::string summary = (val && strcmp(val, "unknown") != 0 && strcmp(val, "") != 0) ? val : "";
+            int media_btn_limit = cfg_int("trunc.media_button", 22);
+            int banner_limit = cfg_int("trunc.home_banner", 55);
 
-        // lbl_media: truncate to 22 chars (matches ESP)
-        auto media_it = widget_id_map.find("lbl_media");
-        if (media_it != widget_id_map.end()) {
-            if (summary.empty()) {
-                lv_label_set_text(media_it->second, "");
-            } else {
-                std::string t = summary;
-                if (t.length() > 22) { size_t c = 19; while (c > 0 && (t[c] & 0xC0) == 0x80) c--; t = t.substr(0, c) + "..."; }
-                lv_label_set_text(media_it->second, t.c_str());
+            auto media_it = widget_id_map.find("lbl_media");
+            if (media_it != widget_id_map.end()) {
+                if (summary.empty()) {
+                    lv_label_set_text(media_it->second, "");
+                } else {
+                    std::string t = summary;
+                    if ((int)t.length() > media_btn_limit) {
+                        size_t c = media_btn_limit - 3;
+                        while (c > 0 && (t[c] & 0xC0) == 0x80) c--;
+                        t = t.substr(0, c) + "...";
+                    }
+                    lv_label_set_text(media_it->second, t.c_str());
+                }
+            }
+
+            auto np_it = widget_id_map.find("lbl_home_np");
+            if (np_it != widget_id_map.end()) {
+                if (summary.empty()) {
+                    lv_label_set_text(np_it->second, "");
+                } else {
+                    std::string t = summary;
+                    if ((int)t.length() > banner_limit) {
+                        size_t c = banner_limit - 3;
+                        while (c > 0 && (t[c] & 0xC0) == 0x80) c--;
+                        t = t.substr(0, c) + "...";
+                    }
+                    lv_label_set_text(np_it->second, ("\xEF\x80\x81 " + t).c_str());
+                }
             }
         }
+    }
 
-        // lbl_home_np: music note prefix + truncate to 55 chars (matches ESP)
-        auto np_it = widget_id_map.find("lbl_home_np");
-        if (np_it != widget_id_map.end()) {
-            if (summary.empty()) {
-                lv_label_set_text(np_it->second, "");
-            } else {
-                std::string t = summary;
-                if (t.length() > 55) { size_t c = 52; while (c > 0 && (t[c] & 0xC0) == 0x80) c--; t = t.substr(0, c) + "..."; }
-                lv_label_set_text(np_it->second, ("\xEF\x80\x81 " + t).c_str());
+    /* Update lbl_lights from HA lights_summary sensor */
+    {
+        std::string ls_sensor = cfg("ss.lights", "sensor.lights_summary");
+        if (ls_sensor == eid) {
+            std::string text = (val && strcmp(val, "unknown") != 0 && strcmp(val, "") != 0) ? val : "...";
+            auto it = widget_id_map.find("lbl_lights");
+            if (it != widget_id_map.end()) {
+                lv_label_set_text(it->second, text.c_str());
+            }
+        }
+    }
+
+    /* Update lbl_climate from HA climate_summary sensor */
+    {
+        std::string cs_sensor = cfg("ss.climate", "sensor.climate_summary");
+        if (cs_sensor == eid) {
+            std::string text = (val && strcmp(val, "unknown") != 0 && strcmp(val, "") != 0) ? val : "...";
+            auto it = widget_id_map.find("lbl_climate");
+            if (it != widget_id_map.end()) {
+                lv_label_set_text(it->second, text.c_str());
             }
         }
     }
@@ -2634,6 +2821,11 @@ Java_se_petersson_hasper_NativeBridge_resetLayout(JNIEnv *env, jobject thiz) {
     widget_action_map.clear();
     widget_id_map.clear();
     auto_show_eligible.clear();
+    config_strings.clear();
+    config_skip_targets.clear();
+    config_media_priority.clear();
+    config_climate_sensors.clear();
+    cube_config_mapping.clear();
     home_page = nullptr;
     current_page = nullptr;
     last_action_widget = nullptr;

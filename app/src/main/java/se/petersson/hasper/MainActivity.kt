@@ -39,6 +39,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var layoutManager: LayoutManager
     private var currentLayoutId: String? = null
     private var clockWidgetIds = listOf("lbl_time")
+    private var lightDialogStrings = mapOf<String, String>()
     private var activeSnackbar: Snackbar? = null
     private var activeLightSheet: com.google.android.material.bottomsheet.BottomSheetDialog? = null
     private lateinit var settings: HasperSettings
@@ -219,7 +220,7 @@ class MainActivity : AppCompatActivity() {
         // For media players, build a richer display string from attributes
         fun mediaDisplayText(entity: HAWebSocketClient.EntityState): String? {
             if (!entity.entityId.startsWith("media_player.")) return null
-            if (entity.state != "playing" && entity.state != "paused") return null
+            if (entity.state != "playing" && entity.state != "paused" && entity.state != "on") return null
             val title = entity.attributes["media_title"]?.toString()
             val artist = entity.attributes["media_artist"]?.toString()
             val app = entity.attributes["app_name"]?.toString()
@@ -342,6 +343,7 @@ class MainActivity : AppCompatActivity() {
                 val parser = YamlLayoutParser()
                 warnings = parser.parse(yamlContent)
                 clockWidgetIds = parser.timeWidgetIds.ifEmpty { listOf("lbl_time") }
+                lightDialogStrings = parser.configMap("light_dialog")
                 // Push demo data so pages look populated without a real HA connection
                 parser.pushDemoData()
             } else if (yamlContent.contains("\ndisplay:") && yamlContent.contains("lambda:")) {
@@ -478,8 +480,9 @@ class MainActivity : AppCompatActivity() {
 
         // Brightness slider
         if (supportsBrightness) {
+            val brightnessLabel = lightDialogStrings["brightness"] ?: "Brightness"
             val pctLabel = android.widget.TextView(this).apply {
-                text = "Brightness  ${brightness * 100 / 255}%"
+                text = "$brightnessLabel  ${brightness * 100 / 255}%"
                 setTextColor(0xFF8E8E93.toInt())
                 textSize = 14f
             }
@@ -494,7 +497,7 @@ class MainActivity : AppCompatActivity() {
                 thumbTintList = android.content.res.ColorStateList.valueOf(0xFFFFFFFF.toInt())
                 addOnChangeListener { _, v, fromUser ->
                     if (fromUser) {
-                        pctLabel.text = "Brightness  ${(v * 100 / 255).toInt()}%"
+                        pctLabel.text = "$brightnessLabel  ${(v * 100 / 255).toInt()}%"
                         viewModel.callService("light", "turn_on", entityId, mapOf("brightness" to v.toInt()))
                     }
                 }
@@ -504,7 +507,7 @@ class MainActivity : AppCompatActivity() {
         // Color temperature slider
         if (supportsColorTemp) {
             layout.addView(android.widget.TextView(this).apply {
-                text = "Color Temperature"
+                text = lightDialogStrings["color_temperature"] ?: "Color Temperature"
                 setTextColor(0xFF8E8E93.toInt())
                 textSize = 14f
                 setPadding(0, (8 * dp).toInt(), 0, 0)
@@ -528,7 +531,7 @@ class MainActivity : AppCompatActivity() {
         // Color: hue slider + saturation slider + White button
         if (supportsColor) {
             layout.addView(android.widget.TextView(this).apply {
-                text = "Hue"
+                text = lightDialogStrings["hue"] ?: "Hue"
                 setTextColor(0xFF8E8E93.toInt())
                 textSize = 14f
                 setPadding(0, (8 * dp).toInt(), 0, 0)
@@ -549,7 +552,7 @@ class MainActivity : AppCompatActivity() {
             layout.addView(hueSlider)
 
             layout.addView(android.widget.TextView(this).apply {
-                text = "Saturation"
+                text = lightDialogStrings["saturation"] ?: "Saturation"
                 setTextColor(0xFF8E8E93.toInt())
                 textSize = 14f
             })
@@ -589,7 +592,7 @@ class MainActivity : AppCompatActivity() {
                 setPadding(0, (12 * dp).toInt(), 0, 0)
             }
             btnRow.addView(com.google.android.material.button.MaterialButton(this).apply {
-                text = "White"
+                text = lightDialogStrings["white"] ?: "White"
                 setBackgroundColor(0xFFFFFFFF.toInt())
                 setTextColor(0xFF000000.toInt())
                 setOnClickListener {

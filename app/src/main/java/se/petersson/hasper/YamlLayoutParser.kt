@@ -65,7 +65,30 @@ class YamlLayoutParser {
     // Warnings for unparsed or partially parsed lambdas
     private val _warnings = mutableListOf<String>()
 
+    // Hasper config parsed from YAML comment block (# hasper: ...)
+    private val _hasperConfig = mutableMapOf<String, Any>()
+    val hasperConfig: Map<String, Any> get() = _hasperConfig
+
+    /** Get a config string from hasper config (dot-separated path, e.g. "display_strings.unavailable") */
+    fun configString(path: String, default: String = ""): String {
+        val parts = path.split(".")
+        var current: Any? = _hasperConfig
+        for (part in parts) {
+            current = (current as? Map<*, *>)?.get(part) ?: return default
+        }
+        return current?.toString() ?: default
+    }
+
+    /** Get a config map section (e.g. "light_dialog") */
+    fun configMap(section: String): Map<String, String> {
+        val map = _hasperConfig[section] as? Map<*, *> ?: return emptyMap()
+        return map.entries.associate { (k, v) -> k.toString() to v.toString() }
+    }
+
     fun parse(yamlContent: String): List<String> {
+        // Parse Hasper config from YAML comment block (before any other processing)
+        extractHasperConfig(yamlContent)
+
         // Preprocess: resolve ESPHome substitutions
         val resolved = resolveSubstitutions(yamlContent)
 
@@ -257,6 +280,141 @@ class YamlLayoutParser {
     /** Strip top-level YAML sections that are ESPHome compile-time only and may
      *  contain values that break the YAML parser after substitution expansion. */
     /** Extract font id→size mappings from font: section before it gets stripped */
+    /**
+     * Extract Hasper config from YAML comment block.
+     * Scans for lines starting with "# hasper:" and reads indented comment lines
+     * until a non-comment line or un-indented comment. Strips "# " prefix and
+     * parses the result as YAML.
+     */
+    private fun extractHasperConfig(rawYaml: String) {
+        val lines = rawYaml.lines()
+        val startIdx = lines.indexOfFirst { it.trimStart() == "# hasper:" }
+        if (startIdx < 0) return
+
+        val configLines = mutableListOf<String>()
+        // Start from the line after "# hasper:" (the children)
+        for (i in (startIdx + 1) until lines.size) {
+            val line = lines[i]
+            // Stop at end marker or non-comment line
+            if (line.trimStart().startsWith("# --- End Hasper") || line.trimStart().startsWith("# ---")) break
+            if (!line.trimStart().startsWith("#")) break
+            // Strip leading "# " (exactly "# " with space) to get YAML content
+            val stripped = line.trimStart().removePrefix("#").let {
+                if (it.startsWith(" ")) it.substring(1) else it
+            }
+            configLines.add(stripped)
+        }
+
+        if (configLines.isEmpty()) return
+
+        try {
+            val configYaml = configLines.joinToString("\n")
+            val options = LoaderOptions()
+            val yaml = Yaml(SafeConstructor(options))
+            val parsed = yaml.load<Any>(configYaml)
+            if (parsed is Map<*, *>) {
+                @Suppress("UNCHECKED_CAST")
+                _hasperConfig.putAll(parsed as Map<String, Any>)
+                Log.i(TAG, "Hasper config loaded: ${_hasperConfig.keys}")
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "Failed to parse Hasper config: ${e.message}")
+            _warnings.add("Hasper config parse error: ${e.message}")
+        }
+
+        // Pass config to native side
+        pushConfigToNative()
+    }
+
+    /** Push parsed Hasper config to native C++ via NativeBridge */
+    private fun pushConfigToNative() {
+        // Display strings
+        val strings = _hasperConfig["display_strings"] as? Map<*, *>
+        if (strings != null) {
+            for ((key, value) in strings) {
+                // YAML parses bare 'off'/'on'/'yes'/'no' as booleans — convert back
+                val k = when (key) {
+                    is Boolean -> if (key) "on" else "off"
+                    else -> key.toString()
+                }
+                NativeBridge.layoutSetConfigString("ds.$k", value.toString())
+            }
+            Log.d(TAG, "Pushed ${strings.size} display strings to native")
+        }
+
+        // Light dialog strings
+        val lightDialog = _hasperConfig["light_dialog"] as? Map<*, *>
+        if (lightDialog != null) {
+            for ((key, value) in lightDialog) {
+                NativeBridge.layoutSetConfigString("ld.$key", value.toString())
+            }
+        }
+
+        // Postbox labels and icons
+        val postboxLabels = _hasperConfig["postbox_labels"] as? Map<*, *>
+        if (postboxLabels != null) {
+            for ((key, value) in postboxLabels) {
+                NativeBridge.layoutSetConfigString("pb.$key", value.toString())
+            }
+        }
+        val postboxIcons = _hasperConfig["postbox_icons"] as? Map<*, *>
+        if (postboxIcons != null) {
+            for ((key, value) in postboxIcons) {
+                NativeBridge.layoutSetConfigString("pi.$key", value.toString())
+            }
+        }
+
+        // Summary sensors
+        val sensors = _hasperConfig["summary_sensors"] as? Map<*, *>
+        if (sensors != null) {
+            for ((key, value) in sensors) {
+                NativeBridge.layoutSetConfigString("ss.$key", value.toString())
+            }
+        }
+
+        // Integer config: truncation limits, total_lights
+        val truncation = _hasperConfig["truncation"] as? Map<*, *>
+        if (truncation != null) {
+            for ((key, value) in truncation) {
+                NativeBridge.layoutSetConfigString("trunc.$key", value.toString())
+            }
+        }
+        val totalLights = _hasperConfig["total_lights"]
+        if (totalLights != null) {
+            NativeBridge.layoutSetConfigString("total_lights", totalLights.toString())
+        }
+
+        // Media priority and skip targets (string arrays)
+        val mediaPriority = _hasperConfig["media_priority"] as? List<*>
+        if (mediaPriority != null) {
+            NativeBridge.layoutSetConfigStringList("media_priority",
+                mediaPriority.map { it.toString() }.toTypedArray())
+        }
+        val skipTargets = _hasperConfig["skip_targets"] as? List<*>
+        if (skipTargets != null) {
+            NativeBridge.layoutSetConfigStringList("skip_targets",
+                skipTargets.map { it.toString() }.toTypedArray())
+        }
+        val climateSensors = _hasperConfig["climate_sensors"] as? List<*>
+        if (climateSensors != null) {
+            NativeBridge.layoutSetConfigStringList("climate_sensors",
+                climateSensors.map { it.toString() }.toTypedArray())
+        }
+
+        // Cube mapping
+        val cubeMapping = _hasperConfig["cube_mapping"] as? Map<*, *>
+        if (cubeMapping != null) {
+            for ((side, mapping) in cubeMapping) {
+                val sideNum = side.toString().toIntOrNull() ?: continue
+                val m = mapping as? Map<*, *> ?: continue
+                val room = m["room"]?.toString() ?: continue
+                val page = m["page"]?.toString() ?: continue
+                NativeBridge.layoutSetCubeMapping(sideNum, room, page)
+            }
+            Log.d(TAG, "Pushed ${cubeMapping.size} cube mappings to native")
+        }
+    }
+
     private fun extractFontDefinitions(yaml: String) {
         val lines = yaml.lines()
         val fontStart = lines.indexOfFirst { it.trimStart() == "font:" || it.trimStart().startsWith("font:") }
