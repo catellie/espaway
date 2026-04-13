@@ -2643,10 +2643,13 @@ interval:
           text: !lambda |-
             if (!id(alarm_state).has_state()) return std::string("...");
             auto s = id(alarm_state).state;
-            if (s == "armed_away") return std::string("Armed away");
-            if (s == "armed_home") return std::string("Armed home");
-            if (s == "disarmed") return std::string("Disarmed");
-            if (s == "triggered") return std::string("TRIGGERED!");
+            if (s == "disarmed") return std::string("Avlarmat");
+            if (s == "armed_away") return std::string("Larmat");
+            if (s == "armed_home") return std::string("Hemmaläge");
+            if (s == "armed_night") return std::string("Nattläge");
+            if (s == "arming") return std::string("Larmar...");
+            if (s == "pending") return std::string("Väntar");
+            if (s == "triggered") return std::string("UTLÖST!");
             return s;
 
       # === Media summary ===
@@ -2885,7 +2888,7 @@ interval:
       - lvgl.label.update: { id: lbl_avfuktare, text: !lambda 'if (id(power_avfuktare).has_state()) { float w = id(power_avfuktare).state; if (w > 10) return str_sprintf("Avfuktare: %.0f W", w); return std::string("Avfuktare: standby"); } return std::string("-");' }
 
       # === Security detail ===
-      - lvgl.label.update: { id: lbl_alarm_state, text: !lambda 'if (!id(alarm_state).has_state()) return std::string("..."); auto s=id(alarm_state).state; if(s=="disarmed") return std::string("Disarmed"); if(s=="armed_away") return std::string("Armed"); if(s=="armed_home") return std::string("Home"); return s;' }
+      - lvgl.label.update: { id: lbl_alarm_state, text: !lambda 'if (!id(alarm_state).has_state()) return std::string("..."); auto s=id(alarm_state).state; if(s=="disarmed") return std::string("Avlarmat"); if(s=="armed_away") return std::string("Larmat"); if(s=="armed_home") return std::string("Hemmaläge"); if(s=="armed_night") return std::string("Nattläge"); if(s=="arming") return std::string("Larmar..."); if(s=="pending") return std::string("Väntar"); if(s=="triggered") return std::string("UTLÖST!"); return s;' }
       - lvgl.label.update: { id: lbl_door_entre, text: !lambda 'if (id(door_entre).has_state()) return id(door_entre).state=="on" ? std::string("OPEN") : std::string("Closed"); return std::string("...");' }
       - lvgl.label.update: { id: lbl_door_altan, text: !lambda 'if (id(door_altan).has_state()) return id(door_altan).state=="on" ? std::string("OPEN") : std::string("Closed"); return std::string("...");' }
       - lvgl.label.update: { id: lbl_door_kallare, text: !lambda 'if (id(door_kallare).has_state()) return id(door_kallare).state=="on" ? std::string("OPEN") : std::string("Closed"); return std::string("...");' }
