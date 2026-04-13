@@ -3362,53 +3362,7 @@ interval:
             lv_label_set_text(id(lbl_mp_huset), trunc(id(np_huset).state).c_str());
           else
             lv_label_set_text(id(lbl_mp_huset), hu->has_state() ? hu->state.c_str() : "-");
-      # Room detail page media labels (reuse np helper pattern)
-      - lambda: |-
-          auto trunc = [](std::string s, size_t max_len = 55) -> std::string {
-            if (s.length() <= max_len) return s;
-            size_t cut = max_len - 3;
-            while (cut > 0 && (s[cut] & 0xC0) == 0x80) cut--;
-            return s.substr(0, cut) + "...";
-          };
-          auto np = [&trunc](auto* mp) -> std::string {
-            if (mp->has_state() && mp->state == "playing") {
-              if (id(mp_huset).has_state() && id(mp_huset).state == "playing" && id(np_huset).has_state() && id(np_huset).state.length() > 0)
-                return trunc(id(np_huset).state);
-              if (id(mp_stereo).has_state() && id(mp_stereo).state == "playing" && id(np_stereo).has_state() && id(np_stereo).state.length() > 0)
-                return trunc(id(np_stereo).state);
-              return std::string("playing");
-            }
-            if (mp->has_state()) return mp->state;
-            return std::string("-");
-          };
-          lv_label_set_text(id(lbl_rd_mp_hall), np(id(mp_top_point)).c_str());
-          lv_label_set_text(id(lbl_rd_mp_sovrum), np(id(mp_clock)).c_str());
-          lv_label_set_text(id(lbl_rd_mp_badrum), np(id(mp_badrum)).c_str());
-          lv_label_set_text(id(lbl_rd_mp_gastrum), np(id(mp_gastrum)).c_str());
-          lv_label_set_text(id(lbl_rd_mp_kontor), np(id(mp_nest)).c_str());
-          lv_label_set_text(id(lbl_rd_mp_kok_tv), np(id(mp_koket)).c_str());
-          lv_label_set_text(id(lbl_rd_mp_kok_tablet), np(id(mp_pixel_tablet)).c_str());
-          lv_label_set_text(id(lbl_rd_mp_entre), np(id(mp_entre_point)).c_str());
-          lv_label_set_text(id(lbl_rd_mp_vrum_tv), np(id(mp_vardagsrum)).c_str());
-          lv_label_set_text(id(lbl_rd_mp_vrum_home), np(id(mp_vrum_home)).c_str());
-          // Stereo labels (in room details)
-          auto st_np = [&]() -> std::string {
-            auto* st = id(mp_stereo);
-            if (st->has_state() && st->state == "playing") {
-              if (id(np_stereo).has_state() && id(np_stereo).state.length() > 0) return id(np_stereo).state;
-              if (id(np_huset).has_state() && id(np_huset).state.length() > 0) return id(np_huset).state;
-              return std::string("playing");
-            }
-            if (st->has_state()) return st->state;
-            return std::string("-");
-          };
-          auto s = st_np();
-          lv_label_set_text(id(lbl_rd_mp_kok_stereo), s.c_str());
-          lv_label_set_text(id(lbl_rd_mp_vrum_stereo), s.c_str());
-          lv_label_set_text(id(lbl_rd_mp_kallare_bio), np(id(mp_marantz)).c_str());
-          lv_label_set_text(id(lbl_rd_mp_kallare), np(id(mp_kallare)).c_str());
-      - lvgl.label.update: { id: lbl_rd_mp_tvatt, text: !lambda 'if(id(mp_tvatt).has_state()) return id(mp_tvatt).state; return std::string("-");' }
-      - lvgl.label.update: { id: lbl_rd_mp_garage, text: !lambda 'if(id(mp_garage_point).has_state()) return id(mp_garage_point).state; return std::string("-");' }
+      # Room detail page media labels (set by mp_update lambda below)
       # Cube side display
       - lvgl.label.update:
             id: ico_cube_vrum
@@ -3439,22 +3393,30 @@ interval:
           auto c_on = lv_color_hex(0x5AC8FA);
           auto c_off = lv_color_hex(0x3A3A3C);
           auto c_err = lv_color_hex(0xFF453A);
+          // Now-playing text from the single HA summary sensor (same source as Hasper)
+          std::string np;
+          if (id(np_summary).has_state() && id(np_summary).state.length() > 0)
+            np = id(np_summary).state;
           auto mp_update = [&](lv_obj_t* ico, lv_obj_t* lbl, auto* s, const char* name) {
             if (!s->has_state() || s->state == "unknown") {
               lv_obj_set_style_text_color(ico, c_off, 0);
               lv_label_set_text(lbl, "");
             } else if (s->state == "unavailable") {
               lv_obj_set_style_text_color(ico, c_err, 0);
-              lv_label_set_text(lbl, str_sprintf("%s: unavailable", name).c_str());
+              lv_label_set_text(lbl, str_sprintf("%s: ej tillgänglig", name).c_str());
             } else if (s->state == "playing" || s->state == "on") {
               lv_obj_set_style_text_color(ico, c_on, 0);
-              lv_label_set_text(lbl, str_sprintf("%s: playing", name).c_str());
+              if (!np.empty()) lv_label_set_text(lbl, np.c_str());
+              else lv_label_set_text(lbl, str_sprintf("%s: Spelar", name).c_str());
             } else if (s->state == "paused") {
               lv_obj_set_style_text_color(ico, c_off, 0);
-              lv_label_set_text(lbl, str_sprintf("%s: paused", name).c_str());
-            } else if (s->state == "idle" || s->state == "off" || s->state == "standby") {
+              lv_label_set_text(lbl, str_sprintf("%s: Pausad", name).c_str());
+            } else if (s->state == "idle") {
               lv_obj_set_style_text_color(ico, c_off, 0);
-              lv_label_set_text(lbl, str_sprintf("%s: %s", name, s->state.c_str()).c_str());
+              lv_label_set_text(lbl, str_sprintf("%s: Vilande", name).c_str());
+            } else if (s->state == "off" || s->state == "standby") {
+              lv_obj_set_style_text_color(ico, c_off, 0);
+              lv_label_set_text(lbl, str_sprintf("%s: Av", name).c_str());
             } else {
               lv_obj_set_style_text_color(ico, c_off, 0);
               lv_label_set_text(lbl, str_sprintf("%s: %s", name, s->state.c_str()).c_str());
