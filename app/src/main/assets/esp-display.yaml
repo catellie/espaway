@@ -85,10 +85,26 @@ esphome:
   platformio_options:
     board_build.flash_mode: dio
     board_build.arduino.memory_type: qio_opi
+    build_src_flags: "-include lvgl.h"
   on_boot:
     priority: -100
     then:
       - lambda: |-
+          // Allocate 200x200 RGB565 buffer in PSRAM
+          static lv_img_dsc_t art_dsc;
+          art_dsc.header.always_zero = 0;
+          art_dsc.header.w = 200;
+          art_dsc.header.h = 200;
+          art_dsc.header.cf = LV_IMG_CF_TRUE_COLOR;
+          art_dsc.data_size = 200 * 200 * 2;
+          art_dsc.data = (const uint8_t *)heap_caps_malloc(200 * 200 * 2, MALLOC_CAP_SPIRAM);
+          if (art_dsc.data) {
+            memset((void *)art_dsc.data, 0, 200 * 200 * 2);
+            ESP_LOGW("art", "PSRAM art buffer allocated: %d bytes", art_dsc.data_size);
+          } else {
+            ESP_LOGE("art", "Failed to allocate PSRAM art buffer!");
+          }
+          id(art_img_dsc) = &art_dsc;
           // Force local styles on all widgets to override LVGL default theme
           auto fix = [](lv_obj_t* obj, bool force_bg) {
             lv_obj_clear_flag(obj, LV_OBJ_FLAG_CLICK_FOCUSABLE | LV_OBJ_FLAG_SCROLLABLE);
@@ -177,6 +193,9 @@ esp32:
       loop_task_stack_size: 32768
     sdkconfig_options:
       CONFIG_FREERTOS_WATCHPOINT_END_OF_STACK: "y"
+      CONFIG_SPIRAM_USE_MALLOC: "y"
+      CONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL: "1024"
+      CONFIG_SPIRAM_MALLOC_RESERVE_INTERNAL: "32768"
 
 psram:
   mode: octal
@@ -220,12 +239,17 @@ touchscreen:
     id: touch
     i2c_id: i2c_bus
     on_touch:
+      - lambda: "id(last_touch_ms) = millis();"
       - if:
           condition:
             lambda: "return id(screen_off);"
           then:
-            - lambda: "id(screen_off) = false;"
-            - light.turn_on: backlight
+            - lambda: |-
+                id(screen_off) = false;
+                id(now_playing_active) = false;
+            - light.turn_on:
+                id: backlight
+                brightness: 100%
             - lvgl.page.show: page_home
             - delay: 100ms
           else:
@@ -235,6 +259,12 @@ output:
   - platform: ledc
     id: backlight_output
     pin: GPIO38
+
+button:
+  - platform: template
+    name: "Sleep"
+    on_press:
+      - script.execute: go_to_sleep
 
 light:
   - platform: monochromatic
@@ -340,8 +370,93 @@ globals:
     type: bool
     restore_value: no
     initial_value: "false"
+  - id: now_playing_active
+    type: bool
+    restore_value: no
+    initial_value: "false"
+  - id: last_touch_ms
+    type: uint32_t
+    restore_value: no
+    initial_value: "0"
+  - id: art_img_dsc
+    type: lv_img_dsc_t *
+    restore_value: no
+    initial_value: "nullptr"
+  - id: art_ready
+    type: bool
+    restore_value: no
+    initial_value: "false"
 
 script:
+  - id: fetch_album_art
+    mode: restart
+    then:
+      - lambda: "ESP_LOGW(\"art\", \"Fetching album art...\");"
+      - delay: 2s
+      - http_request.get:
+          url: !lambda 'return "http://192.168.86.39:8123/local/album_art.rgb565?t=" + std::to_string(millis());'
+          on_response:
+            - lambda: |-
+                if (response->status_code != 200) {
+                  ESP_LOGW("art", "HTTP %d, keeping old art", response->status_code);
+                  return;
+                }
+                if (id(art_img_dsc) == nullptr || id(art_img_dsc)->data == nullptr) return;
+                int expected = 200 * 200 * 2;
+                uint8_t *buf = (uint8_t *)id(art_img_dsc)->data;
+                int total = 0;
+                while (total < expected) {
+                  int n = response->read(buf + total, expected - total);
+                  if (n <= 0) break;
+                  total += n;
+                  vTaskDelay(1);
+                }
+                ESP_LOGW("art", "Fetched %d / %d bytes", total, expected);
+                if (total == expected) {
+                  id(art_ready) = true;
+                }
+      - if:
+          condition:
+            lambda: "return id(art_ready);"
+          then:
+            - lambda: |-
+                id(art_ready) = false;
+                lv_img_set_src(id(img_album_art), id(art_img_dsc));
+                lv_img_set_zoom(id(img_album_art), 512);
+                lv_obj_invalidate(id(img_album_art));
+                ESP_LOGW("art", "Image displayed");
+  - id: go_to_sleep
+    mode: single
+    then:
+      - delay: 200ms
+      - lambda: "id(screen_off) = true;"
+      - if:
+          condition:
+            lambda: |-
+              return id(mp_huset).has_state() && id(mp_huset).state == "playing"
+                && id(np_huset).has_state() && !id(np_huset).state.empty()
+                && id(np_huset).state != "unknown";
+          then:
+            - lambda: |-
+                id(now_playing_active) = true;
+                // Parse "Artist - Title" from np_huset
+                std::string np = id(np_huset).state;
+                std::string artist = np;
+                std::string title = "";
+                auto sep = np.find(" - ");
+                if (sep != std::string::npos) {
+                  artist = np.substr(0, sep);
+                  title = np.substr(sep + 3);
+                }
+                lv_label_set_text(id(lbl_np_title), title.c_str());
+                lv_label_set_text(id(lbl_np_artist), artist.c_str());
+            - script.execute: fetch_album_art
+            - lvgl.page.show: page_now_playing
+            - light.turn_on:
+                id: backlight
+                brightness: 80%
+          else:
+            - light.turn_off: backlight
   - id: light_back
     mode: single
     then:
@@ -682,6 +797,25 @@ text_sensor:
     id: np_huset
     entity_id: sensor.huset_now_playing
     internal: true
+    on_value:
+      then:
+        - lambda: |-
+            if (!id(now_playing_active)) return;
+            std::string np = x;
+            std::string artist = np;
+            std::string title = "";
+            auto sep = np.find(" - ");
+            if (sep != std::string::npos) {
+              artist = np.substr(0, sep);
+              title = np.substr(sep + 3);
+            }
+            lv_label_set_text(id(lbl_np_title), title.c_str());
+            lv_label_set_text(id(lbl_np_artist), artist.c_str());
+        - if:
+            condition:
+              lambda: "return id(now_playing_active);"
+            then:
+              - script.execute: fetch_album_art
   - platform: homeassistant
     id: np_stereo
     entity_id: sensor.stereo_now_playing
@@ -1111,6 +1245,16 @@ text_sensor:
     entity_id: switch.geekmagic_s3_backlight
     internal: true
 
+image:
+  - id: img_placeholder
+    file: "mdi:circle"
+    type: RGB565
+    resize: 1x1
+
+http_request:
+  id: http_client
+  useragent: "esphome"
+  timeout: 10s
 
 font:
   - file: "gfonts://Roboto"
@@ -1294,11 +1438,6 @@ lvgl:
       border_width: 1
       border_color: 0xFFD60A
 
-  on_idle:
-    timeout: 300s
-    then:
-      - lambda: "id(screen_off) = true;"
-      - light.turn_off: backlight
 
   pages:
     # ===============================================================
@@ -1317,7 +1456,22 @@ lvgl:
             scrollbar_mode: "off"
             widgets:
               - label: { id: lbl_nav_home, text: "Hemma", x: 16, y: 8, text_color: 0xFFFFFF, text_font: roboto_28 }
-              - label: { id: lbl_time, align: TOP_RIGHT, x: -16, y: 12, text_color: 0x8E8E93, text_font: roboto_18, text: "00:00" }
+              - obj:
+                  align: TOP_RIGHT
+                  x: -8
+                  y: 8
+                  width: 80
+                  height: 36
+                  bg_color: 0x1C1C1E
+                  bg_opa: COVER
+                  border_width: 0
+                  radius: 8
+                  pad_all: 0
+                  on_click:
+                    then:
+                      - script.execute: go_to_sleep
+                  widgets:
+                    - label: { id: lbl_time, align: CENTER, text_color: 0x8E8E93, text_font: roboto_18, text: "00:00" }
               # --- Category summaries (3x2 grid, absolute positioning) ---
               - obj: { x: 10, y: 42, width: 148, height: 52, bg_color: 0x1C1C1E, bg_opa: COVER, radius: 12, border_width: 0, pad_all: 8, scrollbar_mode: "off", on_click: { lvgl.page.show: page_lights }, widgets: [{ label: { text: "\uF0EB", align: LEFT_MID, x: 0, text_color: 0xFFD60A, text_font: roboto_24 } }, { label: { id: lbl_tile_lights, text: "Lampor", align: LEFT_MID, x: 30, y: -4, text_color: 0xFFFFFF, text_font: roboto_16 } }, { label: { id: lbl_lights, align: LEFT_MID, x: 30, y: 12, text_color: 0x8E8E93, text_font: roboto_14, text: "..." } }] }
               - obj: { x: 164, y: 42, width: 148, height: 52, bg_color: 0x1C1C1E, bg_opa: COVER, radius: 12, border_width: 0, pad_all: 8, scrollbar_mode: "off", on_click: { lvgl.page.show: page_climate }, widgets: [{ label: { text: "\uF2C9", align: LEFT_MID, x: 0, text_color: 0xFF3B30, text_font: roboto_24 } }, { label: { id: lbl_tile_climate, text: "Klimat", align: LEFT_MID, x: 30, y: -4, text_color: 0xFFFFFF, text_font: roboto_16 } }, { label: { id: lbl_climate, align: LEFT_MID, x: 30, y: 12, text_color: 0x8E8E93, text_font: roboto_14, text: "..." } }] }
@@ -2509,6 +2663,43 @@ lvgl:
               - obj: { width: 135, height: 70, styles: style_btn_off, on_press: { homeassistant.service: { service: light.toggle, data: { entity_id: light.lampa_54 } } }, on_long_press: { then: [lambda: 'id(light_page_ready) = false; id(light_from_lights_page) = false; id(selected_light_id) = "light.lampa_54"; id(selected_light_name) = "Bänk";', script.execute: show_light_control] }, widgets: [{ label: { id: ico_bank_tvatt, text: "\uF0EB", align: TOP_MID, text_color: 0x3A3A3C, text_font: roboto_24 } }, { label: { text: "Bänk", align: BOTTOM_MID, text_color: 0xFFFFFF, text_font: roboto_14 } }] }
         - obj: { align: BOTTOM_MID, y: -8, width: 450, height: 44, styles: style_card, on_press: { homeassistant.service: { service: media_player.media_play_pause, data: { entity_id: media_player.kontor_mini } } }, on_long_press: { homeassistant.service: { service: media_player.turn_off, data: { entity_id: media_player.kontor_mini } } }, widgets: [{ label: { id: ico_rd_mp_tvatt, text: "\uF028", align: LEFT_MID, x: 8, text_color: 0x3A3A3C, text_font: roboto_18 } }, { label: { text: "Tvätt", align: LEFT_MID, x: 36, text_color: 0xFFFFFF, text_font: roboto_12 } }, { label: { id: lbl_rd_mp_tvatt, align: RIGHT_MID, x: -8, text_color: 0x8E8E93, text_font: roboto_12, text: "-" } }] }
 
+    # ===============================================================
+    # NOW PLAYING (screensaver with album art)
+    # ===============================================================
+    - id: page_now_playing
+      bg_color: 0x000000
+      widgets:
+        - image:
+            id: img_album_art
+            align: CENTER
+            src: img_placeholder
+        - label:
+            id: lbl_np_title
+            align: BOTTOM_MID
+            y: -40
+            text_color: 0xFFFFFF
+            text_font: roboto_24
+            text: ""
+            long_mode: DOT
+            width: 440
+            text_align: CENTER
+            bg_color: 0x000000
+            bg_opa: 60%
+            pad_all: 4
+        - label:
+            id: lbl_np_artist
+            align: BOTTOM_MID
+            y: -10
+            text_color: 0x8E8E93
+            text_font: roboto_18
+            text: ""
+            long_mode: DOT
+            width: 440
+            text_align: CENTER
+            bg_color: 0x000000
+            bg_opa: 60%
+            pad_all: 4
+
 
 interval:
   - interval: 1s
@@ -2522,6 +2713,12 @@ interval:
 
   - interval: 5s
     then:
+      # === Auto-sleep after 5min of no touch ===
+      - lambda: |-
+          if (!id(screen_off) && (millis() - id(last_touch_ms) > 300000)) {
+            id(go_to_sleep).execute();
+          }
+
       # === Lights summary (computed locally) ===
       - lvgl.label.update:
           id: lbl_lights
@@ -2680,6 +2877,16 @@ interval:
               s = s.substr(0, cut) + "...";
             }
             return "\uF001 " + s;
+
+      # === Now-playing screensaver: turn off if music stops ===
+      - lambda: |-
+          if (!id(now_playing_active)) return;
+          bool playing = id(mp_huset).has_state() && (id(mp_huset).state == "playing" || id(mp_huset).state == "buffering");
+          if (!playing) {
+            id(now_playing_active) = false;
+            auto call = id(backlight).turn_off();
+            call.perform();
+          }
 
       # === Media skip button visibility ===
       - lambda: |-
