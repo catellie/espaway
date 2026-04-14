@@ -710,7 +710,9 @@ class YamlLayoutParser {
                             widgetEntityBindings.size
                         if (bindingsAfter == bindingsBefore &&
                             !lambda.contains("LV_OBJ_FLAG_HIDDEN") &&
-                            !lambda.contains("lv_label_set_text")) {
+                            !lambda.contains("lv_label_set_text") &&
+                            !lambda.contains("now_playing_active") &&
+                            !lambda.contains("last_touch_ms")) {
                             val preview = lambda.trim().replace('\n', ' ')
                             _warnings.add("Unparsed lambda: $preview")
                             Log.w(TAG, "Unparsed lambda: $preview")

@@ -405,11 +405,14 @@ script:
                 int expected = 200 * 200 * 2;
                 uint8_t *buf = (uint8_t *)id(art_img_dsc)->data;
                 int total = 0;
+                int chunk = 4096;
                 while (total < expected) {
-                  int n = response->read(buf + total, expected - total);
+                  int want = expected - total;
+                  if (want > chunk) want = chunk;
+                  int n = response->read(buf + total, want);
                   if (n <= 0) break;
                   total += n;
-                  vTaskDelay(1);
+                  vTaskDelay(5);
                 }
                 ESP_LOGW("art", "Fetched %d / %d bytes", total, expected);
                 if (total == expected) {
@@ -1034,6 +1037,15 @@ text_sensor:
     id: mp_huset
     entity_id: media_player.huset
     internal: true
+    on_value:
+      then:
+        - lambda: |-
+            if (x == "playing" && id(screen_off) && !id(now_playing_active)) {
+              // Music started while screen is off — show screensaver
+              if (id(np_huset).has_state() && !id(np_huset).state.empty() && id(np_huset).state != "unknown") {
+                id(go_to_sleep).execute();
+              }
+            }
   - platform: homeassistant
     id: mp_clock
     entity_id: media_player.clock
@@ -1293,7 +1305,7 @@ font:
     id: roboto_18
     size: 18
     bpp: 4
-    glyphs: '!"&''%()>+-.,:/°0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ abcdefghijklmnopqrstuvwxyzåäöÅÄÖéÉ'
+    glyphs: " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[]^_`abcdefghijklmnopqrstuvwxyz{|}~°³µ·àèìòùÀÈÌÒÙüÜñÑåäöÅÄÖéÉ´\u00A0\u2018\u2019\u2013\u2014"
     extras:
       - file: "https://github.com/FortAwesome/Font-Awesome/raw/master/webfonts/fa-solid-900.ttf"
         glyphs: ""
@@ -1311,7 +1323,7 @@ font:
     id: roboto_24
     size: 24
     bpp: 4
-    glyphs: '!"&''%()+-.,:/°0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ abcdefghijklmnopqrstuvwxyzåäöÅÄÖéÉ'
+    glyphs: " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[]^_`abcdefghijklmnopqrstuvwxyz{|}~°àèìòùÀÈÌÒÙüÜñÑåäöÅÄÖéÉ´\u00A0\u2018\u2019\u2013\u2014"
     extras:
       - file: "https://github.com/FortAwesome/Font-Awesome/raw/master/webfonts/fa-solid-900.ttf"
         glyphs: ""
