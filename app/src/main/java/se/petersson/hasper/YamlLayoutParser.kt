@@ -177,17 +177,24 @@ class YamlLayoutParser {
             }
         }
 
-        // Pass 2b: Process top_layer widgets (float above all pages)
+        // Pass 2b: Process top_layer widgets (float above all pages).
+        // Widgets whose id is listed in _hasper.skip_top_layer_ids are skipped —
+        // used for ESP-only overlays like connection indicators.
         val topLayerMap = asMap(lvgl["top_layer"])
         if (topLayerMap != null) {
             val topLayerWidgets = asList(topLayerMap["widgets"])
             if (topLayerWidgets != null) {
+                val skipIds = (_hasperConfig["skip_top_layer_ids"] as? List<*>)
+                    ?.mapNotNull { it?.toString() }
+                    ?.toSet()
+                    ?: emptySet()
                 val topHandle = NativeBridge.layoutGetTopLayer()
                 if (topHandle != 0L) {
                     var count = 0
                     forceTransparentObjs = true
                     for (widget in topLayerWidgets) {
                         try {
+                            if (skipIds.isNotEmpty() && topLayerWidgetId(widget) in skipIds) continue
                             processWidget(topHandle, widget)
                             count++
                         } catch (e: Exception) {
@@ -2121,6 +2128,18 @@ class YamlLayoutParser {
     }
 
     private fun asMap(value: Any?): Map<*, *>? = value as? Map<*, *>
+
+    /** Extract the `id:` of a widget definition, e.g. `{obj: {id: conn_bar, ...}}` → "conn_bar". */
+    private fun topLayerWidgetId(widgetDef: Any?): String? {
+        val m = asMap(widgetDef) ?: return null
+        if (m.containsKey("id")) return m["id"]?.toString()
+        for (v in m.values) {
+            val inner = asMap(v) ?: continue
+            val id = inner["id"]?.toString()
+            if (!id.isNullOrEmpty()) return id
+        }
+        return null
+    }
 
     private fun asList(value: Any?): List<*>? = value as? List<*>
 }

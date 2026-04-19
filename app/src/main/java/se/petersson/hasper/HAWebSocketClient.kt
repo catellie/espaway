@@ -42,6 +42,11 @@ class HAWebSocketClient(
     private val _entityStates = MutableStateFlow<Map<String, EntityState>>(emptyMap())
     val entityStates: StateFlow<Map<String, EntityState>> = _entityStates
 
+    // True once the initial get_states response has been processed after auth.
+    // Resets on every (re)connect attempt and on disconnect/failure.
+    private val _statesLoaded = MutableStateFlow(false)
+    val statesLoaded: StateFlow<Boolean> = _statesLoaded
+
     private val _events = MutableSharedFlow<EntityState>(extraBufferCapacity = 64)
     val events: SharedFlow<EntityState> = _events
 
@@ -70,6 +75,7 @@ class HAWebSocketClient(
         webSocket?.close(1000, "App closing")
         webSocket = null
         _connectionState.value = ConnectionState.Disconnected
+        _statesLoaded.value = false
     }
 
     fun callService(domain: String, service: String, entityId: String? = null, data: Map<String, Any> = emptyMap()) {
@@ -107,6 +113,7 @@ class HAWebSocketClient(
 
     private fun doConnect() {
         _connectionState.value = ConnectionState.Connecting
+        _statesLoaded.value = false
 
         val scheme = if (host.startsWith("https")) "wss" else "ws"
         val cleanHost = host.removePrefix("https://").removePrefix("http://").trimEnd('/')
@@ -200,6 +207,7 @@ class HAWebSocketClient(
                 )
             }
             _entityStates.value = states
+            _statesLoaded.value = true
             Log.i(TAG, "Loaded ${states.size} entity states")
         }
     }
@@ -258,6 +266,7 @@ class HAWebSocketClient(
             Log.i(TAG, "WebSocket closed: $code $reason")
             this@HAWebSocketClient.webSocket = null
             _connectionState.value = ConnectionState.Disconnected
+            _statesLoaded.value = false
             scheduleReconnect()
         }
 
@@ -265,6 +274,7 @@ class HAWebSocketClient(
             Log.e(TAG, "WebSocket failure: ${t.message}")
             this@HAWebSocketClient.webSocket = null
             _connectionState.value = ConnectionState.Error(t.message ?: "Connection failed")
+            _statesLoaded.value = false
             scheduleReconnect()
         }
     }

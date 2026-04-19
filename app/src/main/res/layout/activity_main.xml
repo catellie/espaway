@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
@@ -51,6 +52,17 @@
             android:contentDescription="@string/cd_connection_indicator" />
 
     </LinearLayout>
+
+    <com.google.android.material.progressindicator.LinearProgressIndicator
+        android:id="@+id/hydration_progress"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:indeterminate="true"
+        android:visibility="gone"
+        app:trackThickness="2dp"
+        app:trackCornerRadius="0dp"
+        app:indicatorColor="@color/accent_green"
+        app:trackColor="@android:color/transparent" />
 
     <FrameLayout
         android:layout_width="match_parent"

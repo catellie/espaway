@@ -23,6 +23,7 @@ import androidx.lifecycle.lifecycleScope
 import com.google.android.material.snackbar.Snackbar
 import se.petersson.hasper.databinding.ActivityMainBinding
 import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
@@ -214,6 +215,23 @@ class MainActivity : AppCompatActivity() {
                 if (viewModel.connectionMode.value == PanelViewModel.ConnectionMode.ESPHOME_NATIVE) {
                     observeConnectionState(state, "ESPHome")
                 }
+            }
+        }
+
+        // Hydration bar: visible in HA mode while connected but before the initial
+        // get_states response has been processed — signals "displayed values may be stale."
+        lifecycleScope.launch {
+            combine(
+                viewModel.connectionState,
+                viewModel.statesLoaded,
+                viewModel.connectionMode,
+            ) { state, loaded, mode ->
+                mode == PanelViewModel.ConnectionMode.HA_WEBSOCKET &&
+                        state is HAWebSocketClient.ConnectionState.Connected &&
+                        !loaded
+            }.collect { show ->
+                binding.hydrationProgress.visibility =
+                    if (show) android.view.View.VISIBLE else android.view.View.GONE
             }
         }
 

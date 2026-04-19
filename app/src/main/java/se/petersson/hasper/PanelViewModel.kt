@@ -27,6 +27,9 @@ class PanelViewModel(application: Application) : AndroidViewModel(application) {
     val connectionState: StateFlow<HAWebSocketClient.ConnectionState> = wsClient.connectionState
     val entityStates: StateFlow<Map<String, HAWebSocketClient.EntityState>> = wsClient.entityStates
 
+    // True once the initial bulk get_states has arrived (HA WebSocket mode only).
+    val statesLoaded: StateFlow<Boolean> = wsClient.statesLoaded
+
     // ESPHome connection state (observed separately when in native mode)
     val espConnectionState: StateFlow<HAWebSocketClient.ConnectionState> = espClient.connectionState
     val espEntityStates: StateFlow<Map<String, HAWebSocketClient.EntityState>> = espClient.entityStates
