@@ -56,6 +56,10 @@ class HAWebSocketClient(
     private var token: String = ""
     private var reconnectJob: Job? = null
     private var shouldReconnect = true
+    // Persists across reconnect attempts so backoff actually compounds when
+    // failures keep happening (e.g. phone offline). Reset to INITIAL_BACKOFF_MS
+    // on successful auth.
+    private var reconnectBackoff = INITIAL_BACKOFF_MS
 
     private val client = OkHttpClient.Builder()
         .readTimeout(0, TimeUnit.MILLISECONDS)
@@ -100,6 +104,40 @@ class HAWebSocketClient(
         ws.send(msg.toString())
     }
 
+    /**
+     * Called by the ViewModel when ConnectivityManager reports that a default
+     * network has become available. Cancels any pending backoff delay and
+     * triggers an immediate reconnect — so the user doesn't have to wait up to
+     * MAX_BACKOFF_MS for the next scheduled retry after WiFi comes back.
+     *
+     * No-ops if we've never been configured (host blank), if we're already
+     * Connected, or if someone explicitly called disconnect() (shouldReconnect
+     * is false).
+     */
+    fun onNetworkAvailable() {
+        if (!shouldReconnect || host.isBlank() || token.isBlank()) return
+        if (_connectionState.value is ConnectionState.Connected) return
+        Log.i(TAG, "Network available — cancelling backoff and reconnecting now")
+        reconnectJob?.cancel()
+        reconnectBackoff = INITIAL_BACKOFF_MS
+        doConnect()
+    }
+
+    /**
+     * Called by the ViewModel when ConnectivityManager reports the default
+     * network was lost. Halts the reconnect loop (no point hammering DNS /
+     * TCP against a dead network) and surfaces a clean "No network" state.
+     * onNetworkAvailable will pick up again when the network returns.
+     */
+    fun onNetworkLost() {
+        Log.i(TAG, "Network lost — halting reconnect loop")
+        reconnectJob?.cancel()
+        webSocket?.cancel()
+        webSocket = null
+        _connectionState.value = ConnectionState.Error("No network")
+        _statesLoaded.value = false
+    }
+
     fun toggleEntity(entityId: String) {
         val domain = entityId.substringBefore(".")
         val state = _entityStates.value[entityId]?.state
@@ -129,16 +167,15 @@ class HAWebSocketClient(
         if (!shouldReconnect) return
         reconnectJob?.cancel()
         reconnectJob = scope.launch {
-            var backoff = INITIAL_BACKOFF_MS
-            while (shouldReconnect && isActive) {
-                _connectionState.value = ConnectionState.Error("Reconnecting in ${backoff / 1000}s...")
-                Log.i(TAG, "Reconnecting in ${backoff}ms")
-                delay(backoff)
-                if (shouldReconnect && isActive) {
-                    doConnect()
-                    return@launch
-                }
-                backoff = (backoff * 2).coerceAtMost(MAX_BACKOFF_MS)
+            _connectionState.value =
+                ConnectionState.Error("Reconnecting in ${reconnectBackoff / 1000}s...")
+            Log.i(TAG, "Reconnecting in ${reconnectBackoff}ms")
+            delay(reconnectBackoff)
+            // Advance backoff for the *next* failure. A successful auth_ok will
+            // reset this back to INITIAL_BACKOFF_MS in handleMessage.
+            reconnectBackoff = (reconnectBackoff * 2).coerceAtMost(MAX_BACKOFF_MS)
+            if (shouldReconnect && isActive) {
+                doConnect()
             }
         }
     }
@@ -157,6 +194,7 @@ class HAWebSocketClient(
             "auth_ok" -> {
                 Log.i(TAG, "Authenticated successfully")
                 _connectionState.value = ConnectionState.Connected
+                reconnectBackoff = INITIAL_BACKOFF_MS
                 subscribeToStateChanges()
                 fetchAllStates()
             }

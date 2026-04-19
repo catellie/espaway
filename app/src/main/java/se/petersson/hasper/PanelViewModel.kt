@@ -1,6 +1,9 @@
 package se.petersson.hasper
 
 import android.app.Application
+import android.content.Context
+import android.net.ConnectivityManager
+import android.net.Network
 import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -20,6 +23,33 @@ class PanelViewModel(application: Application) : AndroidViewModel(application) {
     private val settings = HasperSettings(application)
     val wsClient = HAWebSocketClient(viewModelScope)
     val espClient = ESPHomeApiClient(viewModelScope)
+
+    // Listen for system connectivity changes so WebSocket reconnect logic can
+    // skip retrying when there's no network, and reconnect immediately when one
+    // comes back — instead of waiting through backoff. ACCESS_NETWORK_STATE is
+    // already declared in the manifest; minSdk is 28 so registerDefaultNetworkCallback
+    // is available. Unregistered in onCleared().
+    private val connectivityManager =
+        application.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+
+    private val networkCallback = object : ConnectivityManager.NetworkCallback() {
+        override fun onAvailable(network: Network) {
+            Log.i(TAG, "Network available — forwarding to clients")
+            wsClient.onNetworkAvailable()
+        }
+        override fun onLost(network: Network) {
+            Log.i(TAG, "Network lost — forwarding to clients")
+            wsClient.onNetworkLost()
+        }
+    }
+
+    init {
+        try {
+            connectivityManager.registerDefaultNetworkCallback(networkCallback)
+        } catch (e: Exception) {
+            Log.w(TAG, "registerDefaultNetworkCallback failed: ${e.message}")
+        }
+    }
 
     private val _connectionMode = MutableStateFlow(ConnectionMode.HA_WEBSOCKET)
     val connectionMode: StateFlow<ConnectionMode> = _connectionMode
@@ -128,6 +158,11 @@ class PanelViewModel(application: Application) : AndroidViewModel(application) {
 
     override fun onCleared() {
         super.onCleared()
+        try {
+            connectivityManager.unregisterNetworkCallback(networkCallback)
+        } catch (e: Exception) {
+            Log.w(TAG, "unregisterNetworkCallback failed: ${e.message}")
+        }
         wsClient.disconnect()
         espClient.disconnect()
     }
