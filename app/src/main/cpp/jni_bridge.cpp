@@ -688,7 +688,7 @@ static void format_multi_entity_label(lv_obj_t *label, const std::vector<std::st
             }
             if (parsed) {
                 tm.tm_year -= 1900; tm.tm_mon -= 1; tm.tm_isdst = -1;
-                int diff = (int)(time(nullptr) - mktime(&tm));
+                int diff = (int)(time(nullptr) - timegm(&tm));
                 if (diff < 0) diff = 0;
                 std::string prefix = cfg("ds.last_prefix", "Last");
                 std::string suffix = cfg("ds.ago_suffix", "ago");
@@ -746,7 +746,7 @@ static void format_multi_entity_label(lv_obj_t *label, const std::vector<std::st
                     &tm.tm_year, &tm.tm_mon, &tm.tm_mday,
                     &tm.tm_hour, &tm.tm_min, &tm.tm_sec) < 6) continue;
             tm.tm_year -= 1900; tm.tm_mon -= 1; tm.tm_isdst = -1;
-            time_t t = mktime(&tm);
+            time_t t = timegm(&tm);
             if (t > most_recent) {
                 most_recent = t;
                 /* Derive label from entity_id, with postbox_labels config override */
