@@ -2324,7 +2324,7 @@ Java_se_petersson_hasper_NativeBridge_updateEntityState(JNIEnv *env, jobject thi
                     /* Cube format hints: map side number to dice icon or room name */
                     if (fmt == "cube_icon" || fmt == "cube_room") {
                         int side = atoi(val);
-                        __android_log_print(ANDROID_LOG_INFO, TAG,
+                        __android_log_print(ANDROID_LOG_DEBUG, TAG,
                             "Cube update: fmt=%s val=%s side=%d", fmt.c_str(), val, side);
                         auto cm = cube_config_mapping.find(side);
                         if (cm != cube_config_mapping.end()) {
