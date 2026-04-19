@@ -277,14 +277,21 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        // Push bulk state load (HA) — debounced to avoid re-pushing all states on every individual update
-        @OptIn(FlowPreview::class)
+        // Push bulk state load (HA) exactly once per reconnect+hydrate cycle — on
+        // the statesLoaded false→true transition. Previously this was wired to
+        // viewModel.entityStates.debounce(500), which fired redundantly on every
+        // busy sensor push since per-entity updates are already pushed via the
+        // events observer above. Layout switches still trigger an explicit
+        // pushAllEntityStates() in switchToLayout().
         lifecycleScope.launch {
-            viewModel.entityStates.debounce(500).collect { states ->
-                if (states.isNotEmpty() && viewModel.connectionMode.value == PanelViewModel.ConnectionMode.HA_WEBSOCKET) {
-                    Log.i(TAG, "Pushing ${states.size} HA entity states to LVGL")
-                    for ((_, entity) in states) {
-                        pushEntityState(entity)
+            viewModel.statesLoaded.collect { loaded ->
+                if (loaded && viewModel.connectionMode.value == PanelViewModel.ConnectionMode.HA_WEBSOCKET) {
+                    val states = viewModel.entityStates.value
+                    if (states.isNotEmpty()) {
+                        Log.i(TAG, "Pushing ${states.size} HA entity states to LVGL (post-hydrate)")
+                        for ((_, entity) in states) {
+                            pushEntityState(entity)
+                        }
                     }
                 }
             }
