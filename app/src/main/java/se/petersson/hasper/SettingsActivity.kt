@@ -22,6 +22,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import se.petersson.hasper.esphome.ESPHomeDashboardClient
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 class SettingsActivity : AppCompatActivity() {
 
@@ -144,6 +147,18 @@ class SettingsActivity : AppCompatActivity() {
         }
 
         refreshLayoutList()
+
+        // Build provenance footer. Selectable so alpha testers can long-press
+        // and copy the whole blob into a bug report. All four custom fields
+        // come from BuildConfig (see app/build.gradle.kts for how they're
+        // populated).
+        val txtBuildInfo = findViewById<TextView>(R.id.txt_build_info)
+        val buildFmt = SimpleDateFormat("yyyy-MM-dd HH:mm z", Locale.ROOT)
+        val buildTime = buildFmt.format(Date(BuildConfig.BUILD_DATE))
+        txtBuildInfo.text =
+            "Hasper ${BuildConfig.VERSION_NAME} " +
+            "(${BuildConfig.VERSION_CODE}) — ${BuildConfig.BUILD_GITSHA}\n" +
+            "Built $buildTime on ${BuildConfig.BUILD_HOST}"
     }
 
     private fun fetchDevices(

@@ -61,7 +61,6 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-
         settings = HasperSettings(this)
 
         // Redirect to settings if not configured
@@ -338,6 +337,13 @@ class MainActivity : AppCompatActivity() {
             titleBarGesture.onTouchEvent(event)
             true
         }
+
+        // Tap just the "Hasper" word to open the About dialog. The title
+        // TextView is clickable+focusable in the layout, so its own click
+        // consumes the touch before the surrounding titlebar gesture
+        // detector sees it — long-press / swipe still work when the user
+        // grabs the wider titlebar.
+        binding.txtAppName.setOnClickListener { showAboutDialog() }
 
         // Back key: navigate back in LVGL, or exit if on home page
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
@@ -653,6 +659,37 @@ class MainActivity : AppCompatActivity() {
                 Toast.makeText(this, R.string.copied_to_clipboard, Toast.LENGTH_SHORT).show()
             }
             .setNegativeButton(R.string.btn_clear) { _, _ -> WarningLog.clear() }
+            .show()
+    }
+
+    private fun showAboutDialog() {
+        val buildFmt = java.text.SimpleDateFormat("yyyy-MM-dd HH:mm z", java.util.Locale.ROOT)
+        val buildTime = buildFmt.format(java.util.Date(BuildConfig.BUILD_DATE))
+        val versionLine = "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE}) · ${BuildConfig.BUILD_GITSHA}"
+        val body = getString(R.string.about_body) +
+                "\n\nVersion: $versionLine" +
+                "\nBuilt: $buildTime" +
+                "\nHost: ${BuildConfig.BUILD_HOST}"
+
+        AlertDialog.Builder(this, androidx.appcompat.R.style.Theme_AppCompat_Dialog)
+            .setTitle(R.string.about_dialog_title)
+            .setMessage(body)
+            .setPositiveButton(R.string.about_contact) { _, _ ->
+                // Launch an email intent pre-filled with the version in the
+                // subject line so bug reports arrive already attributed.
+                val subject = getString(R.string.about_contact_subject, versionLine)
+                val uri = android.net.Uri.parse(
+                    "mailto:${getString(R.string.about_contact_email)}" +
+                    "?subject=${android.net.Uri.encode(subject)}"
+                )
+                val intent = Intent(Intent.ACTION_SENDTO, uri)
+                try {
+                    startActivity(intent)
+                } catch (_: android.content.ActivityNotFoundException) {
+                    Toast.makeText(this, R.string.about_no_email_client, Toast.LENGTH_LONG).show()
+                }
+            }
+            .setNegativeButton(R.string.btn_close, null)
             .show()
     }
 }

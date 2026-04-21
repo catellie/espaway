@@ -58,4 +58,13 @@
     <!-- Accessibility -->
     <string name="cd_remove_layout">Remove layout</string>
     <string name="cd_connection_indicator">Connection status</string>
+
+    <!-- About dialog (tap the "Hasper" title to open) -->
+    <string name="about_dialog_title">About Hasper</string>
+    <string name="about_body">Hasper renders ESPHome LVGL panel configs on Android.\n\nAn alpha project by Jonas Petersson.</string>
+    <string name="about_contact">Contact developer</string>
+    <string name="about_contact_email">jonas@petersson.se</string>
+    <string name="about_contact_subject">Hasper version %s</string>
+    <string name="about_no_email_client">No email client installed</string>
+    <string name="btn_close">Close</string>
 </resources>

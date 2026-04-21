@@ -209,5 +209,23 @@
             android:textColor="@color/text_secondary"
             android:textSize="@dimen/text_body" />
 
+        <!-- Build provenance footer — populated in SettingsActivity from
+             BuildConfig.VERSION_NAME/VERSION_CODE + our custom
+             BUILD_DATE/BUILD_HOST/BUILD_GITSHA fields. -->
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:background="@color/divider"
+            android:layout_marginTop="@dimen/spacing_xl"
+            android:layout_marginBottom="@dimen/spacing_md" />
+
+        <TextView
+            android:id="@+id/txt_build_info"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textColor="@color/text_hint"
+            android:textSize="@dimen/text_body"
+            android:textIsSelectable="true" />
+
     </LinearLayout>
 </ScrollView>
