@@ -10,3 +10,13 @@
 *.apk
 *.ap_
 *.dex
+
+# Firebase project config — contains api keys specific to a Firebase
+# project. Not committed; anyone building from source needs their own.
+app/google-services.json
+
+# Release signing — KEEP OUT OF GIT. Losing these keys means losing the
+# ability to push updates to the Play Store listing.
+app/keystore.properties
+*.jks
+*.keystore

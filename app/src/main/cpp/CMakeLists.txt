@@ -45,3 +45,10 @@ target_link_libraries(hasper
     ${jnigraphics-lib}
     ${android-lib}
 )
+
+# Google Play requires native libraries to be built with 16KB memory page
+# size alignment (Pixel 8 and newer ship with 16KB pages). NDK 27+ does
+# this by default for arm64 but being explicit is defensive against
+# toolchain quirks. Without this flag, Play rejects the upload with
+# "Your app does not support 16 KB memory page sizes."
+target_link_options(hasper PRIVATE "-Wl,-z,max-page-size=16384")

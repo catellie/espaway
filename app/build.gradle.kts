@@ -1,7 +1,33 @@
+import java.io.ByteArrayOutputStream
+import java.io.FileInputStream
+import java.net.InetAddress
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
+    // Firebase / Crashlytics — google-services.json must exist in app/ or
+    // these tasks fail. See README for Firebase project setup steps.
+    id("com.google.gms.google-services")
+    id("com.google.firebase.crashlytics")
 }
+
+// Helper: short git sha for BuildConfig. Falls back to "unknown" if git isn't
+// available (e.g. building from a tarball).
+fun gitShortSha(): String = try {
+    val out = ByteArrayOutputStream()
+    exec {
+        commandLine("git", "rev-parse", "--short", "HEAD")
+        standardOutput = out
+        errorOutput = ByteArrayOutputStream()
+        isIgnoreExitValue = true
+    }
+    out.toString().trim().ifEmpty { "unknown" }
+} catch (_: Exception) { "unknown" }
+
+fun buildHostName(): String = try {
+    InetAddress.getLocalHost().hostName
+} catch (_: Exception) { "unknown" }
 
 android {
     namespace = "se.petersson.hasper"
@@ -25,10 +51,71 @@ android {
                 arguments += "-DANDROID_STL=c++_shared"
             }
         }
+
+        // Build provenance — readable at runtime via BuildConfig.BUILD_DATE /
+        // BUILD_HOST / BUILD_GITSHA. Handy for attributing bug reports from
+        // alpha testers to a specific build.
+        buildConfigField("long",   "BUILD_DATE",   "${System.currentTimeMillis()}L")
+        buildConfigField("String", "BUILD_HOST",   "\"${buildHostName()}\"")
+        buildConfigField("String", "BUILD_GITSHA", "\"${gitShortSha()}\"")
+    }
+
+    // Release signing config is loaded from app/keystore.properties (gitignored).
+    // Debug builds use AGP's default debug keystore. If keystore.properties is
+    // missing, the release block below silently omits `signingConfig =` and
+    // `./gradlew bundleRelease` will fail with a signing error — intentional,
+    // so a half-configured repo can't accidentally ship an unsigned AAB.
+    val keystorePropsFile = rootProject.file("app/keystore.properties")
+    val keystoreProps = Properties().apply {
+        if (keystorePropsFile.exists()) {
+            FileInputStream(keystorePropsFile).use { load(it) }
+        }
+    }
+    signingConfigs {
+        if (keystorePropsFile.exists()) {
+            create("release") {
+                storeFile = rootProject.file(keystoreProps["storeFile"] as String)
+                storePassword = keystoreProps["storePassword"] as String
+                keyAlias = keystoreProps["keyAlias"] as String
+                keyPassword = keystoreProps["keyPassword"] as String
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro",
+            )
+            if (keystorePropsFile.exists()) {
+                signingConfig = signingConfigs.getByName("release")
+            }
+            // Crashlytics mapping upload is automatic when the plugin is
+            // applied; nothing extra needed here.
+        }
+        debug {
+            // Keep debug readable.
+            isMinifyEnabled = false
+        }
     }
 
     buildFeatures {
         viewBinding = true
+        buildConfig = true  // required for the BuildConfigField declarations above
+    }
+
+    // Play requires native libraries in the AAB to be stored uncompressed and
+    // page-aligned so the system can mmap them at 16KB page boundaries on
+    // Pixel 8+ devices. useLegacyPackaging=false does both (it's the AGP
+    // default in recent versions; explicit here so this doesn't silently
+    // flip back to legacy packaging on a future AGP upgrade).
+    packaging {
+        jniLibs {
+            useLegacyPackaging = false
+        }
     }
 
     externalNativeBuild {
@@ -62,4 +149,9 @@ dependencies {
     implementation("com.google.crypto.tink:tink-android:1.21.0")
     implementation("androidx.constraintlayout:constraintlayout:2.2.1")
     implementation("org.yaml:snakeyaml:2.6")
+
+    // Firebase BOM pins compatible versions across all Firebase deps. Only
+    // Crashlytics is used today; adding Analytics later is a single-line add.
+    implementation(platform("com.google.firebase:firebase-bom:34.0.0"))
+    implementation("com.google.firebase:firebase-crashlytics")
 }
