@@ -7,7 +7,7 @@ import androidx.core.content.edit
 class HasperSettings(context: Context) {
 
     companion object {
-        private const val TAG = "Hasper-Settings"
+        private const val TAG = "ESPAway-Settings"
         private const val PREFS_NAME = "hasper_settings"
         private const val MIGRATION_DONE_KEY = "migration_from_encrypted_done"
     }

@@ -16,7 +16,7 @@ data class LayoutInfo(
 class LayoutManager(private val context: Context) {
 
     companion object {
-        private const val TAG = "Hasper-Layout"
+        private const val TAG = "ESPAway-Layout"
         private const val PREFS_NAME = "hasper_layouts"
         private const val KEY_ACTIVE = "active_layout_id"
         private const val LAYOUT_DIR = "layouts"

@@ -13,7 +13,7 @@ import org.yaml.snakeyaml.constructor.SafeConstructor
 class DisplayLambdaParser {
 
     companion object {
-        private const val TAG = "Hasper-DLP"
+        private const val TAG = "ESPAway-DLP"
     }
 
     // sensor local id → HA entity_id

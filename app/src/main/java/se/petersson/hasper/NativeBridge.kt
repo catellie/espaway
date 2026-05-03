@@ -96,7 +96,7 @@ object NativeBridge {
     // ── Media skip ──
     external fun layoutSetMediaSkipButton(handle: Long)
 
-    // ── Hasper config ──
+    // ── ESPAway config ──
     external fun layoutSetConfigString(key: String, value: String)
     external fun layoutSetConfigStringList(key: String, values: Array<String>)
     external fun layoutSetCubeMapping(side: Int, room: String, page: String)

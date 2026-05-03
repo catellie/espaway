@@ -15,7 +15,7 @@ import se.petersson.hasper.esphome.ESPHomeApiClient
 class PanelViewModel(application: Application) : AndroidViewModel(application) {
 
     companion object {
-        private const val TAG = "Hasper-VM"
+        private const val TAG = "ESPAway-VM"
     }
 
     enum class ConnectionMode { HA_WEBSOCKET, ESPHOME_NATIVE }

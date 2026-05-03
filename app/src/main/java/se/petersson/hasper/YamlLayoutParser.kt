@@ -8,7 +8,7 @@ import org.yaml.snakeyaml.constructor.SafeConstructor
 class YamlLayoutParser {
 
     companion object {
-        private const val TAG = "Hasper-YAML"
+        private const val TAG = "ESPAway-YAML"
 
         // LVGL align values (match lv_align_t enum)
         private val ALIGN_MAP = mapOf(
@@ -65,7 +65,7 @@ class YamlLayoutParser {
     // Warnings for unparsed or partially parsed lambdas
     private val _warnings = mutableListOf<String>()
 
-    // Hasper config parsed from YAML comment block (# hasper: ...)
+    // ESPAway config parsed from YAML comment block (# hasper: ...)
     private val _hasperConfig = mutableMapOf<String, Any>()
     val hasperConfig: Map<String, Any> get() = _hasperConfig
 
@@ -86,7 +86,7 @@ class YamlLayoutParser {
     }
 
     fun parse(yamlContent: String): List<String> {
-        // Parse Hasper config from YAML comment block (before any other processing)
+        // Parse ESPAway config from YAML comment block (before any other processing)
         extractHasperConfig(yamlContent)
 
         // Apply locale overrides to substitutions before resolving
@@ -291,7 +291,7 @@ class YamlLayoutParser {
      *  contain values that break the YAML parser after substitution expansion. */
     /** Extract font id→size mappings from font: section before it gets stripped */
     /**
-     * Extract Hasper config from YAML comment block.
+     * Extract ESPAway config from YAML comment block.
      * Scans for lines starting with "# hasper:" and reads indented comment lines
      * until a non-comment line or un-indented comment. Strips "# " prefix and
      * parses the result as YAML.
@@ -325,18 +325,18 @@ class YamlLayoutParser {
             if (parsed is Map<*, *>) {
                 @Suppress("UNCHECKED_CAST")
                 _hasperConfig.putAll(parsed as Map<String, Any>)
-                Log.i(TAG, "Hasper config loaded: ${_hasperConfig.keys}")
+                Log.i(TAG, "ESPAway config loaded: ${_hasperConfig.keys}")
             }
         } catch (e: Exception) {
-            Log.w(TAG, "Failed to parse Hasper config: ${e.message}")
-            _warnings.add("Hasper config parse error: ${e.message}")
+            Log.w(TAG, "Failed to parse ESPAway config: ${e.message}")
+            _warnings.add("ESPAway config parse error: ${e.message}")
         }
 
         // Pass config to native side
         pushConfigToNative()
     }
 
-    /** Push parsed Hasper config to native C++ via NativeBridge */
+    /** Push parsed ESPAway config to native C++ via NativeBridge */
     private fun pushConfigToNative() {
         // Display strings
         val strings = _hasperConfig["display_strings"] as? Map<*, *>

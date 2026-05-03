@@ -19,7 +19,7 @@ import javax.crypto.spec.SecretKeySpec
 class NoiseFrameHelper(private val psk: ByteArray) {
 
     companion object {
-        private const val TAG = "Hasper-Noise"
+        private const val TAG = "ESPAway-Noise"
         private val PROTOCOL_NAME = "Noise_NNpsk0_25519_ChaChaPoly_SHA256".toByteArray()
         private val PROLOGUE = "NoiseAPIInit".toByteArray() + byteArrayOf(0x00, 0x00)
     }

@@ -26,7 +26,7 @@ class ESPHomeApiClient(
     private val scope: CoroutineScope
 ) {
     companion object {
-        private const val TAG = "Hasper-ESPHome"
+        private const val TAG = "ESPAway-ESPHome"
         private const val DEFAULT_PORT = 6053
         private const val CONNECT_TIMEOUT_MS = 5000
         private const val PING_INTERVAL_MS = 20_000L
@@ -206,7 +206,7 @@ class ESPHomeApiClient(
                 // Hello
                 Log.d(TAG, "Sending HelloRequest...")
                 sendMessage(MSG_HELLO_REQ, ProtoCodec.MessageBuilder()
-                    .writeString(1, "Hasper Android")
+                    .writeString(1, "ESPAway Android")
                     .writeVarInt(2, API_VERSION_MAJOR.toLong())
                     .writeVarInt(3, API_VERSION_MINOR.toLong())
                     .build())

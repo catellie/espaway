@@ -16,7 +16,7 @@ class HAWebSocketClient(
     private val scope: CoroutineScope
 ) {
     companion object {
-        private const val TAG = "Hasper-WS"
+        private const val TAG = "ESPAway-WS"
         private const val INITIAL_BACKOFF_MS = 1000L
         private const val MAX_BACKOFF_MS = 30000L
     }

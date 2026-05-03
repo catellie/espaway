@@ -1,9 +1,9 @@
 <resources>
-    <string name="app_name">Hasper</string>
+    <string name="app_name">ESPAway</string>
     <string name="title_separator">·</string>
 
     <!-- Settings screen -->
-    <string name="settings_title">Hasper Setup</string>
+    <string name="settings_title">ESPAway Setup</string>
     <string name="ha_host_label">Home Assistant Host</string>
     <string name="ha_host_hint">192.168.1.100:8123</string>
     <string name="ha_token_label">Long-Lived Access Token</string>
@@ -62,25 +62,25 @@
     <string name="cd_email_layout">Email layout for feedback</string>
 
     <!-- Title bar overflow menu -->
-    <string name="menu_about">About Hasper</string>
+    <string name="menu_about">About ESPAway</string>
     <string name="menu_switch_layout">Switch layout</string>
     <string name="menu_settings">Settings</string>
     <string name="menu_warnings">Warnings (%d)</string>
     <string name="switch_layout_title">Switch layout</string>
 
     <!-- Email layout -->
-    <string name="email_layout_subject">Hasper YAML feedback: %s</string>
-    <string name="email_layout_body">Layout: %1$s\nHasper: %2$s\n\n[Add your feedback above this line.]\n</string>
+    <string name="email_layout_subject">ESPAway YAML feedback: %s</string>
+    <string name="email_layout_body">Layout: %1$s\nESPAway: %2$s\n\n[Add your feedback above this line.]\n</string>
     <string name="email_layout_chooser">Send YAML to developer</string>
     <string name="email_no_app">No email app available</string>
     <string name="email_failed">Could not prepare attachment: %s</string>
 
-    <!-- About dialog (tap the "Hasper" title to open) -->
-    <string name="about_dialog_title">About Hasper</string>
-    <string name="about_body">Hasper renders ESPHome LVGL panel configs on Android.\n\nAn alpha project by Jonas Petersson.</string>
+    <!-- About dialog (tap the "ESPAway" title to open) -->
+    <string name="about_dialog_title">About ESPAway</string>
+    <string name="about_body">ESPAway renders ESPHome LVGL panel configs on Android.\n\nAn alpha project by Jonas Petersson.</string>
     <string name="about_contact">Contact developer</string>
     <string name="about_contact_email">jonas@petersson.se</string>
-    <string name="about_contact_subject">Hasper version %s</string>
+    <string name="about_contact_subject">ESPAway version %s</string>
     <string name="about_no_email_client">No email client installed</string>
     <string name="btn_close">Close</string>
 </resources>

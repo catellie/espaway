@@ -17,7 +17,7 @@ class ESPHomeDashboardClient(
     private val password: String? = null
 ) {
     companion object {
-        private const val TAG = "Hasper-Dashboard"
+        private const val TAG = "ESPAway-Dashboard"
     }
 
     data class DeviceInfo(

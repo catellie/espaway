@@ -33,7 +33,7 @@ import java.util.Locale
 class MainActivity : AppCompatActivity() {
 
     companion object {
-        private const val TAG = "Hasper-Main"
+        private const val TAG = "ESPAway-Main"
     }
 
     private lateinit var binding: ActivityMainBinding
@@ -338,7 +338,7 @@ class MainActivity : AppCompatActivity() {
             true
         }
 
-        // Tap just the "Hasper" word to open the About dialog. The title
+        // Tap just the "ESPAway" word to open the About dialog. The title
         // TextView is clickable+focusable in the layout, so its own click
         // consumes the touch before the surrounding titlebar gesture
         // detector sees it — long-press / swipe still work when the user
@@ -696,7 +696,7 @@ class MainActivity : AppCompatActivity() {
             .setItems(items) { _, which ->
                 val text = items[which]
                 val clip = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                clip.setPrimaryClip(ClipData.newPlainText("Hasper Warning", text))
+                clip.setPrimaryClip(ClipData.newPlainText("ESPAway Warning", text))
                 Toast.makeText(this, R.string.copied_to_clipboard, Toast.LENGTH_SHORT).show()
             }
             .setNegativeButton(R.string.btn_clear) { _, _ -> WarningLog.clear() }
@@ -736,7 +736,7 @@ class MainActivity : AppCompatActivity() {
         // Long-press the version block to copy it to clipboard
         dialog.findViewById<android.widget.TextView>(android.R.id.message)?.setOnLongClickListener {
             val clip = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-            clip.setPrimaryClip(ClipData.newPlainText("Hasper Version", body))
+            clip.setPrimaryClip(ClipData.newPlainText("ESPAway Version", body))
             Toast.makeText(this, R.string.copied_to_clipboard, Toast.LENGTH_SHORT).show()
             true
         }

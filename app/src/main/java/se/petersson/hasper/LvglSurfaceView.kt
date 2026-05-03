@@ -21,7 +21,7 @@ class LvglSurfaceView @JvmOverloads constructor(
 ) : SurfaceView(context, attrs, defStyleAttr), SurfaceHolder.Callback {
 
     companion object {
-        private const val TAG = "Hasper-Surface"
+        private const val TAG = "ESPAway-Surface"
         init {
             System.loadLibrary("hasper")
         }

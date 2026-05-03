@@ -11,7 +11,7 @@ import android.util.Log
 class DemoMediaController {
 
     companion object {
-        private const val TAG = "Hasper-DemoMedia"
+        private const val TAG = "ESPAway-DemoMedia"
         private const val TICK_MS = 1000L
         private const val SONG_DURATION = 180 // seconds
 
