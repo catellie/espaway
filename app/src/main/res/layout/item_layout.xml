@@ -22,6 +22,21 @@
         android:layout_marginStart="@dimen/spacing_sm" />
 
     <ImageButton
+        android:id="@+id/btn_email"
+        android:layout_width="@dimen/icon_button_size"
+        android:layout_height="@dimen/icon_button_size"
+        android:src="@drawable/ic_email"
+        android:background="?android:attr/selectableItemBackgroundBorderless"
+        android:contentDescription="@string/cd_email_layout"
+        android:visibility="gone" />
+
+    <Space
+        android:id="@+id/btn_gap"
+        android:layout_width="@dimen/spacing_lg"
+        android:layout_height="0dp"
+        android:visibility="gone" />
+
+    <ImageButton
         android:id="@+id/btn_remove"
         android:layout_width="@dimen/icon_button_size"
         android:layout_height="@dimen/icon_button_size"

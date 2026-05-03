@@ -1,4 +1,3 @@
-import java.io.ByteArrayOutputStream
 import java.io.FileInputStream
 import java.net.InetAddress
 import java.util.Properties
@@ -13,16 +12,14 @@ plugins {
 }
 
 // Helper: short git sha for BuildConfig. Falls back to "unknown" if git isn't
-// available (e.g. building from a tarball).
+// available (e.g. building from a tarball). Uses providers.exec so the Gradle
+// configuration cache can capture the result instead of barring the build.
 fun gitShortSha(): String = try {
-    val out = ByteArrayOutputStream()
-    exec {
+    val result = providers.exec {
         commandLine("git", "rev-parse", "--short", "HEAD")
-        standardOutput = out
-        errorOutput = ByteArrayOutputStream()
         isIgnoreExitValue = true
     }
-    out.toString().trim().ifEmpty { "unknown" }
+    result.standardOutput.asText.get().trim().ifEmpty { "unknown" }
 } catch (_: Exception) { "unknown" }
 
 fun buildHostName(): String = try {
@@ -152,6 +149,6 @@ dependencies {
 
     // Firebase BOM pins compatible versions across all Firebase deps. Only
     // Crashlytics is used today; adding Analytics later is a single-line add.
-    implementation(platform("com.google.firebase:firebase-bom:34.0.0"))
+    implementation(platform("com.google.firebase:firebase-bom:34.12.0"))
     implementation("com.google.firebase:firebase-crashlytics")
 }

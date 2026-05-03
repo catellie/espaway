@@ -49,10 +49,19 @@
             android:singleLine="true"
             android:ellipsize="end" />
 
+        <ImageButton
+            android:id="@+id/btn_overflow"
+            android:layout_width="@dimen/icon_button_size"
+            android:layout_height="@dimen/icon_button_size"
+            android:src="@drawable/ic_more_vert"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/cd_more" />
+
         <ImageView
             android:id="@+id/connection_indicator"
             android:layout_width="@dimen/indicator_size"
             android:layout_height="@dimen/indicator_size"
+            android:layout_marginStart="@dimen/spacing_sm"
             android:src="@drawable/circle_indicator"
             android:contentDescription="@string/cd_connection_indicator" />
 

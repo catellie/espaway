@@ -345,6 +345,10 @@ class MainActivity : AppCompatActivity() {
         // grabs the wider titlebar.
         binding.txtAppName.setOnClickListener { showAboutDialog() }
 
+        // Overflow menu mirrors the title-bar gestures (tap title / swipe /
+        // long-press) for users who haven't discovered them.
+        binding.btnOverflow.setOnClickListener { v -> showOverflowMenu(v) }
+
         // Back key: navigate back in LVGL, or exit if on home page
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
@@ -646,6 +650,43 @@ class MainActivity : AppCompatActivity() {
         sheet.show()
     }
 
+    private fun showOverflowMenu(anchor: android.view.View) {
+        val popup = androidx.appcompat.widget.PopupMenu(this, anchor)
+        val menu = popup.menu
+        menu.add(0, 2, 0, getString(R.string.menu_switch_layout))
+        menu.add(0, 3, 1, getString(R.string.menu_settings))
+        menu.add(0, 1, 2, getString(R.string.menu_about))
+        val warnings = WarningLog.getAll().size
+        if (warnings > 0) {
+            menu.add(0, 4, 3, getString(R.string.menu_warnings, warnings))
+        }
+        popup.setOnMenuItemClickListener { item ->
+            when (item.itemId) {
+                1 -> { showAboutDialog(); true }
+                2 -> { showLayoutSwitcher(); true }
+                3 -> { startActivity(Intent(this, SettingsActivity::class.java)); true }
+                4 -> { showWarningLogDialog(); true }
+                else -> false
+            }
+        }
+        popup.show()
+    }
+
+    private fun showLayoutSwitcher() {
+        val layouts = layoutManager.getLayouts(includeBuiltins = settings.showDemoLayouts)
+        if (layouts.isEmpty()) return
+        val activeIdx = layouts.indexOfFirst { it.id == layoutManager.activeLayoutId }
+        val names = layouts.map { it.name }.toTypedArray()
+        AlertDialog.Builder(this, androidx.appcompat.R.style.Theme_AppCompat_Dialog)
+            .setTitle(R.string.switch_layout_title)
+            .setSingleChoiceItems(names, activeIdx) { dialog, which ->
+                dialog.dismiss()
+                switchToLayout(layouts[which].id)
+            }
+            .setNegativeButton(R.string.btn_cancel, null)
+            .show()
+    }
+
     private fun showWarningLogDialog() {
         val entries = WarningLog.getAll()
         if (entries.isEmpty()) return
@@ -671,7 +712,7 @@ class MainActivity : AppCompatActivity() {
                 "\nBuilt: $buildTime" +
                 "\nHost: ${BuildConfig.BUILD_HOST}"
 
-        AlertDialog.Builder(this, androidx.appcompat.R.style.Theme_AppCompat_Dialog)
+        val dialog = AlertDialog.Builder(this, androidx.appcompat.R.style.Theme_AppCompat_Dialog)
             .setTitle(R.string.about_dialog_title)
             .setMessage(body)
             .setPositiveButton(R.string.about_contact) { _, _ ->
@@ -691,5 +732,13 @@ class MainActivity : AppCompatActivity() {
             }
             .setNegativeButton(R.string.btn_close, null)
             .show()
+
+        // Long-press the version block to copy it to clipboard
+        dialog.findViewById<android.widget.TextView>(android.R.id.message)?.setOnLongClickListener {
+            val clip = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+            clip.setPrimaryClip(ClipData.newPlainText("Hasper Version", body))
+            Toast.makeText(this, R.string.copied_to_clipboard, Toast.LENGTH_SHORT).show()
+            true
+        }
     }
 }

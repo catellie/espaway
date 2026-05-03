@@ -13,6 +13,7 @@ import android.widget.LinearLayout
 import android.widget.RadioButton
 import android.widget.TextView
 import android.widget.Toast
+import androidx.core.content.FileProvider
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.appcompat.app.AlertDialog
@@ -22,9 +23,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import se.petersson.hasper.esphome.ESPHomeDashboardClient
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 
 class SettingsActivity : AppCompatActivity() {
 
@@ -147,18 +145,6 @@ class SettingsActivity : AppCompatActivity() {
         }
 
         refreshLayoutList()
-
-        // Build provenance footer. Selectable so alpha testers can long-press
-        // and copy the whole blob into a bug report. All four custom fields
-        // come from BuildConfig (see app/build.gradle.kts for how they're
-        // populated).
-        val txtBuildInfo = findViewById<TextView>(R.id.txt_build_info)
-        val buildFmt = SimpleDateFormat("yyyy-MM-dd HH:mm z", Locale.ROOT)
-        val buildTime = buildFmt.format(Date(BuildConfig.BUILD_DATE))
-        txtBuildInfo.text =
-            "Hasper ${BuildConfig.VERSION_NAME} " +
-            "(${BuildConfig.VERSION_CODE}) — ${BuildConfig.BUILD_GITSHA}\n" +
-            "Built $buildTime on ${BuildConfig.BUILD_HOST}"
     }
 
     private fun fetchDevices(
@@ -261,6 +247,8 @@ class SettingsActivity : AppCompatActivity() {
 
             val radio = itemView.findViewById<RadioButton>(R.id.radio_active)
             val name = itemView.findViewById<TextView>(R.id.txt_layout_name)
+            val emailBtn = itemView.findViewById<ImageButton>(R.id.btn_email)
+            val btnGap = itemView.findViewById<View>(R.id.btn_gap)
             val removeBtn = itemView.findViewById<ImageButton>(R.id.btn_remove)
 
             radio.isChecked = layout.id == activeId
@@ -274,6 +262,9 @@ class SettingsActivity : AppCompatActivity() {
             name.setOnClickListener(clickListener)
 
             if (!layout.isBuiltin) {
+                emailBtn.visibility = View.VISIBLE
+                btnGap.visibility = View.VISIBLE
+                emailBtn.setOnClickListener { sendLayoutByEmail(layout) }
                 removeBtn.visibility = View.VISIBLE
                 removeBtn.setOnClickListener {
                     AlertDialog.Builder(this)
@@ -289,6 +280,41 @@ class SettingsActivity : AppCompatActivity() {
             }
 
             layoutListContainer.addView(itemView)
+        }
+    }
+
+    private fun sendLayoutByEmail(layout: LayoutInfo) {
+        val content = layoutManager.getLayoutContent(layout.id)
+        if (content == null) {
+            Toast.makeText(this, getString(R.string.email_failed, "no content"), Toast.LENGTH_LONG).show()
+            return
+        }
+        val uri = try {
+            // Stage the YAML in cache/share/ so FileProvider can hand it to
+            // the chosen email app via a content URI.
+            val shareDir = java.io.File(cacheDir, "share").apply { mkdirs() }
+            val safeName = layout.fileName.replace(Regex("[^a-zA-Z0-9._-]"), "_")
+            val outFile = java.io.File(shareDir, safeName)
+            outFile.writeText(content)
+            FileProvider.getUriForFile(this, "$packageName.fileprovider", outFile)
+        } catch (e: Exception) {
+            Toast.makeText(this, getString(R.string.email_failed, e.message ?: "I/O error"), Toast.LENGTH_LONG).show()
+            return
+        }
+
+        val versionLine = "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE}) · ${BuildConfig.BUILD_GITSHA}"
+        val intent = Intent(Intent.ACTION_SEND).apply {
+            type = "text/yaml"
+            putExtra(Intent.EXTRA_EMAIL, arrayOf(getString(R.string.about_contact_email)))
+            putExtra(Intent.EXTRA_SUBJECT, getString(R.string.email_layout_subject, layout.name))
+            putExtra(Intent.EXTRA_TEXT, getString(R.string.email_layout_body, layout.name, versionLine))
+            putExtra(Intent.EXTRA_STREAM, uri)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        try {
+            startActivity(Intent.createChooser(intent, getString(R.string.email_layout_chooser)))
+        } catch (_: android.content.ActivityNotFoundException) {
+            Toast.makeText(this, R.string.email_no_app, Toast.LENGTH_LONG).show()
         }
     }
 }
