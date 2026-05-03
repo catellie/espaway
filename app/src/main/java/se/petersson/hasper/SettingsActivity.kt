@@ -87,10 +87,6 @@ class SettingsActivity : AppCompatActivity() {
 
         // Try Demo button — launches MainActivity in demo mode (no HA needed)
         val btnDemo = findViewById<Button>(R.id.btn_demo)
-        // Hide demo button if already configured with real credentials
-        if (viewModel.isConfigured && !viewModel.isDemoMode) {
-            btnDemo.visibility = View.GONE
-        }
         btnDemo.setOnClickListener {
             settings.demoMode = true
             startActivity(Intent(this, MainActivity::class.java))
