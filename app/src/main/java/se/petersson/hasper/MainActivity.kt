@@ -164,6 +164,8 @@ class MainActivity : AppCompatActivity() {
         // Connect to HA (skip in demo mode)
         if (viewModel.isDemoMode) {
             NativeBridge.updateStatusText(getString(R.string.demo_mode_status))
+            // Auto-start demo playback so the Media tile looks alive
+            demoMedia.handleAction("media_player", "media_play", "media_player.demo")
         } else {
             viewModel.connectIfConfigured()
         }
