@@ -1,6 +1,49 @@
 substitutions:
   name: "esp-display"
   friendly_name: "ESP Display"
+  # UI strings (English defaults -- override with Swedish in local wrapper)
+  str_home: "Home"
+  str_lights: "Lights"
+  str_climate: "Climate"
+  str_security: "Security"
+  str_energy: "Energy"
+  str_media: "Media"
+  str_postbox: "Postbox"
+  str_upstairs: "Upstairs"
+  str_ground_floor: "Ground floor"
+  str_basement: "Basement"
+  str_outside: "Outside"
+  str_groups: "Groups"
+  str_ventilation: "Ventilation"
+  str_room_temps: "Room temperatures"
+  str_color_temp: "Color temp"
+  str_hue: "Hue"
+  str_saturation: "Saturation"
+  str_max: "Max"
+  str_night: "Night"
+  str_cold: "Cold"
+  str_white: "White"
+  str_alarm: "Home alarm"
+  str_front_door: "Front door"
+  str_patio_door: "Patio door"
+  str_basement_door: "Basement door"
+  str_hobby_door: "Hobby door"
+  str_smoke_upstairs: "Smoke upstairs"
+  str_smoke_living: "Smoke living room"
+  str_flap: "Flap"
+  str_accumulated: "accumulated today"
+  str_power_now: "Power now"
+  str_price_now: "Price now"
+  str_cost_today: "Cost today"
+  str_cost_month: "Cost this month"
+  str_peak_today: "Peak today"
+  str_phase_current: "Phase current"
+  str_postbox_door: "Door"
+  str_postbox_flap: "Flap"
+  str_dehumidifier: "Dehumidifier"
+  str_dehumidifier_standby: "Dehumidifier: standby"
+  str_fridge: "Fridge"
+  str_freezer: "Freezer"
 
 # --- Hasper Configuration (se.petersson.hasper) ---
 # Parsed by the Hasper Android companion app. ESPHome ignores this block.
@@ -36,49 +79,132 @@ substitutions:
 #     5: { room: "Hall", page: "page_d_hall" }
 #     6: { room: "Altan", page: "page_d_altan" }
 #   display_strings:
-#     unavailable: "ej tillgänglig"
-#     all_off: "Alla av"
+#     unavailable: "unavailable"
+#     all_off: "All off"
 #     nothing_playing: ""
-#     brushing_now: "Borstar nu!"
-#     last_prefix: "Senast"
-#     ago_suffix: "sedan"
-#     fridge: "Kyl"
-#     freezer: "Frys"
-#     playing: "Spelar"
-#     paused: "Pausad"
-#     idle: "Vilande"
-#     off: "Av"
-#     alarm_disarmed: "Avlarmat"
-#     alarm_armed: "Larmat"
-#     alarm_home: "Hemmaläge"
-#     alarm_night: "Nattläge"
-#     alarm_arming: "Larmar..."
-#     alarm_pending: "Väntar"
-#     alarm_triggered: "UTLÖST!"
-#     climate_off: "Av"
-#     climate_heat: "Värmer"
-#     climate_cool: "Kyler"
+#     brushing_now: "Brushing now!"
+#     last_prefix: "Last"
+#     ago_suffix: "ago"
+#     fridge: "Fridge"
+#     freezer: "Freezer"
+#     playing: "Playing"
+#     paused: "Paused"
+#     idle: "Idle"
+#     off: "Off"
+#     alarm_disarmed: "Disarmed"
+#     alarm_armed: "Armed"
+#     alarm_home: "Home mode"
+#     alarm_night: "Night mode"
+#     alarm_arming: "Arming..."
+#     alarm_pending: "Pending"
+#     alarm_triggered: "TRIGGERED!"
+#     climate_off: "Off"
+#     climate_heat: "Heating"
+#     climate_cool: "Cooling"
 #     climate_auto: "Auto"
-#     climate_dry: "Avfuktar"
-#     climate_fan_only: "Fläkt"
-#     smoke_alarm: "BRANDLARM!"
+#     climate_dry: "Dehumidify"
+#     climate_fan_only: "Fan"
+#     smoke_alarm: "FIRE ALARM!"
 #     smoke_ok: "OK"
-#     door_open: "Öppen"
-#     door_closed: "Stängd"
+#     door_open: "Open"
+#     door_closed: "Closed"
 #   light_dialog:
-#     brightness: "Ljusstyrka"
-#     color_temperature: "Färgtemperatur"
-#     hue: "Färg"
-#     saturation: "Mättnad"
-#     white: "Vit"
+#     brightness: "Brightness"
+#     color_temperature: "Color temperature"
+#     hue: "Hue"
+#     saturation: "Saturation"
+#     white: "White"
 #   postbox_labels:
-#     dorr: "Dörr"
-#     lucka: "Lucka"
+#     dorr: "Door"
+#     lucka: "Flap"
 #   postbox_icons:
 #     lucka: "\uF0E0"
 #     default: "\uF466"
 #   skip_top_layer_ids:
 #     - conn_bar
+#   locale:
+#     sv:
+#       str_home: "Hemma"
+#       str_lights: "Lampor"
+#       str_climate: "Klimat"
+#       str_security: "Säkerhet"
+#       str_energy: "Energi"
+#       str_media: "Media"
+#       str_postbox: "Postlådan"
+#       str_upstairs: "Uppe"
+#       str_ground_floor: "Gatuplan"
+#       str_basement: "Källare"
+#       str_outside: "Ute"
+#       str_groups: "Grupper"
+#       str_ventilation: "Ventilation"
+#       str_room_temps: "Rumstemperaturer"
+#       str_color_temp: "Färgtemp"
+#       str_hue: "Färg"
+#       str_saturation: "Mättnad"
+#       str_max: "Max"
+#       str_night: "Natt"
+#       str_cold: "Kallt"
+#       str_white: "Vit"
+#       str_alarm: "Hemlarm"
+#       str_front_door: "Entredörr"
+#       str_patio_door: "Altandörr"
+#       str_basement_door: "Källardörr"
+#       str_hobby_door: "Hobbydörr"
+#       str_smoke_upstairs: "Rök övervåning"
+#       str_smoke_living: "Rök vardagsrum"
+#       str_flap: "Lucka"
+#       str_accumulated: "förbrukat idag"
+#       str_power_now: "Effekt nu"
+#       str_price_now: "Pris nu"
+#       str_cost_today: "Kostnad idag"
+#       str_cost_month: "Kostnad denna månad"
+#       str_peak_today: "Topp idag"
+#       str_phase_current: "Fasström"
+#       str_postbox_door: "Dörr"
+#       str_postbox_flap: "Lucka"
+#       str_dehumidifier: "Avfuktare"
+#       str_dehumidifier_standby: "Avfuktare: standby"
+#       str_fridge: "Kyl"
+#       str_freezer: "Frys"
+#       display_strings:
+#         unavailable: "ej tillgänglig"
+#         all_off: "Alla av"
+#         nothing_playing: ""
+#         brushing_now: "Borstar nu!"
+#         last_prefix: "Senast"
+#         ago_suffix: "sedan"
+#         fridge: "Kyl"
+#         freezer: "Frys"
+#         playing: "Spelar"
+#         paused: "Pausad"
+#         idle: "Vilande"
+#         off: "Av"
+#         alarm_disarmed: "Avlarmat"
+#         alarm_armed: "Larmat"
+#         alarm_home: "Hemmaläge"
+#         alarm_night: "Nattläge"
+#         alarm_arming: "Larmar..."
+#         alarm_pending: "Väntar"
+#         alarm_triggered: "UTLÖST!"
+#         climate_off: "Av"
+#         climate_heat: "Värmer"
+#         climate_cool: "Kyler"
+#         climate_auto: "Auto"
+#         climate_dry: "Avfuktar"
+#         climate_fan_only: "Fläkt"
+#         smoke_alarm: "BRANDLARM!"
+#         smoke_ok: "OK"
+#         door_open: "Öppen"
+#         door_closed: "Stängd"
+#       light_dialog:
+#         brightness: "Ljusstyrka"
+#         color_temperature: "Färgtemperatur"
+#         hue: "Färg"
+#         saturation: "Mättnad"
+#         white: "Vit"
+#       postbox_labels:
+#         dorr: "Dörr"
+#         lucka: "Lucka"
 # --- End Hasper Configuration ---
 
 esphome:
@@ -184,7 +310,7 @@ esphome:
             }
           }
           // Single room buttons (no container)
-          lv_obj_t* singles[] = { id(rb_toalampa), id(rb_hobbyrum), id(card_post_lucka), id(card_post_dorr), id(rb_boost_bad), id(rb_boost_toa) };
+          lv_obj_t* singles[] = { id(rb_toalampa), id(rb_hobbyrum), id(card_post_lucka), id(card_post_dorr), id(rb_boost_bad), id(rb_boost_toa), id(rb_scene_hall), id(rb_scene_bad_nodig), id(rb_scene_onodig), id(rb_scene_jobba_hemma), id(rb_scene_ledig), id(rb_scene_farstu_av), id(rb_scene_lamnar), id(rb_scene_slack_kok), id(rb_scene_gasttoa), id(rb_scene_tvatta), id(rb_scene_tvatta_inte), id(rb_scene_filmtime), id(rb_scene_vrum_av) };
           for (auto btn : singles) { fix(btn, true); }
           // Hide skip buttons on boot (shown dynamically when Stereo/Huset is playing)
           lv_obj_add_flag(id(btn_skip_home), LV_OBJ_FLAG_HIDDEN);
@@ -1394,7 +1520,7 @@ font:
     glyphs: '!"&''%()+-.,:/°0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ abcdefghijklmnopqrstuvwxyzåäöÅÄÖéÉ[];'
     extras:
       - file: "https://github.com/FortAwesome/Font-Awesome/raw/master/webfonts/fa-solid-900.ttf"
-        glyphs: ""
+        glyphs: ""
       - file: "https://fonts.gstatic.com/s/materialsymbolsoutlined/v319/kJF1BvYX7BgnkSrUwT8OhrdQw4oELdPIeeII9v6oDMzByHX9rA6RzaxHMPdY43zj-jCxv3fzvRNU22ZXGJpEpjC_1v-p_4MrImHCIJIZrDAvHOem.ttf"
         glyphs: ""
   - file: "gfonts://Roboto"
@@ -1562,7 +1688,7 @@ lvgl:
             pad_all: 0
             scrollbar_mode: "off"
             widgets:
-              - label: { id: lbl_nav_home, text: "Hemma", x: 16, y: 8, text_color: 0xFFFFFF, text_font: roboto_28 }
+              - label: { id: lbl_nav_home, text: "${str_home}", x: 16, y: 8, text_color: 0xFFFFFF, text_font: roboto_28 }
               - obj:
                   align: TOP_RIGHT
                   x: -8
@@ -1580,35 +1706,35 @@ lvgl:
                   widgets:
                     - label: { id: lbl_time, align: CENTER, text_color: 0x8E8E93, text_font: roboto_18, text: "00:00" }
               # --- Category summaries (3x2 grid, absolute positioning) ---
-              - obj: { x: 10, y: 42, width: 148, height: 52, bg_color: 0x1C1C1E, bg_opa: COVER, radius: 12, border_width: 0, pad_all: 8, scrollbar_mode: "off", on_click: { lvgl.page.show: page_lights }, widgets: [{ label: { text: "\uF0EB", align: LEFT_MID, x: 0, text_color: 0xFFD60A, text_font: roboto_24 } }, { label: { id: lbl_tile_lights, text: "Lampor", align: LEFT_MID, x: 30, y: -4, text_color: 0xFFFFFF, text_font: roboto_16 } }, { label: { id: lbl_lights, align: LEFT_MID, x: 30, y: 12, text_color: 0x8E8E93, text_font: roboto_14, text: "..." } }] }
-              - obj: { x: 164, y: 42, width: 148, height: 52, bg_color: 0x1C1C1E, bg_opa: COVER, radius: 12, border_width: 0, pad_all: 8, scrollbar_mode: "off", on_click: { lvgl.page.show: page_climate }, widgets: [{ label: { text: "\uF2C9", align: LEFT_MID, x: 0, text_color: 0xFF3B30, text_font: roboto_24 } }, { label: { id: lbl_tile_climate, text: "Klimat", align: LEFT_MID, x: 30, y: -4, text_color: 0xFFFFFF, text_font: roboto_16 } }, { label: { id: lbl_climate, align: LEFT_MID, x: 30, y: 12, text_color: 0x8E8E93, text_font: roboto_14, text: "..." } }] }
-              - obj: { x: 318, y: 42, width: 148, height: 52, bg_color: 0x1C1C1E, bg_opa: COVER, radius: 12, border_width: 0, pad_all: 8, scrollbar_mode: "off", on_click: { lvgl.page.show: page_security }, widgets: [{ label: { text: "\uF3ED", align: LEFT_MID, x: 0, text_color: 0x34C759, text_font: roboto_24 } }, { label: { id: lbl_tile_security, text: "Säkerhet", align: LEFT_MID, x: 30, y: -4, text_color: 0xFFFFFF, text_font: roboto_16 } }, { label: { id: lbl_security, align: LEFT_MID, x: 30, y: 12, text_color: 0x8E8E93, text_font: roboto_14, text: "..." } }] }
-              - obj: { x: 10, y: 100, width: 148, height: 52, bg_color: 0x1C1C1E, bg_opa: COVER, radius: 12, border_width: 0, pad_all: 8, scrollbar_mode: "off", on_click: { lvgl.page.show: page_energy }, widgets: [{ label: { text: "\uF0E7", align: LEFT_MID, x: 0, text_color: 0xFFD60A, text_font: roboto_24 } }, { label: { id: lbl_tile_energy, text: "Energi", align: LEFT_MID, x: 30, y: -4, text_color: 0xFFFFFF, text_font: roboto_16 } }, { label: { id: lbl_energy, align: LEFT_MID, x: 30, y: 12, text_color: 0x8E8E93, text_font: roboto_14, text: "..." } }] }
-              - obj: { x: 164, y: 100, width: 148, height: 52, bg_color: 0x1C1C1E, bg_opa: COVER, radius: 12, border_width: 0, pad_all: 8, scrollbar_mode: "off", on_click: { lvgl.page.show: page_media }, widgets: [{ label: { text: "\uF001", align: LEFT_MID, x: 0, text_color: 0x5AC8FA, text_font: roboto_24 } }, { label: { id: lbl_tile_media, text: "Media", align: LEFT_MID, x: 30, y: -4, text_color: 0xFFFFFF, text_font: roboto_16 } }, { label: { id: lbl_media, align: LEFT_MID, x: 30, y: 12, text_color: 0x8E8E93, text_font: roboto_14, text: "..." } }, { obj: { id: btn_skip_home, align: RIGHT_MID, width: 32, height: 36, bg_color: 0x2C2C2E, bg_opa: COVER, radius: 8, border_width: 0, pad_all: 0, on_press: { lambda: 'id(skip_media).execute();' }, widgets: [{ label: { text: ">>", align: CENTER, text_color: 0x5AC8FA, text_font: roboto_16 } }] } }] }
-              - obj: { x: 318, y: 100, width: 148, height: 52, bg_color: 0x1C1C1E, bg_opa: COVER, radius: 12, border_width: 0, pad_all: 8, scrollbar_mode: "off", on_click: { lvgl.page.show: page_postbox }, widgets: [{ label: { id: ico_postbox, text: "\uF0E0", align: LEFT_MID, x: 0, text_color: 0xFFFFFF, text_font: roboto_24 } }, { label: { id: lbl_tile_postbox, text: "Postlådan", align: LEFT_MID, x: 30, y: -4, text_color: 0xFFFFFF, text_font: roboto_16 } }, { label: { id: lbl_postbox, align: LEFT_MID, x: 30, y: 12, text_color: 0x8E8E93, text_font: roboto_14, text: "..." } }] }
+              - obj: { x: 10, y: 42, width: 148, height: 52, bg_color: 0x1C1C1E, bg_opa: COVER, radius: 12, border_width: 0, pad_all: 8, scrollbar_mode: "off", on_click: { lvgl.page.show: page_lights }, widgets: [{ label: { text: "\uF0EB", align: LEFT_MID, x: 0, text_color: 0xFFD60A, text_font: roboto_24 } }, { label: { id: lbl_tile_lights, text: "${str_lights}", align: LEFT_MID, x: 30, y: -4, text_color: 0xFFFFFF, text_font: roboto_16 } }, { label: { id: lbl_lights, align: LEFT_MID, x: 30, y: 12, text_color: 0x8E8E93, text_font: roboto_14, text: "..." } }] }
+              - obj: { x: 164, y: 42, width: 148, height: 52, bg_color: 0x1C1C1E, bg_opa: COVER, radius: 12, border_width: 0, pad_all: 8, scrollbar_mode: "off", on_click: { lvgl.page.show: page_climate }, widgets: [{ label: { text: "\uF2C9", align: LEFT_MID, x: 0, text_color: 0xFF3B30, text_font: roboto_24 } }, { label: { id: lbl_tile_climate, text: "${str_climate}", align: LEFT_MID, x: 30, y: -4, text_color: 0xFFFFFF, text_font: roboto_16 } }, { label: { id: lbl_climate, align: LEFT_MID, x: 30, y: 12, text_color: 0x8E8E93, text_font: roboto_14, text: "..." } }] }
+              - obj: { x: 318, y: 42, width: 148, height: 52, bg_color: 0x1C1C1E, bg_opa: COVER, radius: 12, border_width: 0, pad_all: 8, scrollbar_mode: "off", on_click: { lvgl.page.show: page_security }, widgets: [{ label: { text: "\uF3ED", align: LEFT_MID, x: 0, text_color: 0x34C759, text_font: roboto_24 } }, { label: { id: lbl_tile_security, text: "${str_security}", align: LEFT_MID, x: 30, y: -4, text_color: 0xFFFFFF, text_font: roboto_16 } }, { label: { id: lbl_security, align: LEFT_MID, x: 30, y: 12, text_color: 0x8E8E93, text_font: roboto_14, text: "..." } }] }
+              - obj: { x: 10, y: 100, width: 148, height: 52, bg_color: 0x1C1C1E, bg_opa: COVER, radius: 12, border_width: 0, pad_all: 8, scrollbar_mode: "off", on_click: { lvgl.page.show: page_energy }, widgets: [{ label: { text: "\uF0E7", align: LEFT_MID, x: 0, text_color: 0xFFD60A, text_font: roboto_24 } }, { label: { id: lbl_tile_energy, text: "${str_energy}", align: LEFT_MID, x: 30, y: -4, text_color: 0xFFFFFF, text_font: roboto_16 } }, { label: { id: lbl_energy, align: LEFT_MID, x: 30, y: 12, text_color: 0x8E8E93, text_font: roboto_14, text: "..." } }] }
+              - obj: { x: 164, y: 100, width: 148, height: 52, bg_color: 0x1C1C1E, bg_opa: COVER, radius: 12, border_width: 0, pad_all: 8, scrollbar_mode: "off", on_click: { lvgl.page.show: page_media }, widgets: [{ label: { text: "\uF001", align: LEFT_MID, x: 0, text_color: 0x5AC8FA, text_font: roboto_24 } }, { label: { id: lbl_tile_media, text: "${str_media}", align: LEFT_MID, x: 30, y: -4, text_color: 0xFFFFFF, text_font: roboto_16 } }, { label: { id: lbl_media, align: LEFT_MID, x: 30, y: 12, text_color: 0x8E8E93, text_font: roboto_14, text: "..." } }, { obj: { id: btn_skip_home, align: RIGHT_MID, width: 32, height: 36, bg_color: 0x2C2C2E, bg_opa: COVER, radius: 8, border_width: 0, pad_all: 0, on_press: { lambda: 'id(skip_media).execute();' }, widgets: [{ label: { text: ">>", align: CENTER, text_color: 0x5AC8FA, text_font: roboto_16 } }] } }] }
+              - obj: { x: 318, y: 100, width: 148, height: 52, bg_color: 0x1C1C1E, bg_opa: COVER, radius: 12, border_width: 0, pad_all: 8, scrollbar_mode: "off", on_click: { lvgl.page.show: page_postbox }, widgets: [{ label: { id: ico_postbox, text: "\uF0E0", align: LEFT_MID, x: 0, text_color: 0xFFFFFF, text_font: roboto_24 } }, { label: { id: lbl_tile_postbox, text: "${str_postbox}", align: LEFT_MID, x: 30, y: -4, text_color: 0xFFFFFF, text_font: roboto_16 } }, { label: { id: lbl_postbox, align: LEFT_MID, x: 30, y: 12, text_color: 0x8E8E93, text_font: roboto_14, text: "..." } }] }
               # --- Now playing banner ---
               - label: { id: lbl_home_np, align: TOP_MID, y: 160, text_color: 0x5AC8FA, text_font: roboto_12, text: "" }
               # --- Uppe (absolute positioning, 5 per row) ---
-              - label: { id: lbl_sec_h_uppe, x: 16, y: 180, text_color: 0xFFFFFF, text_font: roboto_18, text: "Uppe" }
+              - label: { id: lbl_sec_h_uppe, x: 16, y: 180, text_color: 0xFFFFFF, text_font: roboto_18, text: "${str_upstairs}" }
               - obj: { x: 10, y: 202, width: 86, height: 62, bg_color: 0x1C1C1E, bg_opa: COVER, radius: 12, border_width: 0, pad_all: 0, on_click: { then: [lambda: "id(return_page)=0;", lvgl.page.show: page_d_sovrum] }, widgets: [{ label: { id: ico_rt_sovrum, text: "\uEA45", align: TOP_MID, y: 2, text_color: 0x3A3A3C, text_font: roboto_22 } }, { label: { id: lbl_ht_sovrum, text: "-", align: CENTER, y: 4, text_color: 0xFFD60A, text_font: roboto_12 } }, { label: { text: "Sov", align: BOTTOM_MID, y: -2, text_color: 0xFFFFFF, text_font: roboto_14 }}, { obj: { id: dot_mp_sovrum, align: TOP_RIGHT, x: -2, y: 4, width: 6, height: 6, radius: 3, bg_color: 0x1C1C1E, bg_opa: COVER, border_width: 0, pad_all: 0 } }] }
               - obj: { x: 100, y: 202, width: 86, height: 62, bg_color: 0x1C1C1E, bg_opa: COVER, radius: 12, border_width: 0, pad_all: 0, on_click: { then: [lambda: "id(return_page)=0;", lvgl.page.show: page_d_badrum] }, widgets: [{ label: { id: ico_rt_badrum, text: "\uF2CD", align: TOP_MID, y: 2, text_color: 0x3A3A3C, text_font: roboto_22 } }, { label: { id: lbl_ht_badrum, text: "-", align: CENTER, y: 4, text_color: 0xFFD60A, text_font: roboto_12 } }, { label: { text: "Bad", align: BOTTOM_MID, y: -2, text_color: 0xFFFFFF, text_font: roboto_14 }}, { obj: { id: dot_mp_badrum, align: TOP_RIGHT, x: -2, y: 4, width: 6, height: 6, radius: 3, bg_color: 0x1C1C1E, bg_opa: COVER, border_width: 0, pad_all: 0 } }, { obj: { id: dot_pr_badrum, align: TOP_LEFT, x: 2, y: 4, width: 6, height: 6, radius: 3, bg_color: 0x1C1C1E, bg_opa: COVER, border_width: 0, pad_all: 0 } }] }
               - obj: { x: 190, y: 202, width: 86, height: 62, bg_color: 0x1C1C1E, bg_opa: COVER, radius: 12, border_width: 0, pad_all: 0, on_click: { then: [lambda: "id(return_page)=0;", lvgl.page.show: page_d_hall] }, widgets: [{ label: { id: ico_rt_hall, text: "\uF46C", align: TOP_MID, y: 4, text_color: 0x3A3A3C, text_font: roboto_22 } }, { label: { text: "Hall", align: BOTTOM_MID, y: -2, text_color: 0xFFFFFF, text_font: roboto_14 }}, { obj: { id: dot_mp_hall, align: TOP_RIGHT, x: -2, y: 4, width: 6, height: 6, radius: 3, bg_color: 0x1C1C1E, bg_opa: COVER, border_width: 0, pad_all: 0 } }, { obj: { id: dot_pr_hall, align: TOP_LEFT, x: 2, y: 4, width: 6, height: 6, radius: 3, bg_color: 0x1C1C1E, bg_opa: COVER, border_width: 0, pad_all: 0 } }] }
               - obj: { x: 280, y: 202, width: 86, height: 62, bg_color: 0x1C1C1E, bg_opa: COVER, radius: 12, border_width: 0, pad_all: 0, on_click: { then: [lambda: "id(return_page)=0;", lvgl.page.show: page_d_gastrum] }, widgets: [{ label: { id: ico_rt_gastrum, text: "\uF236", align: TOP_MID, y: 2, text_color: 0x3A3A3C, text_font: roboto_22 } }, { label: { id: lbl_ht_gastrum, text: "-", align: CENTER, y: 4, text_color: 0xFFD60A, text_font: roboto_12 } }, { label: { text: "Gäst", align: BOTTOM_MID, y: -2, text_color: 0xFFFFFF, text_font: roboto_14 }}, { obj: { id: dot_mp_gastrum, align: TOP_RIGHT, x: -2, y: 4, width: 6, height: 6, radius: 3, bg_color: 0x1C1C1E, bg_opa: COVER, border_width: 0, pad_all: 0 } }, { obj: { id: dot_pr_gastrum, align: TOP_LEFT, x: 2, y: 4, width: 6, height: 6, radius: 3, bg_color: 0x1C1C1E, bg_opa: COVER, border_width: 0, pad_all: 0 } }] }
               - obj: { x: 370, y: 202, width: 86, height: 62, bg_color: 0x1C1C1E, bg_opa: COVER, radius: 12, border_width: 0, pad_all: 0, on_click: { then: [lambda: "id(return_page)=0;", lvgl.page.show: page_d_kontor] }, widgets: [{ label: { id: ico_rt_kontor, text: "\uF8F4", align: TOP_MID, y: 2, text_color: 0x3A3A3C, text_font: roboto_22 } }, { label: { id: lbl_ht_kontor, text: "-", align: CENTER, y: 4, text_color: 0xFFD60A, text_font: roboto_12 } }, { label: { text: "Kontor", align: BOTTOM_MID, y: -2, text_color: 0xFFFFFF, text_font: roboto_14 }}, { obj: { id: dot_mp_kontor, align: TOP_RIGHT, x: -2, y: 4, width: 6, height: 6, radius: 3, bg_color: 0x1C1C1E, bg_opa: COVER, border_width: 0, pad_all: 0 } }, { obj: { id: dot_pr_kontor, align: TOP_LEFT, x: 2, y: 4, width: 6, height: 6, radius: 3, bg_color: 0x1C1C1E, bg_opa: COVER, border_width: 0, pad_all: 0 } }] }
               # --- Gatuplan (absolute positioning, 5 per row) ---
-              - label: { id: lbl_sec_h_gatuplan, x: 16, y: 272, text_color: 0xFFFFFF, text_font: roboto_18, text: "Gatuplan" }
+              - label: { id: lbl_sec_h_gatuplan, x: 16, y: 272, text_color: 0xFFFFFF, text_font: roboto_18, text: "${str_ground_floor}" }
               - obj: { x: 10, y: 294, width: 86, height: 62, bg_color: 0x1C1C1E, bg_opa: COVER, radius: 12, border_width: 0, pad_all: 0, on_click: { then: [lambda: "id(return_page)=0;", lvgl.page.show: page_d_kok] }, widgets: [{ label: { id: ico_rt_kok, text: "\uF2E7", align: TOP_MID, y: 2, text_color: 0x3A3A3C, text_font: roboto_22 } }, { label: { id: lbl_ht_kok, text: "-", align: CENTER, y: 4, text_color: 0xFFD60A, text_font: roboto_12 } }, { label: { text: "Kök", align: BOTTOM_MID, y: -2, text_color: 0xFFFFFF, text_font: roboto_14 }}, { obj: { id: dot_mp_kok, align: TOP_RIGHT, x: -2, y: 4, width: 6, height: 6, radius: 3, bg_color: 0x1C1C1E, bg_opa: COVER, border_width: 0, pad_all: 0 } }, { obj: { id: dot_pr_kok, align: TOP_LEFT, x: 2, y: 4, width: 6, height: 6, radius: 3, bg_color: 0x1C1C1E, bg_opa: COVER, border_width: 0, pad_all: 0 } }] }
               - obj: { x: 100, y: 294, width: 86, height: 62, bg_color: 0x1C1C1E, bg_opa: COVER, radius: 12, border_width: 0, pad_all: 0, on_click: { then: [lambda: "id(return_page)=0;", lvgl.page.show: page_d_farstu] }, widgets: [{ label: { id: ico_rt_farstu, text: "\uF52B", align: TOP_MID, y: 2, text_color: 0x3A3A3C, text_font: roboto_22 } }, { label: { text: "Farstu", align: BOTTOM_MID, y: -2, text_color: 0xFFFFFF, text_font: roboto_14 }}, { obj: { id: dot_mp_farstu, align: TOP_RIGHT, x: -2, y: 4, width: 6, height: 6, radius: 3, bg_color: 0x1C1C1E, bg_opa: COVER, border_width: 0, pad_all: 0 } }] }
               - obj: { x: 190, y: 294, width: 86, height: 62, bg_color: 0x1C1C1E, bg_opa: COVER, radius: 12, border_width: 0, pad_all: 0, on_click: { then: [lambda: "id(return_page)=0;", lvgl.page.show: page_d_gasttoa] }, widgets: [{ label: { id: ico_rt_gasttoa, text: "\uF7D8", align: TOP_MID, y: 2, text_color: 0x3A3A3C, text_font: roboto_22 } }, { label: { id: lbl_ht_gasttoa, text: "-", align: CENTER, y: 4, text_color: 0xFFD60A, text_font: roboto_12 } }, { label: { text: "Gästtoa", align: BOTTOM_MID, y: -2, text_color: 0xFFFFFF, text_font: roboto_14 }}, { obj: { id: dot_mp_gasttoa, align: TOP_RIGHT, x: -2, y: 4, width: 6, height: 6, radius: 3, bg_color: 0x1C1C1E, bg_opa: COVER, border_width: 0, pad_all: 0 } }, { obj: { id: dot_pr_gasttoa, align: TOP_LEFT, x: 2, y: 4, width: 6, height: 6, radius: 3, bg_color: 0x1C1C1E, bg_opa: COVER, border_width: 0, pad_all: 0 } }] }
               - obj: { x: 280, y: 294, width: 86, height: 62, bg_color: 0x1C1C1E, bg_opa: COVER, radius: 12, border_width: 0, pad_all: 0, on_click: { then: [lambda: "id(return_page)=0;", lvgl.page.show: page_d_entre] }, widgets: [{ label: { id: ico_rt_entre, text: "\uE210", align: TOP_MID, y: 2, text_color: 0x3A3A3C, text_font: roboto_22 } }, { label: { id: lbl_ht_entre, text: "-", align: CENTER, y: 4, text_color: 0xFFD60A, text_font: roboto_12 } }, { label: { text: "Entre", align: BOTTOM_MID, y: -2, text_color: 0xFFFFFF, text_font: roboto_14 }}, { obj: { id: dot_mp_entre, align: TOP_RIGHT, x: -2, y: 4, width: 6, height: 6, radius: 3, bg_color: 0x1C1C1E, bg_opa: COVER, border_width: 0, pad_all: 0 } }] }
               - obj: { x: 370, y: 294, width: 86, height: 62, bg_color: 0x1C1C1E, bg_opa: COVER, radius: 12, border_width: 0, pad_all: 0, on_click: { then: [lambda: "id(return_page)=0;", lvgl.page.show: page_d_vardagsrum] }, widgets: [{ label: { id: ico_rt_vrum, text: "\uEFED", align: TOP_MID, y: 2, text_color: 0x3A3A3C, text_font: roboto_22 } }, { label: { id: lbl_ht_vrum, text: "-", align: CENTER, y: 4, text_color: 0xFFD60A, text_font: roboto_12 } }, { label: { text: "Vardag", align: BOTTOM_MID, y: -2, text_color: 0xFFFFFF, text_font: roboto_14 }}, { obj: { id: dot_mp_vrum, align: TOP_RIGHT, x: -2, y: 4, width: 6, height: 6, radius: 3, bg_color: 0x1C1C1E, bg_opa: COVER, border_width: 0, pad_all: 0 } }, { obj: { id: dot_pr_vrum, align: TOP_LEFT, x: 2, y: 4, width: 6, height: 6, radius: 3, bg_color: 0x1C1C1E, bg_opa: COVER, border_width: 0, pad_all: 0 } }] }
               # --- Källare (absolute positioning, 3 items) ---
-              - label: { id: lbl_sec_h_kallare, x: 16, y: 364, text_color: 0xFFFFFF, text_font: roboto_18, text: "Källare" }
+              - label: { id: lbl_sec_h_kallare, x: 16, y: 364, text_color: 0xFFFFFF, text_font: roboto_18, text: "${str_basement}" }
               - obj: { x: 10, y: 386, width: 86, height: 62, bg_color: 0x1C1C1E, bg_opa: COVER, radius: 12, border_width: 0, pad_all: 0, on_click: { then: [lambda: "id(return_page)=0;", lvgl.page.show: page_d_kallare] }, widgets: [{ label: { id: ico_rt_kallare, text: "\uF008", align: TOP_MID, y: 2, text_color: 0x3A3A3C, text_font: roboto_22 } }, { label: { id: lbl_ht_kallare, text: "-", align: CENTER, y: 4, text_color: 0xFFD60A, text_font: roboto_12 } }, { label: { text: "Bio", align: BOTTOM_MID, y: -2, text_color: 0xFFFFFF, text_font: roboto_14 }}, { obj: { id: dot_mp_kallare, align: TOP_RIGHT, x: -2, y: 4, width: 6, height: 6, radius: 3, bg_color: 0x1C1C1E, bg_opa: COVER, border_width: 0, pad_all: 0 } }] }
               - obj: { x: 100, y: 386, width: 86, height: 62, bg_color: 0x1C1C1E, bg_opa: COVER, radius: 12, border_width: 0, pad_all: 0, on_click: { then: [lambda: "id(return_page)=0;", lvgl.page.show: page_d_tvattstuga] }, widgets: [{ label: { id: ico_rt_tvatt, text: "\uE54A", align: TOP_MID, y: 2, text_color: 0x3A3A3C, text_font: roboto_22 } }, { label: { id: lbl_ht_tvatt, text: "-", align: CENTER, y: 4, text_color: 0xFFD60A, text_font: roboto_12 } }, { label: { text: "Tvätt", align: BOTTOM_MID, y: -2, text_color: 0xFFFFFF, text_font: roboto_14 }}, { obj: { id: dot_mp_tvatt, align: TOP_RIGHT, x: -2, y: 4, width: 6, height: 6, radius: 3, bg_color: 0x1C1C1E, bg_opa: COVER, border_width: 0, pad_all: 0 } }, { obj: { id: dot_pr_tvatt, align: TOP_LEFT, x: 2, y: 4, width: 6, height: 6, radius: 3, bg_color: 0x1C1C1E, bg_opa: COVER, border_width: 0, pad_all: 0 } }] }
               - obj: { x: 190, y: 386, width: 86, height: 62, bg_color: 0x1C1C1E, bg_opa: COVER, radius: 12, border_width: 0, pad_all: 0, on_click: { then: [lambda: "id(return_page)=0;", lvgl.page.show: page_d_hobby] }, widgets: [{ label: { id: ico_rt_hobby, text: "\uF7D9", align: TOP_MID, y: 4, text_color: 0x3A3A3C, text_font: roboto_22 } }, { label: { text: "Hobby", align: BOTTOM_MID, y: -2, text_color: 0xFFFFFF, text_font: roboto_14 }}] }
               # --- Ute (absolute positioning, 2 items) ---
-              - label: { id: lbl_sec_h_ute, x: 286, y: 364, text_color: 0xFFFFFF, text_font: roboto_18, text: "Ute" }
+              - label: { id: lbl_sec_h_ute, x: 286, y: 364, text_color: 0xFFFFFF, text_font: roboto_18, text: "${str_outside}" }
               - obj: { x: 280, y: 386, width: 86, height: 62, bg_color: 0x1C1C1E, bg_opa: COVER, radius: 12, border_width: 0, pad_all: 0, on_click: { then: [lambda: "id(return_page)=0;", lvgl.page.show: page_d_altan] }, widgets: [{ label: { id: ico_rt_altan, text: "\uEA42", align: TOP_MID, y: 2, text_color: 0x3A3A3C, text_font: roboto_22 } }, { label: { id: lbl_ht_altan, text: "-", align: CENTER, y: 4, text_color: 0xFFD60A, text_font: roboto_12 } }, { label: { text: "Altan", align: BOTTOM_MID, y: -2, text_color: 0xFFFFFF, text_font: roboto_14 }}, { obj: { id: dot_mp_altan, align: TOP_RIGHT, x: -2, y: 4, width: 6, height: 6, radius: 3, bg_color: 0x1C1C1E, bg_opa: COVER, border_width: 0, pad_all: 0 } }] }
               - obj: { x: 370, y: 386, width: 86, height: 62, bg_color: 0x1C1C1E, bg_opa: COVER, radius: 12, border_width: 0, pad_all: 0, on_click: { then: [lambda: "id(return_page)=0;", lvgl.page.show: page_d_garage] }, widgets: [{ label: { id: ico_rt_garage, text: "\uF1B9", align: TOP_MID, y: 2, text_color: 0x3A3A3C, text_font: roboto_22 } }, { label: { id: lbl_ht_garage, text: "-", align: CENTER, y: 4, text_color: 0xFFD60A, text_font: roboto_12 } }, { label: { text: "Garage", align: BOTTOM_MID, y: -2, text_color: 0xFFFFFF, text_font: roboto_14 }}, { obj: { id: dot_mp_garage, align: TOP_RIGHT, x: -2, y: 4, width: 6, height: 6, radius: 3, bg_color: 0x1C1C1E, bg_opa: COVER, border_width: 0, pad_all: 0 } }] }
 
@@ -1618,7 +1744,7 @@ lvgl:
     - id: page_uppe
       bg_color: 0x000000
       widgets:
-        - label: { id: lbl_sec_l_uppe, text: "Uppe", align: TOP_LEFT, x: 16, y: 12, text_color: 0xFFFFFF, text_font: roboto_28 }
+        - label: { id: lbl_sec_l_uppe, text: "${str_upstairs}", align: TOP_LEFT, x: 16, y: 12, text_color: 0xFFFFFF, text_font: roboto_28 }
         - obj:
             align: TOP_MID
             y: 48
@@ -1675,7 +1801,7 @@ lvgl:
                     - label: { text: "Kontor", align: BOTTOM_MID, y: -14, text_color: 0xFFFFFF, text_font: roboto_12 }
                     - label: { id: lbl_kontor, align: BOTTOM_MID, y: -2, text_color: 0x8E8E93, text_font: roboto_12, text: "..." }
 
-        - label: { id: lbl_sec_l_gatuplan, text: "Gatuplan", align: TOP_LEFT, x: 16, y: 228, text_color: 0xFFFFFF, text_font: roboto_22 }
+        - label: { id: lbl_sec_l_gatuplan, text: "${str_ground_floor}", align: TOP_LEFT, x: 16, y: 228, text_color: 0xFFFFFF, text_font: roboto_22 }
         - obj:
             align: TOP_MID
             y: 256
@@ -1753,7 +1879,7 @@ lvgl:
     - id: page_kallare
       bg_color: 0x000000
       widgets:
-        - label: { id: lbl_sec_l_kallare, text: "Källare", align: TOP_LEFT, x: 16, y: 12, text_color: 0xFFFFFF, text_font: roboto_28 }
+        - label: { id: lbl_sec_l_kallare, text: "${str_basement}", align: TOP_LEFT, x: 16, y: 12, text_color: 0xFFFFFF, text_font: roboto_28 }
         - obj:
             align: TOP_MID
             y: 52
@@ -1771,7 +1897,7 @@ lvgl:
                   on_press: { then: [lambda: "id(return_page)=2;", lvgl.page.show: page_d_kallare] }
                   widgets:
                     - label: { text: "\uF015", align: TOP_MID, y: 4, text_color: 0x30D158, text_font: roboto_24 }
-                    - label: { text: "Källare", align: BOTTOM_MID, y: -16, text_color: 0xFFFFFF, text_font: roboto_14 }
+                    - label: { text: "${str_basement}", align: BOTTOM_MID, y: -16, text_color: 0xFFFFFF, text_font: roboto_14 }
                     - label: { id: lbl_kallare, align: BOTTOM_MID, y: -2, text_color: 0x8E8E93, text_font: roboto_12, text: "..." }
               - obj:
                   width: 140
@@ -1818,7 +1944,7 @@ lvgl:
             on_press: { lvgl.page.show: page_home }
             widgets:
               - label: { text: "\uF053", align: CENTER, text_color: 0x30D158, text_font: roboto_18 }
-        - label: { id: lbl_hdr_lights, text: "Lampor", align: TOP_MID, y: 16, text_color: 0xFFFFFF, text_font: roboto_28 }
+        - label: { id: lbl_hdr_lights, text: "${str_lights}", align: TOP_MID, y: 16, text_color: 0xFFFFFF, text_font: roboto_28 }
         - label: { id: lbl_lights_detail, align: TOP_RIGHT, x: -16, y: 20, text_color: 0x8E8E93, text_font: roboto_14, text: "" }
         - obj:
             id: rc_lights
@@ -1833,7 +1959,7 @@ lvgl:
             layout: { type: FLEX, flex_flow: ROW_WRAP }
             widgets:
               # ── UPPE ──
-              - obj: { width: 460, height: 20, bg_opa: TRANSP, border_width: 0, pad_all: 0, widgets: [{ label: { id: lbl_sec_ld_uppe, text: "Uppe", align: LEFT_MID, x: 4, text_color: 0x8E8E93, text_font: roboto_12 } }] }
+              - obj: { width: 460, height: 20, bg_opa: TRANSP, border_width: 0, pad_all: 0, widgets: [{ label: { id: lbl_sec_ld_uppe, text: "${str_upstairs}", align: LEFT_MID, x: 4, text_color: 0x8E8E93, text_font: roboto_12 } }] }
               # Hall
               - obj: { id: bl_kvadrat, width: 108, height: 70, styles: style_btn_off, on_press: { homeassistant.service: { service: light.toggle, data: { entity_id: light.kvadrat } } }, on_long_press: { then: [lambda: 'id(light_page_ready) = false; id(selected_light_id) = "light.kvadrat"; id(selected_light_name) = "Kvadrat";', script.execute: show_light_control] }, widgets: [{ label: { text: "\uF0EB", align: TOP_MID, text_color: 0x3A3A3C, text_font: roboto_24 } }, { label: { text: "Kvadrat", align: BOTTOM_MID, text_color: 0xFFFFFF, text_font: roboto_12 } }] }
               - obj: { id: bl_trippel, width: 108, height: 70, styles: style_btn_off, on_press: { homeassistant.service: { service: light.toggle, data: { entity_id: light.trippel } } }, on_long_press: { then: [lambda: 'id(light_page_ready) = false; id(selected_light_id) = "light.trippel"; id(selected_light_name) = "Trippel";', script.execute: show_light_control] }, widgets: [{ label: { text: "\uF0EB", align: TOP_MID, text_color: 0x3A3A3C, text_font: roboto_24 } }, { label: { text: "Trippel", align: BOTTOM_MID, text_color: 0xFFFFFF, text_font: roboto_12 } }] }
@@ -1850,7 +1976,7 @@ lvgl:
               - obj: { id: bl_badrumskap, width: 108, height: 70, styles: style_btn_off, on_press: { homeassistant.service: { service: light.toggle, data: { entity_id: light.lampa_56 } } }, on_long_press: { then: [lambda: 'id(light_page_ready) = false; id(selected_light_id) = "light.lampa_56"; id(selected_light_name) = "Badskåp";', script.execute: show_light_control] }, widgets: [{ label: { text: "\uF0EB", align: TOP_MID, text_color: 0x3A3A3C, text_font: roboto_24 } }, { label: { text: "Badskåp", align: BOTTOM_MID, text_color: 0xFFFFFF, text_font: roboto_12 } }] }
 
               # ── GATUPLAN ──
-              - obj: { width: 460, height: 20, bg_opa: TRANSP, border_width: 0, pad_all: 0, widgets: [{ label: { id: lbl_sec_ld_gatuplan, text: "Gatuplan", align: LEFT_MID, x: 4, text_color: 0x8E8E93, text_font: roboto_12 } }] }
+              - obj: { width: 460, height: 20, bg_opa: TRANSP, border_width: 0, pad_all: 0, widgets: [{ label: { id: lbl_sec_ld_gatuplan, text: "${str_ground_floor}", align: LEFT_MID, x: 4, text_color: 0x8E8E93, text_font: roboto_12 } }] }
               # Kök
               - obj: { id: bl_koksbank, width: 108, height: 70, styles: style_btn_off, on_press: { homeassistant.service: { service: light.toggle, data: { entity_id: light.koksbank } } }, on_long_press: { then: [lambda: 'id(light_page_ready) = false; id(selected_light_id) = "light.koksbank"; id(selected_light_name) = "Köksbänk";', script.execute: show_light_control] }, widgets: [{ label: { text: "\uF0EB", align: TOP_MID, text_color: 0x3A3A3C, text_font: roboto_24 } }, { label: { text: "Köksbänk", align: BOTTOM_MID, text_color: 0xFFFFFF, text_font: roboto_12 } }] }
               - obj: { id: bl_koksfonster, width: 108, height: 70, styles: style_btn_off, on_press: { homeassistant.service: { service: light.toggle, data: { entity_id: light.koksfonster } } }, on_long_press: { then: [lambda: 'id(light_page_ready) = false; id(selected_light_id) = "light.koksfonster"; id(selected_light_name) = "Köksfönster";', script.execute: show_light_control] }, widgets: [{ label: { text: "\uF0EB", align: TOP_MID, text_color: 0x3A3A3C, text_font: roboto_24 } }, { label: { text: "Köksfönster", align: BOTTOM_MID, text_color: 0xFFFFFF, text_font: roboto_12 } }] }
@@ -1874,7 +2000,7 @@ lvgl:
               - obj: { id: bl_altan_h, width: 108, height: 70, styles: style_btn_off, on_press: { homeassistant.service: { service: light.toggle, data: { entity_id: light.lampa_55_3 } } }, on_long_press: { then: [lambda: 'id(light_page_ready) = false; id(selected_light_id) = "light.lampa_55_3"; id(selected_light_name) = "Altan H";', script.execute: show_light_control] }, widgets: [{ label: { text: "\uF0EB", align: TOP_MID, text_color: 0x3A3A3C, text_font: roboto_24 } }, { label: { text: "Altan H", align: BOTTOM_MID, text_color: 0xFFFFFF, text_font: roboto_12 } }] }
 
               # ── KÄLLARE ──
-              - obj: { width: 460, height: 20, bg_opa: TRANSP, border_width: 0, pad_all: 0, widgets: [{ label: { id: lbl_sec_ld_kallare, text: "Källare", align: LEFT_MID, x: 4, text_color: 0x8E8E93, text_font: roboto_12 } }] }
+              - obj: { width: 460, height: 20, bg_opa: TRANSP, border_width: 0, pad_all: 0, widgets: [{ label: { id: lbl_sec_ld_kallare, text: "${str_basement}", align: LEFT_MID, x: 4, text_color: 0x8E8E93, text_font: roboto_12 } }] }
               # Bio
               - obj: { id: bl_bio_trappan, width: 108, height: 70, styles: style_btn_off, on_press: { homeassistant.service: { service: light.toggle, data: { entity_id: light.trappan_2 } } }, on_long_press: { then: [lambda: 'id(light_page_ready) = false; id(selected_light_id) = "light.trappan_2"; id(selected_light_name) = "Trappa ner";', script.execute: show_light_control] }, widgets: [{ label: { text: "\uF0EB", align: TOP_MID, text_color: 0x3A3A3C, text_font: roboto_24 } }, { label: { text: "Trappa ner", align: BOTTOM_MID, text_color: 0xFFFFFF, text_font: roboto_12 } }] }
               - obj: { id: bl_bio_dukv, width: 108, height: 70, styles: style_btn_off, on_press: { homeassistant.service: { service: light.toggle, data: { entity_id: light.vanster } } }, on_long_press: { then: [lambda: 'id(light_page_ready) = false; id(selected_light_id) = "light.vanster"; id(selected_light_name) = "Duk vänster";', script.execute: show_light_control] }, widgets: [{ label: { text: "\uF0EB", align: TOP_MID, text_color: 0x3A3A3C, text_font: roboto_24 } }, { label: { text: "Duk vänster", align: BOTTOM_MID, text_color: 0xFFFFFF, text_font: roboto_12 } }] }
@@ -1942,7 +2068,7 @@ lvgl:
                             entity_id: !lambda 'return id(selected_light_id);'
                             brightness: !lambda 'return to_string((int)x);'
         # Color temperature section
-        - label: { text: "Färgtemp", align: CENTER, x: -120, y: -52, text_color: 0x8E8E93, text_font: roboto_14 }
+        - label: { text: "${str_color_temp}", align: CENTER, x: -120, y: -52, text_color: 0x8E8E93, text_font: roboto_14 }
         - label: { id: lbl_color_temp, text: "", align: CENTER, x: 40, y: -52, text_color: 0x8E8E93, text_font: roboto_14 }
         - slider:
             id: light_color_temp_slider
@@ -1975,7 +2101,7 @@ lvgl:
                             entity_id: !lambda 'return id(selected_light_id);'
                             color_temp_kelvin: !lambda 'return to_string((int)x);'
         # Hue section (hidden for non-color lights) — flat, no container
-        - label: { id: lbl_hue_name, text: "Färg", align: CENTER, x: -120, y: 8, text_color: 0x8E8E93, text_font: roboto_14 }
+        - label: { id: lbl_hue_name, text: "${str_hue}", align: CENTER, x: -120, y: 8, text_color: 0x8E8E93, text_font: roboto_14 }
         - label: { id: lbl_hue_val, text: "0°", align: CENTER, x: 40, y: 8, text_color: 0x8E8E93, text_font: roboto_14 }
         - slider:
             id: light_hue_slider
@@ -2009,7 +2135,7 @@ lvgl:
                             hue: !lambda 'return to_string((int)x);'
                             saturation: !lambda 'return to_string((int)lv_slider_get_value(id(light_sat_slider)));'
         # Saturation section (hidden for non-color lights)
-        - label: { id: lbl_sat_name, text: "Mättnad", align: CENTER, x: -120, y: 58, text_color: 0x8E8E93, text_font: roboto_14 }
+        - label: { id: lbl_sat_name, text: "${str_saturation}", align: CENTER, x: -120, y: 58, text_color: 0x8E8E93, text_font: roboto_14 }
         - label: { id: lbl_sat_val, text: "0%", align: CENTER, x: 40, y: 58, text_color: 0x8E8E93, text_font: roboto_14 }
         - slider:
             id: light_sat_slider
@@ -2054,9 +2180,9 @@ lvgl:
             scrollbar_mode: "off"
             layout: { type: FLEX, flex_flow: ROW, pad_column: 8 }
             widgets:
-              - obj: { width: 95, height: 44, bg_color: 0xFFD60A, bg_opa: COVER, radius: 12, border_width: 0, scrollbar_mode: "off", on_press: { then: [homeassistant.service: { service: light.turn_on, data: { entity_id: !lambda 'return id(selected_light_id);', brightness: "255" } }, lvgl.slider.update: { id: light_brightness_slider, value: 255 }, lvgl.label.update: { id: lbl_brightness_pct, text: "100%" }] }, widgets: [{ label: { text: "Max", align: CENTER, text_color: 0x000000, text_font: roboto_16 } }] }
-              - obj: { width: 95, height: 44, bg_color: 0x2C2C2E, bg_opa: COVER, radius: 12, border_width: 0, scrollbar_mode: "off", on_press: { then: [homeassistant.service: { service: light.turn_on, data: { entity_id: !lambda 'return id(selected_light_id);', brightness: "25" } }, lvgl.slider.update: { id: light_brightness_slider, value: 25 }, lvgl.label.update: { id: lbl_brightness_pct, text: "10%" }] }, widgets: [{ label: { text: "Natt", align: CENTER, text_color: 0xFFFFFF, text_font: roboto_16 } }] }
-              - obj: { width: 95, height: 44, bg_color: 0xFF9500, bg_opa: COVER, radius: 12, border_width: 0, scrollbar_mode: "off", on_press: { then: [homeassistant.service: { service: light.turn_on, data: { entity_id: !lambda 'return id(selected_light_id);', color_temp_kelvin: "6500" } }, lvgl.slider.update: { id: light_color_temp_slider, value: 6500 }, lvgl.label.update: { id: lbl_color_temp, text: "6500K" }] }, widgets: [{ label: { text: "Kallt", align: CENTER, text_color: 0x000000, text_font: roboto_16 } }] }
+              - obj: { width: 95, height: 44, bg_color: 0xFFD60A, bg_opa: COVER, radius: 12, border_width: 0, scrollbar_mode: "off", on_press: { then: [homeassistant.service: { service: light.turn_on, data: { entity_id: !lambda 'return id(selected_light_id);', brightness: "255" } }, lvgl.slider.update: { id: light_brightness_slider, value: 255 }, lvgl.label.update: { id: lbl_brightness_pct, text: "100%" }] }, widgets: [{ label: { text: "${str_max}", align: CENTER, text_color: 0x000000, text_font: roboto_16 } }] }
+              - obj: { width: 95, height: 44, bg_color: 0x2C2C2E, bg_opa: COVER, radius: 12, border_width: 0, scrollbar_mode: "off", on_press: { then: [homeassistant.service: { service: light.turn_on, data: { entity_id: !lambda 'return id(selected_light_id);', brightness: "25" } }, lvgl.slider.update: { id: light_brightness_slider, value: 25 }, lvgl.label.update: { id: lbl_brightness_pct, text: "10%" }] }, widgets: [{ label: { text: "${str_night}", align: CENTER, text_color: 0xFFFFFF, text_font: roboto_16 } }] }
+              - obj: { width: 95, height: 44, bg_color: 0xFF9500, bg_opa: COVER, radius: 12, border_width: 0, scrollbar_mode: "off", on_press: { then: [homeassistant.service: { service: light.turn_on, data: { entity_id: !lambda 'return id(selected_light_id);', color_temp_kelvin: "6500" } }, lvgl.slider.update: { id: light_color_temp_slider, value: 6500 }, lvgl.label.update: { id: lbl_color_temp, text: "6500K" }] }, widgets: [{ label: { text: "${str_cold}", align: CENTER, text_color: 0x000000, text_font: roboto_16 } }] }
               - obj: { width: 95, height: 44, bg_color: 0xFF3B30, bg_opa: COVER, radius: 12, border_width: 0, scrollbar_mode: "off", on_press: { then: [homeassistant.service: { service: light.turn_off, data: { entity_id: !lambda 'return id(selected_light_id);' } }, script.execute: light_back] }, widgets: [{ label: { text: "Av", align: CENTER, text_color: 0xFFFFFF, text_font: roboto_16 } }] }
 
     # ===============================================================
@@ -2075,7 +2201,7 @@ lvgl:
             on_press: { lvgl.page.show: page_home }
             widgets:
               - label: { text: "\uF053", align: CENTER, text_color: 0x30D158, text_font: roboto_18 }
-        - label: { id: lbl_hdr_security, text: "Säkerhet", align: TOP_MID, y: 16, text_color: 0xFFFFFF, text_font: roboto_28 }
+        - label: { id: lbl_hdr_security, text: "${str_security}", align: TOP_MID, y: 16, text_color: 0xFFFFFF, text_font: roboto_28 }
         - obj:
             id: rc_security
             align: TOP_MID
@@ -2094,7 +2220,7 @@ lvgl:
                   styles: style_card
                   widgets:
                     - label: { text: "\uF3ED", align: LEFT_MID, x: 8, text_color: 0x30D158, text_font: roboto_28 }
-                    - label: { text: "Hemlarm", align: LEFT_MID, x: 52, text_color: 0xFFFFFF, text_font: roboto_18 }
+                    - label: { text: "${str_alarm}", align: LEFT_MID, x: 52, text_color: 0xFFFFFF, text_font: roboto_18 }
                     - label: { id: lbl_alarm_state, align: RIGHT_MID, x: -8, text_color: 0x8E8E93, text_font: roboto_16, text: "..." }
               # Door sensors
               - obj:
@@ -2103,7 +2229,7 @@ lvgl:
                   styles: style_card
                   widgets:
                     - label: { text: "\uF023", align: LEFT_MID, x: 8, text_color: 0x30D158, text_font: roboto_24 }
-                    - label: { text: "Entredörr", align: LEFT_MID, x: 44, text_color: 0xFFFFFF, text_font: roboto_16 }
+                    - label: { text: "${str_front_door}", align: LEFT_MID, x: 44, text_color: 0xFFFFFF, text_font: roboto_16 }
                     - label: { id: lbl_door_entre, align: RIGHT_MID, x: -8, text_color: 0x8E8E93, text_font: roboto_14, text: "..." }
               - obj:
                   width: 460
@@ -2111,7 +2237,7 @@ lvgl:
                   styles: style_card
                   widgets:
                     - label: { text: "\uF023", align: LEFT_MID, x: 8, text_color: 0x30D158, text_font: roboto_24 }
-                    - label: { text: "Altandörr", align: LEFT_MID, x: 44, text_color: 0xFFFFFF, text_font: roboto_16 }
+                    - label: { text: "${str_patio_door}", align: LEFT_MID, x: 44, text_color: 0xFFFFFF, text_font: roboto_16 }
                     - label: { id: lbl_door_altan, align: RIGHT_MID, x: -8, text_color: 0x8E8E93, text_font: roboto_14, text: "..." }
               - obj:
                   width: 460
@@ -2119,7 +2245,7 @@ lvgl:
                   styles: style_card
                   widgets:
                     - label: { text: "\uF023", align: LEFT_MID, x: 8, text_color: 0x30D158, text_font: roboto_24 }
-                    - label: { text: "Källardörr", align: LEFT_MID, x: 44, text_color: 0xFFFFFF, text_font: roboto_16 }
+                    - label: { text: "${str_basement_door}", align: LEFT_MID, x: 44, text_color: 0xFFFFFF, text_font: roboto_16 }
                     - label: { id: lbl_door_kallare, align: RIGHT_MID, x: -8, text_color: 0x8E8E93, text_font: roboto_14, text: "..." }
               - obj:
                   width: 460
@@ -2127,7 +2253,7 @@ lvgl:
                   styles: style_card
                   widgets:
                     - label: { text: "\uF023", align: LEFT_MID, x: 8, text_color: 0x30D158, text_font: roboto_24 }
-                    - label: { text: "Hobbydörr", align: LEFT_MID, x: 44, text_color: 0xFFFFFF, text_font: roboto_16 }
+                    - label: { text: "${str_hobby_door}", align: LEFT_MID, x: 44, text_color: 0xFFFFFF, text_font: roboto_16 }
                     - label: { id: lbl_door_hobby, align: RIGHT_MID, x: -8, text_color: 0x8E8E93, text_font: roboto_14, text: "..." }
               # Smoke detectors
               - obj:
@@ -2136,7 +2262,7 @@ lvgl:
                   styles: style_card
                   widgets:
                     - label: { text: "\uF06D", align: LEFT_MID, x: 8, text_color: 0xFFD60A, text_font: roboto_24 }
-                    - label: { text: "Rök övervåning", align: LEFT_MID, x: 44, text_color: 0xFFFFFF, text_font: roboto_16 }
+                    - label: { text: "${str_smoke_upstairs}", align: LEFT_MID, x: 44, text_color: 0xFFFFFF, text_font: roboto_16 }
                     - label: { id: lbl_smoke_ovan, align: RIGHT_MID, x: -8, text_color: 0x8E8E93, text_font: roboto_14, text: "..." }
               - obj:
                   width: 460
@@ -2144,7 +2270,7 @@ lvgl:
                   styles: style_card
                   widgets:
                     - label: { text: "\uF06D", align: LEFT_MID, x: 8, text_color: 0xFFD60A, text_font: roboto_24 }
-                    - label: { text: "Rök vardagsrum", align: LEFT_MID, x: 44, text_color: 0xFFFFFF, text_font: roboto_16 }
+                    - label: { text: "${str_smoke_living}", align: LEFT_MID, x: 44, text_color: 0xFFFFFF, text_font: roboto_16 }
                     - label: { id: lbl_smoke_vrum, align: RIGHT_MID, x: -8, text_color: 0x8E8E93, text_font: roboto_14, text: "..." }
 
     # ===============================================================
@@ -2163,7 +2289,7 @@ lvgl:
             on_press: { lvgl.page.show: page_home }
             widgets:
               - label: { text: "\uF053", align: CENTER, text_color: 0x30D158, text_font: roboto_18 }
-        - label: { id: lbl_hdr_climate, text: "Klimat", align: TOP_MID, y: 16, text_color: 0xFFFFFF, text_font: roboto_28 }
+        - label: { id: lbl_hdr_climate, text: "${str_climate}", align: TOP_MID, y: 16, text_color: 0xFFFFFF, text_font: roboto_28 }
         - obj:
             id: rc_climate
             align: TOP_MID
@@ -2222,7 +2348,7 @@ lvgl:
                     - label: { text: "Luft (Kontor)", align: LEFT_MID, x: 42, text_color: 0xFFFFFF, text_font: roboto_14 }
                     - label: { id: lbl_cl_air, align: RIGHT_MID, x: -8, text_color: 0x8E8E93, text_font: roboto_12, text: "-" }
               # Pax fans
-              - label: { text: "Ventilation", x: 8, text_color: 0x8E8E93, text_font: roboto_14 }
+              - label: { text: "${str_ventilation}", x: 8, text_color: 0x8E8E93, text_font: roboto_14 }
               - obj:
                   width: 460
                   height: 48
@@ -2240,7 +2366,7 @@ lvgl:
                     - label: { text: "Gästtoa", align: LEFT_MID, x: 42, text_color: 0xFFFFFF, text_font: roboto_14 }
                     - label: { id: lbl_cl_pax_toa, align: RIGHT_MID, x: -8, text_color: 0x8E8E93, text_font: roboto_12, text: "-" }
               # All room temps
-              - label: { text: "Room temperatures", x: 8, text_color: 0x8E8E93, text_font: roboto_14 }
+              - label: { text: "${str_room_temps}", x: 8, text_color: 0x8E8E93, text_font: roboto_14 }
               - obj:
                   width: 460
                   height: 200
@@ -2256,7 +2382,7 @@ lvgl:
                     - obj: { width: 145, height: 36, styles: style_card, widgets: [{ label: { text: "Vardag", align: LEFT_MID, x: 6, text_color: 0xFFFFFF, text_font: roboto_12 } }, { label: { id: lbl_ct_vrum, align: RIGHT_MID, x: -6, text_color: 0x8E8E93, text_font: roboto_12, text: "-" } }] }
                     - obj: { width: 145, height: 36, styles: style_card, widgets: [{ label: { text: "Altan", align: LEFT_MID, x: 6, text_color: 0xFFFFFF, text_font: roboto_12 } }, { label: { id: lbl_ct_altan, align: RIGHT_MID, x: -6, text_color: 0x8E8E93, text_font: roboto_12, text: "-" } }] }
                     - obj: { width: 145, height: 36, styles: style_card, widgets: [{ label: { text: "Garage", align: LEFT_MID, x: 6, text_color: 0xFFFFFF, text_font: roboto_12 } }, { label: { id: lbl_ct_garage, align: RIGHT_MID, x: -6, text_color: 0x8E8E93, text_font: roboto_12, text: "-" } }] }
-                    - obj: { width: 145, height: 36, styles: style_card, widgets: [{ label: { text: "Källare", align: LEFT_MID, x: 6, text_color: 0xFFFFFF, text_font: roboto_12 } }, { label: { id: lbl_ct_kallare, align: RIGHT_MID, x: -6, text_color: 0x8E8E93, text_font: roboto_12, text: "-" } }] }
+                    - obj: { width: 145, height: 36, styles: style_card, widgets: [{ label: { text: "${str_basement}", align: LEFT_MID, x: 6, text_color: 0xFFFFFF, text_font: roboto_12 } }, { label: { id: lbl_ct_kallare, align: RIGHT_MID, x: -6, text_color: 0x8E8E93, text_font: roboto_12, text: "-" } }] }
                     - obj: { width: 145, height: 36, styles: style_card, widgets: [{ label: { text: "Tvätt", align: LEFT_MID, x: 6, text_color: 0xFFFFFF, text_font: roboto_12 } }, { label: { id: lbl_ct_tvatt, align: RIGHT_MID, x: -6, text_color: 0x8E8E93, text_font: roboto_12, text: "-" } }] }
 
     # ===============================================================
@@ -2275,7 +2401,7 @@ lvgl:
             on_press: { lvgl.page.show: page_home }
             widgets:
               - label: { text: "\uF053", align: CENTER, text_color: 0x30D158, text_font: roboto_18 }
-        - label: { id: lbl_hdr_media, text: "Media", align: TOP_MID, y: 16, text_color: 0xFFFFFF, text_font: roboto_28 }
+        - label: { id: lbl_hdr_media, text: "${str_media}", align: TOP_MID, y: 16, text_color: 0xFFFFFF, text_font: roboto_28 }
         - obj: { id: btn_skip_media, align: TOP_RIGHT, x: -12, y: 10, width: 40, height: 40, bg_color: 0x1C1C1E, bg_opa: COVER, radius: 12, border_width: 0, pad_all: 0, on_press: { lambda: 'id(skip_media).execute();' }, widgets: [{ label: { text: ">>", align: CENTER, text_color: 0x5AC8FA, text_font: roboto_18 } }] }
         - obj:
             id: rc_media
@@ -2290,14 +2416,14 @@ lvgl:
             layout: { type: FLEX, flex_flow: COLUMN }
             widgets:
               # Uppe
-              - label: { id: lbl_sec_m_uppe, text: "Uppe", x: 8, text_color: 0x8E8E93, text_font: roboto_14 }
+              - label: { id: lbl_sec_m_uppe, text: "${str_upstairs}", x: 8, text_color: 0x8E8E93, text_font: roboto_14 }
               - obj: { width: 460, height: 44, styles: style_card, on_press: { homeassistant.service: { service: media_player.media_play_pause, data: { entity_id: media_player.clock } } }, on_long_press: { homeassistant.service: { service: media_player.turn_off, data: { entity_id: media_player.clock } } }, widgets: [{ label: { text: "\uF028", align: LEFT_MID, x: 8, text_color: 0x3A3A3C, text_font: roboto_22 } }, { label: { text: "Sovrum", align: LEFT_MID, x: 40, text_color: 0xFFFFFF, text_font: roboto_14 } }, { label: { id: lbl_mp_sovrum, align: RIGHT_MID, x: -8, text_color: 0x8E8E93, text_font: roboto_12, text: "-" } }] }
               - obj: { width: 460, height: 44, styles: style_card, on_press: { homeassistant.service: { service: media_player.media_play_pause, data: { entity_id: media_player.gastrum } } }, on_long_press: { homeassistant.service: { service: media_player.turn_off, data: { entity_id: media_player.gastrum } } }, widgets: [{ label: { text: "\uF028", align: LEFT_MID, x: 8, text_color: 0x3A3A3C, text_font: roboto_22 } }, { label: { text: "Badrum", align: LEFT_MID, x: 40, text_color: 0xFFFFFF, text_font: roboto_14 } }, { label: { id: lbl_mp_badrum, align: RIGHT_MID, x: -8, text_color: 0x8E8E93, text_font: roboto_12, text: "-" } }] }
               - obj: { width: 460, height: 44, styles: style_card, on_press: { homeassistant.service: { service: media_player.media_play_pause, data: { entity_id: media_player.top_point } } }, on_long_press: { homeassistant.service: { service: media_player.turn_off, data: { entity_id: media_player.top_point } } }, widgets: [{ label: { text: "\uF028", align: LEFT_MID, x: 8, text_color: 0x3A3A3C, text_font: roboto_22 } }, { label: { text: "Hall", align: LEFT_MID, x: 40, text_color: 0xFFFFFF, text_font: roboto_14 } }, { label: { id: lbl_mp_hall, align: RIGHT_MID, x: -8, text_color: 0x8E8E93, text_font: roboto_12, text: "-" } }] }
               - obj: { width: 460, height: 44, styles: style_card, on_press: { homeassistant.service: { service: media_player.media_play_pause, data: { entity_id: media_player.entre } } }, on_long_press: { homeassistant.service: { service: media_player.turn_off, data: { entity_id: media_player.entre } } }, widgets: [{ label: { text: "\uF028", align: LEFT_MID, x: 8, text_color: 0x3A3A3C, text_font: roboto_22 } }, { label: { text: "Gästrum", align: LEFT_MID, x: 40, text_color: 0xFFFFFF, text_font: roboto_14 } }, { label: { id: lbl_mp_gastrum, align: RIGHT_MID, x: -8, text_color: 0x8E8E93, text_font: roboto_12, text: "-" } }] }
               - obj: { width: 460, height: 44, styles: style_card, on_press: { homeassistant.service: { service: media_player.media_play_pause, data: { entity_id: media_player.nest } } }, on_long_press: { homeassistant.service: { service: media_player.turn_off, data: { entity_id: media_player.nest } } }, widgets: [{ label: { text: "\uF028", align: LEFT_MID, x: 8, text_color: 0x3A3A3C, text_font: roboto_22 } }, { label: { text: "Kontor", align: LEFT_MID, x: 40, text_color: 0xFFFFFF, text_font: roboto_14 } }, { label: { id: lbl_mp_kontor, align: RIGHT_MID, x: -8, text_color: 0x8E8E93, text_font: roboto_12, text: "-" } }] }
               # Gatuplan
-              - label: { id: lbl_sec_m_gatuplan, text: "Gatuplan", x: 8, text_color: 0x8E8E93, text_font: roboto_14 }
+              - label: { id: lbl_sec_m_gatuplan, text: "${str_ground_floor}", x: 8, text_color: 0x8E8E93, text_font: roboto_14 }
               - obj: { width: 460, height: 44, styles: style_card, on_press: { homeassistant.service: { service: media_player.media_play_pause, data: { entity_id: media_player.tvn_i_koket_3 } } }, on_long_press: { homeassistant.service: { service: media_player.turn_off, data: { entity_id: media_player.tvn_i_koket_3 } } }, widgets: [{ label: { text: "\uF26C", align: LEFT_MID, x: 8, text_color: 0x3A3A3C, text_font: roboto_22 } }, { label: { text: "Kök (TV)", align: LEFT_MID, x: 40, text_color: 0xFFFFFF, text_font: roboto_14 } }, { label: { id: lbl_mp_kok, align: RIGHT_MID, x: -8, text_color: 0x8E8E93, text_font: roboto_12, text: "-" } }] }
               - obj: { width: 460, height: 44, styles: style_card, on_press: { homeassistant.service: { service: media_player.media_play_pause, data: { entity_id: media_player.pixel_tablet } } }, on_long_press: { homeassistant.service: { service: media_player.turn_off, data: { entity_id: media_player.pixel_tablet } } }, widgets: [{ label: { text: "\uF10A", align: LEFT_MID, x: 8, text_color: 0x3A3A3C, text_font: roboto_22 } }, { label: { text: "Kök (Tablet)", align: LEFT_MID, x: 40, text_color: 0xFFFFFF, text_font: roboto_14 } }, { label: { id: lbl_mp_kok_tablet, align: RIGHT_MID, x: -8, text_color: 0x8E8E93, text_font: roboto_12, text: "-" } }] }
               - obj: { width: 460, height: 44, styles: style_card, on_press: { homeassistant.service: { service: media_player.media_play_pause, data: { entity_id: media_player.kok_point } } }, on_long_press: { homeassistant.service: { service: media_player.turn_off, data: { entity_id: media_player.kok_point } } }, widgets: [{ label: { text: "\uF028", align: LEFT_MID, x: 8, text_color: 0x3A3A3C, text_font: roboto_22 } }, { label: { text: "Entre", align: LEFT_MID, x: 40, text_color: 0xFFFFFF, text_font: roboto_14 } }, { label: { id: lbl_mp_entre, align: RIGHT_MID, x: -8, text_color: 0x8E8E93, text_font: roboto_12, text: "-" } }] }
@@ -2306,12 +2432,12 @@ lvgl:
               - obj: { width: 460, height: 44, styles: style_card, on_press: { homeassistant.service: { service: media_player.media_play_pause, data: { entity_id: media_player.stereo } } }, on_long_press: { homeassistant.service: { service: media_player.media_next_track, data: { entity_id: media_player.stereo } } }, widgets: [{ label: { text: "\uF001", align: LEFT_MID, x: 8, text_color: 0x3A3A3C, text_font: roboto_22 } }, { label: { text: "Stereo", align: LEFT_MID, x: 40, text_color: 0xFFFFFF, text_font: roboto_14 } }, { label: { id: lbl_mp_stereo, align: RIGHT_MID, x: -8, text_color: 0x8E8E93, text_font: roboto_12, text: "-" } }] }
               - obj: { width: 460, height: 44, styles: style_card, on_press: { homeassistant.service: { service: media_player.media_play_pause, data: { entity_id: media_player.garage_point } } }, on_long_press: { homeassistant.service: { service: media_player.turn_off, data: { entity_id: media_player.garage_point } } }, widgets: [{ label: { text: "\uF028", align: LEFT_MID, x: 8, text_color: 0x3A3A3C, text_font: roboto_22 } }, { label: { text: "Garage", align: LEFT_MID, x: 40, text_color: 0xFFFFFF, text_font: roboto_14 } }, { label: { id: lbl_mp_garage, align: RIGHT_MID, x: -8, text_color: 0x8E8E93, text_font: roboto_12, text: "-" } }] }
               # Källare
-              - label: { id: lbl_sec_m_kallare, text: "Källare", x: 8, text_color: 0x8E8E93, text_font: roboto_14 }
+              - label: { id: lbl_sec_m_kallare, text: "${str_basement}", x: 8, text_color: 0x8E8E93, text_font: roboto_14 }
               - obj: { width: 460, height: 44, styles: style_card, on_press: { homeassistant.service: { service: media_player.media_play_pause, data: { entity_id: media_player.marantz_sr5015 } } }, on_long_press: { homeassistant.service: { service: media_player.turn_off, data: { entity_id: media_player.marantz_sr5015 } } }, widgets: [{ label: { text: "\uF008", align: LEFT_MID, x: 8, text_color: 0x3A3A3C, text_font: roboto_22 } }, { label: { text: "Bio / Marantz", align: LEFT_MID, x: 40, text_color: 0xFFFFFF, text_font: roboto_14 } }, { label: { id: lbl_mp_marantz, align: RIGHT_MID, x: -8, text_color: 0x8E8E93, text_font: roboto_12, text: "-" } }] }
-              - obj: { width: 460, height: 44, styles: style_card, on_press: { homeassistant.service: { service: media_player.media_play_pause, data: { entity_id: media_player.kallare } } }, on_long_press: { homeassistant.service: { service: media_player.turn_off, data: { entity_id: media_player.kallare } } }, widgets: [{ label: { text: "\uF028", align: LEFT_MID, x: 8, text_color: 0x3A3A3C, text_font: roboto_22 } }, { label: { text: "Källare", align: LEFT_MID, x: 40, text_color: 0xFFFFFF, text_font: roboto_14 } }, { label: { id: lbl_mp_kallare, align: RIGHT_MID, x: -8, text_color: 0x8E8E93, text_font: roboto_12, text: "-" } }] }
+              - obj: { width: 460, height: 44, styles: style_card, on_press: { homeassistant.service: { service: media_player.media_play_pause, data: { entity_id: media_player.kallare } } }, on_long_press: { homeassistant.service: { service: media_player.turn_off, data: { entity_id: media_player.kallare } } }, widgets: [{ label: { text: "\uF028", align: LEFT_MID, x: 8, text_color: 0x3A3A3C, text_font: roboto_22 } }, { label: { text: "${str_basement}", align: LEFT_MID, x: 40, text_color: 0xFFFFFF, text_font: roboto_14 } }, { label: { id: lbl_mp_kallare, align: RIGHT_MID, x: -8, text_color: 0x8E8E93, text_font: roboto_12, text: "-" } }] }
               - obj: { width: 460, height: 44, styles: style_card, on_press: { homeassistant.service: { service: media_player.media_play_pause, data: { entity_id: media_player.kontor_mini } } }, on_long_press: { homeassistant.service: { service: media_player.turn_off, data: { entity_id: media_player.kontor_mini } } }, widgets: [{ label: { text: "\uF028", align: LEFT_MID, x: 8, text_color: 0x3A3A3C, text_font: roboto_22 } }, { label: { text: "Tvätt", align: LEFT_MID, x: 40, text_color: 0xFFFFFF, text_font: roboto_14 } }, { label: { id: lbl_mp_tvatt, align: RIGHT_MID, x: -8, text_color: 0x8E8E93, text_font: roboto_12, text: "-" } }] }
               # Groups
-              - label: { text: "Grupper", x: 8, text_color: 0x8E8E93, text_font: roboto_14 }
+              - label: { text: "${str_groups}", x: 8, text_color: 0x8E8E93, text_font: roboto_14 }
               - obj: { width: 460, height: 44, styles: style_card, on_press: { homeassistant.service: { service: media_player.media_play_pause, data: { entity_id: media_player.surround } } }, on_long_press: { homeassistant.service: { service: media_player.turn_off, data: { entity_id: media_player.surround } } }, widgets: [{ label: { text: "\uF028", align: LEFT_MID, x: 8, text_color: 0x3A3A3C, text_font: roboto_22 } }, { label: { text: "Surround", align: LEFT_MID, x: 40, text_color: 0xFFFFFF, text_font: roboto_14 } }, { label: { id: lbl_mp_surround, align: RIGHT_MID, x: -8, text_color: 0x8E8E93, text_font: roboto_12, text: "-" } }] }
               - obj: { width: 460, height: 44, styles: style_card, on_press: { homeassistant.service: { service: media_player.media_play_pause, data: { entity_id: media_player.huset } } }, on_long_press: { homeassistant.service: { service: media_player.media_next_track, data: { entity_id: media_player.huset } } }, widgets: [{ label: { text: "\uF028", align: LEFT_MID, x: 8, text_color: 0x3A3A3C, text_font: roboto_22 } }, { label: { text: "Huset", align: LEFT_MID, x: 40, text_color: 0xFFFFFF, text_font: roboto_14 } }, { label: { id: lbl_mp_huset, align: RIGHT_MID, x: -8, text_color: 0x8E8E93, text_font: roboto_12, text: "-" } }] }
 
@@ -2331,10 +2457,10 @@ lvgl:
             on_press: { lvgl.page.show: page_home }
             widgets:
               - label: { text: "\uF053", align: CENTER, text_color: 0x30D158, text_font: roboto_18 }
-        - label: { id: lbl_hdr_energy, text: "Energi", align: TOP_MID, y: 16, text_color: 0xFFFFFF, text_font: roboto_28 }
+        - label: { id: lbl_hdr_energy, text: "${str_energy}", align: TOP_MID, y: 16, text_color: 0xFFFFFF, text_font: roboto_28 }
         - label: { text: "\uF0E7", align: TOP_MID, y: 50, text_color: 0xFFD60A, text_font: roboto_48 }
         - label: { id: lbl_energy_big, align: TOP_MID, y: 100, text_color: 0xFFFFFF, text_font: roboto_48, text: "-" }
-        - label: { text: "accumulated today", align: TOP_MID, y: 150, text_color: 0x8E8E93, text_font: roboto_14 }
+        - label: { text: "${str_accumulated}", align: TOP_MID, y: 150, text_color: 0x8E8E93, text_font: roboto_14 }
         - obj:
             id: rc_energy
             align: TOP_MID
@@ -2347,12 +2473,12 @@ lvgl:
             pad_all: 0
             layout: { type: FLEX, flex_flow: COLUMN, pad_row: 6 }
             widgets:
-              - obj: { width: 460, height: 44, styles: style_card, widgets: [{ label: { text: "Power now", align: LEFT_MID, x: 12, text_color: 0xFFFFFF, text_font: roboto_14 } }, { label: { id: lbl_power_now, align: RIGHT_MID, x: -12, text_color: 0xFFD60A, text_font: roboto_16, text: "-" } }] }
-              - obj: { width: 460, height: 44, styles: style_card, widgets: [{ label: { text: "Price now", align: LEFT_MID, x: 12, text_color: 0xFFFFFF, text_font: roboto_14 } }, { label: { id: lbl_en_price, align: RIGHT_MID, x: -12, text_color: 0x8E8E93, text_font: roboto_16, text: "-" } }] }
-              - obj: { width: 460, height: 44, styles: style_card, widgets: [{ label: { text: "Cost today", align: LEFT_MID, x: 12, text_color: 0xFFFFFF, text_font: roboto_14 } }, { label: { id: lbl_en_cost_today, align: RIGHT_MID, x: -12, text_color: 0x8E8E93, text_font: roboto_16, text: "-" } }] }
-              - obj: { width: 460, height: 44, styles: style_card, widgets: [{ label: { text: "Cost this month", align: LEFT_MID, x: 12, text_color: 0xFFFFFF, text_font: roboto_14 } }, { label: { id: lbl_en_cost_month, align: RIGHT_MID, x: -12, text_color: 0x8E8E93, text_font: roboto_16, text: "-" } }] }
-              - obj: { width: 460, height: 44, styles: style_card, widgets: [{ label: { text: "Peak today", align: LEFT_MID, x: 12, text_color: 0xFFFFFF, text_font: roboto_14 } }, { label: { id: lbl_en_peak, align: RIGHT_MID, x: -12, text_color: 0x8E8E93, text_font: roboto_16, text: "-" } }] }
-              - obj: { width: 460, height: 44, styles: style_card, widgets: [{ label: { text: "Phase current", align: LEFT_MID, x: 12, text_color: 0xFFFFFF, text_font: roboto_14 } }, { label: { id: lbl_en_phases, align: RIGHT_MID, x: -12, text_color: 0x8E8E93, text_font: roboto_14, text: "-" } }] }
+              - obj: { width: 460, height: 44, styles: style_card, widgets: [{ label: { text: "${str_power_now}", align: LEFT_MID, x: 12, text_color: 0xFFFFFF, text_font: roboto_14 } }, { label: { id: lbl_power_now, align: RIGHT_MID, x: -12, text_color: 0xFFD60A, text_font: roboto_16, text: "-" } }] }
+              - obj: { width: 460, height: 44, styles: style_card, widgets: [{ label: { text: "${str_price_now}", align: LEFT_MID, x: 12, text_color: 0xFFFFFF, text_font: roboto_14 } }, { label: { id: lbl_en_price, align: RIGHT_MID, x: -12, text_color: 0x8E8E93, text_font: roboto_16, text: "-" } }] }
+              - obj: { width: 460, height: 44, styles: style_card, widgets: [{ label: { text: "${str_cost_today}", align: LEFT_MID, x: 12, text_color: 0xFFFFFF, text_font: roboto_14 } }, { label: { id: lbl_en_cost_today, align: RIGHT_MID, x: -12, text_color: 0x8E8E93, text_font: roboto_16, text: "-" } }] }
+              - obj: { width: 460, height: 44, styles: style_card, widgets: [{ label: { text: "${str_cost_month}", align: LEFT_MID, x: 12, text_color: 0xFFFFFF, text_font: roboto_14 } }, { label: { id: lbl_en_cost_month, align: RIGHT_MID, x: -12, text_color: 0x8E8E93, text_font: roboto_16, text: "-" } }] }
+              - obj: { width: 460, height: 44, styles: style_card, widgets: [{ label: { text: "${str_peak_today}", align: LEFT_MID, x: 12, text_color: 0xFFFFFF, text_font: roboto_14 } }, { label: { id: lbl_en_peak, align: RIGHT_MID, x: -12, text_color: 0x8E8E93, text_font: roboto_16, text: "-" } }] }
+              - obj: { width: 460, height: 44, styles: style_card, widgets: [{ label: { text: "${str_phase_current}", align: LEFT_MID, x: 12, text_color: 0xFFFFFF, text_font: roboto_14 } }, { label: { id: lbl_en_phases, align: RIGHT_MID, x: -12, text_color: 0x8E8E93, text_font: roboto_14, text: "-" } }] }
 
     # ===============================================================
     # POSTBOX
@@ -2370,7 +2496,7 @@ lvgl:
             on_press: { lvgl.page.show: page_home }
             widgets:
               - label: { text: "\uF053", align: CENTER, text_color: 0x30D158, text_font: roboto_18 }
-        - label: { text: "Postlådan", align: TOP_MID, y: 16, text_color: 0xFFFFFF, text_font: roboto_28 }
+        - label: { text: "${str_postbox}", align: TOP_MID, y: 16, text_color: 0xFFFFFF, text_font: roboto_28 }
         - obj:
             id: card_post_lucka
             align: TOP_MID
@@ -2380,7 +2506,7 @@ lvgl:
             styles: style_card
             widgets:
               - label: { text: "\uF0E0", align: LEFT_MID, x: 8, text_color: 0xFFFFFF, text_font: roboto_28 }
-              - label: { text: "Lucka", align: LEFT_MID, x: 52, text_color: 0xFFFFFF, text_font: roboto_18 }
+              - label: { text: "${str_flap}", align: LEFT_MID, x: 52, text_color: 0xFFFFFF, text_font: roboto_18 }
               - label: { id: lbl_d_lucka, align: RIGHT_MID, x: -8, text_color: 0x8E8E93, text_font: roboto_16, text: "..." }
         - obj:
             id: card_post_dorr
@@ -2391,7 +2517,7 @@ lvgl:
             styles: style_card
             widgets:
               - label: { text: "\uF466", align: LEFT_MID, x: 8, text_color: 0xFFFFFF, text_font: roboto_28 }
-              - label: { text: "Dörr", align: LEFT_MID, x: 52, text_color: 0xFFFFFF, text_font: roboto_18 }
+              - label: { text: "${str_postbox_door}", align: LEFT_MID, x: 52, text_color: 0xFFFFFF, text_font: roboto_18 }
               - label: { id: lbl_d_dorr, align: RIGHT_MID, x: -8, text_color: 0x8E8E93, text_font: roboto_16, text: "..." }
 
 
@@ -2420,6 +2546,7 @@ lvgl:
               - obj: { width: 135, height: 70, styles: style_btn_off, on_press: { homeassistant.service: { service: light.toggle, data: { entity_id: light.lightbulb } } }, widgets: [{ label: { id: ico_landing, text: "\uF0EB", align: TOP_MID, text_color: 0x3A3A3C, text_font: roboto_24 } }, { label: { text: "Landing", align: BOTTOM_MID, text_color: 0xFFFFFF, text_font: roboto_14 } }] }
               - obj: { width: 135, height: 70, styles: style_btn_off, on_press: { homeassistant.service: { service: light.toggle, data: { entity_id: light.trappa_upp } } }, widgets: [{ label: { id: ico_trappa_upp, text: "\uF0EB", align: TOP_MID, text_color: 0x3A3A3C, text_font: roboto_24 } }, { label: { text: "Trappa", align: BOTTOM_MID, text_color: 0xFFFFFF, text_font: roboto_14 } }] }
               - obj: { width: 135, height: 70, styles: style_btn_off, on_press: { homeassistant.service: { service: switch.toggle, data: { entity_id: "switch.rfhub_7c2c67b18c28_telldus_remote_3aac000_switch_3" } } }, widgets: [{ label: { id: ico_wifi_hall, text: "\uF1EB", align: TOP_MID, text_color: 0x3A3A3C, text_font: roboto_24 } }, { label: { text: "Wifi", align: BOTTOM_MID, text_color: 0xFFFFFF, text_font: roboto_14 } }] }
+        - obj: { id: rb_scene_hall, x: 16, y: 350, width: 220, height: 44, styles: style_card, on_press: { homeassistant.service: { service: scene.turn_on, data: { entity_id: scene.hall_av } } }, widgets: [{ label: { text: "\uF53F", align: LEFT_MID, x: 8, text_color: 0xBF5AF2, text_font: roboto_22 } }, { label: { text: "Hall av", align: LEFT_MID, x: 36, text_color: 0xFFFFFF, text_font: roboto_14 } }] }
 
     # --- Sovrum (Säng, Mys, Cortina, Kneippen + temp) ---
         - obj: { align: BOTTOM_MID, y: -8, width: 450, height: 44, styles: style_card, on_press: { homeassistant.service: { service: media_player.media_play_pause, data: { entity_id: media_player.top_point } } }, on_long_press: { homeassistant.service: { service: media_player.turn_off, data: { entity_id: media_player.top_point } } }, widgets: [{ label: { id: ico_rd_mp_hall, text: "\uF028", align: LEFT_MID, x: 8, text_color: 0x3A3A3C, text_font: roboto_18 } }, { label: { text: "Top Point", align: LEFT_MID, x: 36, text_color: 0xFFFFFF, text_font: roboto_12 } }, { label: { id: lbl_rd_mp_hall, align: RIGHT_MID, x: -8, text_color: 0x8E8E93, text_font: roboto_12, text: "-" } }] }
@@ -2480,6 +2607,8 @@ lvgl:
               - obj: { width: 135, height: 70, styles: style_btn_off, on_press: { homeassistant.service: { service: light.toggle, data: { entity_id: light.lampa_56 } } }, on_long_press: { then: [lambda: 'id(light_page_ready) = false; id(light_from_lights_page) = false; id(selected_light_id) = "light.lampa_56"; id(selected_light_name) = "Badrumskåp";', script.execute: show_light_control] }, widgets: [{ label: { id: ico_badrumskap, text: "\uF0EB", align: TOP_MID, text_color: 0x3A3A3C, text_font: roboto_24 } }, { label: { text: "Skåp", align: BOTTOM_MID, text_color: 0xFFFFFF, text_font: roboto_14 } }] }
 
     # --- Gästrum (temp + presence + cam + Gästtak) ---
+        - obj: { id: rb_scene_bad_nodig, x: 16, y: 358, width: 220, height: 44, styles: style_card, on_press: { homeassistant.service: { service: scene.turn_on, data: { entity_id: scene.bad_nodig } } }, widgets: [{ label: { text: "\uF53F", align: LEFT_MID, x: 8, text_color: 0xBF5AF2, text_font: roboto_22 } }, { label: { text: "Bad Nödig", align: LEFT_MID, x: 36, text_color: 0xFFFFFF, text_font: roboto_14 } }] }
+        - obj: { id: rb_scene_onodig, x: 246, y: 358, width: 220, height: 44, styles: style_card, on_press: { homeassistant.service: { service: scene.turn_on, data: { entity_id: scene.onodig } } }, widgets: [{ label: { text: "\uF53F", align: LEFT_MID, x: 8, text_color: 0xBF5AF2, text_font: roboto_22 } }, { label: { text: "Onödig", align: LEFT_MID, x: 36, text_color: 0xFFFFFF, text_font: roboto_14 } }] }
         - obj: { align: BOTTOM_MID, y: -8, width: 450, height: 44, styles: style_card, on_press: { homeassistant.service: { service: media_player.media_play_pause, data: { entity_id: media_player.gastrum } } }, on_long_press: { homeassistant.service: { service: media_player.turn_off, data: { entity_id: media_player.gastrum } } }, widgets: [{ label: { id: ico_rd_mp_badrum, text: "\uF028", align: LEFT_MID, x: 8, text_color: 0x3A3A3C, text_font: roboto_18 } }, { label: { text: "Mini", align: LEFT_MID, x: 36, text_color: 0xFFFFFF, text_font: roboto_12 } }, { label: { id: lbl_rd_mp_badrum, align: RIGHT_MID, x: -8, text_color: 0x8E8E93, text_font: roboto_12, text: "-" } }] }
     - id: page_d_gastrum
       bg_color: 0x000000
@@ -2530,6 +2659,8 @@ lvgl:
               - obj: { width: 135, height: 70, styles: style_btn_off, on_press: { homeassistant.service: { service: fan.toggle, data: { entity_id: fan.cleverio_af_f100 } } }, widgets: [{ label: { id: ico_fan, text: "\uF863", align: TOP_MID, text_color: 0x3A3A3C, text_font: roboto_24 } }, { label: { text: "Fläkt", align: BOTTOM_MID, text_color: 0xFFFFFF, text_font: roboto_14 } }] }
 
     # --- Vardagsrum (temp + Tak-höger + Tak-vänster + Mys + Bäddsoffa) ---
+        - obj: { id: rb_scene_jobba_hemma, x: 16, y: 358, width: 220, height: 44, styles: style_card, on_press: { homeassistant.service: { service: scene.turn_on, data: { entity_id: scene.jobba_hemma } } }, widgets: [{ label: { text: "\uF53F", align: LEFT_MID, x: 8, text_color: 0xBF5AF2, text_font: roboto_22 } }, { label: { text: "Jobba hemma", align: LEFT_MID, x: 36, text_color: 0xFFFFFF, text_font: roboto_14 } }] }
+        - obj: { id: rb_scene_ledig, x: 246, y: 358, width: 220, height: 44, styles: style_card, on_press: { homeassistant.service: { service: scene.turn_on, data: { entity_id: scene.ledig } } }, widgets: [{ label: { text: "\uF53F", align: LEFT_MID, x: 8, text_color: 0xBF5AF2, text_font: roboto_22 } }, { label: { text: "Ledig", align: LEFT_MID, x: 36, text_color: 0xFFFFFF, text_font: roboto_14 } }] }
         - obj: { align: BOTTOM_MID, y: -8, width: 450, height: 44, styles: style_card, on_press: { homeassistant.service: { service: media_player.media_play_pause, data: { entity_id: media_player.nest } } }, on_long_press: { homeassistant.service: { service: media_player.turn_off, data: { entity_id: media_player.nest } } }, widgets: [{ label: { id: ico_rd_mp_kontor, text: "\uF028", align: LEFT_MID, x: 8, text_color: 0x3A3A3C, text_font: roboto_18 } }, { label: { text: "Nest", align: LEFT_MID, x: 36, text_color: 0xFFFFFF, text_font: roboto_12 } }, { label: { id: lbl_rd_mp_kontor, align: RIGHT_MID, x: -8, text_color: 0x8E8E93, text_font: roboto_12, text: "-" } }] }
     - id: page_d_vardagsrum
       bg_color: 0x000000
@@ -2560,6 +2691,8 @@ lvgl:
 
     # --- Entre (temp + Spottar) ---
     # --- Farstu ---
+        - obj: { id: rb_scene_filmtime, x: 16, y: 280, width: 220, height: 44, styles: style_card, on_press: { homeassistant.service: { service: scene.turn_on, data: { entity_id: scene.filmtime } } }, widgets: [{ label: { text: "\uF53F", align: LEFT_MID, x: 8, text_color: 0xBF5AF2, text_font: roboto_22 } }, { label: { text: "Filmtime", align: LEFT_MID, x: 36, text_color: 0xFFFFFF, text_font: roboto_14 } }] }
+        - obj: { id: rb_scene_vrum_av, x: 246, y: 280, width: 220, height: 44, styles: style_card, on_press: { homeassistant.service: { service: scene.turn_on, data: { entity_id: scene.vardagsrum_av } } }, widgets: [{ label: { text: "\uF53F", align: LEFT_MID, x: 8, text_color: 0xBF5AF2, text_font: roboto_22 } }, { label: { text: "Vrum av", align: LEFT_MID, x: 36, text_color: 0xFFFFFF, text_font: roboto_14 } }] }
         - obj: { align: BOTTOM_MID, y: -104, width: 450, height: 44, styles: style_card, on_press: { homeassistant.service: { service: media_player.media_play_pause, data: { entity_id: media_player.shield_android_tv } } }, on_long_press: { homeassistant.service: { service: media_player.turn_off, data: { entity_id: media_player.shield_android_tv } } }, widgets: [{ label: { id: ico_rd_mp_vrum_tv, text: "\uF26C", align: LEFT_MID, x: 8, text_color: 0x3A3A3C, text_font: roboto_18 } }, { label: { text: "Shield", align: LEFT_MID, x: 36, text_color: 0xFFFFFF, text_font: roboto_12 } }, { label: { id: lbl_rd_mp_vrum_tv, align: RIGHT_MID, x: -8, text_color: 0x8E8E93, text_font: roboto_12, text: "-" } }] }
         - obj: { align: BOTTOM_MID, y: -56, width: 450, height: 44, styles: style_card, on_press: { homeassistant.service: { service: media_player.media_play_pause, data: { entity_id: media_player.vardagsrum_home } } }, on_long_press: { homeassistant.service: { service: media_player.turn_off, data: { entity_id: media_player.vardagsrum_home } } }, widgets: [{ label: { id: ico_rd_mp_vrum_home, text: "\uF028", align: LEFT_MID, x: 8, text_color: 0x3A3A3C, text_font: roboto_18 } }, { label: { text: "Home", align: LEFT_MID, x: 36, text_color: 0xFFFFFF, text_font: roboto_12 } }, { label: { id: lbl_rd_mp_vrum_home, align: RIGHT_MID, x: -8, text_color: 0x8E8E93, text_font: roboto_12, text: "-" } }] }
         - obj: { align: BOTTOM_MID, y: -8, width: 450, height: 44, styles: style_card, on_press: { homeassistant.service: { service: media_player.media_play_pause, data: { entity_id: media_player.stereo } } }, on_long_press: { homeassistant.service: { service: media_player.media_next_track, data: { entity_id: media_player.stereo } } }, widgets: [{ label: { id: ico_rd_mp_vrum_stereo, text: "\uF001", align: LEFT_MID, x: 8, text_color: 0x3A3A3C, text_font: roboto_18 } }, { label: { text: "Stereo", align: LEFT_MID, x: 36, text_color: 0xFFFFFF, text_font: roboto_12 } }, { label: { id: lbl_rd_mp_vrum_stereo, align: RIGHT_MID, x: -8, text_color: 0x8E8E93, text_font: roboto_12, text: "-" } }] }
@@ -2585,9 +2718,11 @@ lvgl:
               - obj: { width: 135, height: 70, styles: style_btn_off, on_press: { homeassistant.service: { service: light.toggle, data: { entity_id: light.lampa_55_2 } } }, on_long_press: { then: [lambda: 'id(light_page_ready) = false; id(light_from_lights_page) = false; id(selected_light_id) = "light.lampa_55_2"; id(selected_light_name) = "Ytterlampa";', script.execute: show_light_control] }, widgets: [{ label: { id: ico_ytterlampa, text: "\uF0EB", align: TOP_MID, text_color: 0x3A3A3C, text_font: roboto_24 } }, { label: { text: "Ytterlampa", align: BOTTOM_MID, text_color: 0xFFFFFF, text_font: roboto_14 } }] }
         - label: { text: "Postlåda", align: TOP_LEFT, x: 20, y: 190, text_color: 0x8E8E93, text_font: roboto_14 }
         - label: { id: ico_post_lucka, text: "\uF0E0", align: TOP_LEFT, x: 24, y: 216, text_color: 0x3A3A3C, text_font: roboto_22 }
-        - label: { id: lbl_post_lucka, text: "Lucka: -", align: TOP_LEFT, x: 56, y: 218, text_color: 0xFFFFFF, text_font: roboto_14 }
+        - label: { id: lbl_post_lucka, text: "${str_postbox_flap}: -", align: TOP_LEFT, x: 56, y: 218, text_color: 0xFFFFFF, text_font: roboto_14 }
         - label: { id: ico_post_dorr, text: "\uF0E0", align: TOP_LEFT, x: 24, y: 250, text_color: 0x3A3A3C, text_font: roboto_22 }
-        - label: { id: lbl_post_dorr, text: "Dörr: -", align: TOP_LEFT, x: 56, y: 252, text_color: 0xFFFFFF, text_font: roboto_14 }
+        - label: { id: lbl_post_dorr, text: "${str_postbox_door}: -", align: TOP_LEFT, x: 56, y: 252, text_color: 0xFFFFFF, text_font: roboto_14 }
+        - obj: { id: rb_scene_farstu_av, x: 16, y: 320, width: 220, height: 44, styles: style_card, on_press: { homeassistant.service: { service: scene.turn_on, data: { entity_id: scene.farstu_av } } }, widgets: [{ label: { text: "\uF53F", align: LEFT_MID, x: 8, text_color: 0xBF5AF2, text_font: roboto_22 } }, { label: { text: "Farstu av", align: LEFT_MID, x: 36, text_color: 0xFFFFFF, text_font: roboto_14 } }] }
+        - obj: { id: rb_scene_lamnar, x: 246, y: 320, width: 220, height: 44, styles: style_card, on_press: { homeassistant.service: { service: scene.turn_on, data: { entity_id: scene.lamnar_huset } } }, widgets: [{ label: { text: "\uF53F", align: LEFT_MID, x: 8, text_color: 0xBF5AF2, text_font: roboto_22 } }, { label: { text: "Lämnar huset", align: LEFT_MID, x: 36, text_color: 0xFFFFFF, text_font: roboto_14 } }] }
 
     - id: page_d_entre
       bg_color: 0x000000
@@ -2641,6 +2776,7 @@ lvgl:
               - obj: { width: 135, height: 70, styles: style_btn_off, on_press: { homeassistant.service: { service: light.toggle, data: { entity_id: light.rela } } }, on_long_press: { then: [lambda: 'id(light_page_ready) = false; id(light_from_lights_page) = false; id(selected_light_id) = "light.rela"; id(selected_light_name) = "Relä";', script.execute: show_light_control] }, widgets: [{ label: { id: ico_rela, text: "\uF0EB", align: TOP_MID, text_color: 0x3A3A3C, text_font: roboto_24 } }, { label: { text: "Relä", align: BOTTOM_MID, text_color: 0xFFFFFF, text_font: roboto_14 } }] }
 
     # --- Gästtoa (temp + Toalampa + presence) ---
+        - obj: { id: rb_scene_slack_kok, x: 16, y: 280, width: 220, height: 44, styles: style_card, on_press: { homeassistant.service: { service: scene.turn_on, data: { entity_id: scene.slack_koket } } }, widgets: [{ label: { text: "\uF53F", align: LEFT_MID, x: 8, text_color: 0xBF5AF2, text_font: roboto_22 } }, { label: { text: "Släck köket", align: LEFT_MID, x: 36, text_color: 0xFFFFFF, text_font: roboto_14 } }] }
         - obj: { align: BOTTOM_MID, y: -104, width: 450, height: 44, styles: style_card, on_press: { homeassistant.service: { service: media_player.media_play_pause, data: { entity_id: media_player.tvn_i_koket_3 } } }, on_long_press: { homeassistant.service: { service: media_player.turn_off, data: { entity_id: media_player.tvn_i_koket_3 } } }, widgets: [{ label: { id: ico_rd_mp_kok_tv, text: "\uF26C", align: LEFT_MID, x: 8, text_color: 0x3A3A3C, text_font: roboto_18 } }, { label: { text: "TV", align: LEFT_MID, x: 36, text_color: 0xFFFFFF, text_font: roboto_12 } }, { label: { id: lbl_rd_mp_kok_tv, align: RIGHT_MID, x: -8, text_color: 0x8E8E93, text_font: roboto_12, text: "-" } }] }
         - obj: { align: BOTTOM_MID, y: -56, width: 450, height: 44, styles: style_card, on_press: { homeassistant.service: { service: media_player.media_play_pause, data: { entity_id: media_player.pixel_tablet } } }, on_long_press: { homeassistant.service: { service: media_player.turn_off, data: { entity_id: media_player.pixel_tablet } } }, widgets: [{ label: { id: ico_rd_mp_kok_tablet, text: "\uF10A", align: LEFT_MID, x: 8, text_color: 0x3A3A3C, text_font: roboto_18 } }, { label: { text: "Tablet", align: LEFT_MID, x: 36, text_color: 0xFFFFFF, text_font: roboto_12 } }, { label: { id: lbl_rd_mp_kok_tablet, align: RIGHT_MID, x: -8, text_color: 0x8E8E93, text_font: roboto_12, text: "-" } }] }
         - obj: { align: BOTTOM_MID, y: -8, width: 450, height: 44, styles: style_card, on_press: { homeassistant.service: { service: media_player.media_play_pause, data: { entity_id: media_player.stereo } } }, on_long_press: { homeassistant.service: { service: media_player.media_next_track, data: { entity_id: media_player.stereo } } }, widgets: [{ label: { id: ico_rd_mp_kok_stereo, text: "\uF001", align: LEFT_MID, x: 8, text_color: 0x3A3A3C, text_font: roboto_18 } }, { label: { text: "Stereo", align: LEFT_MID, x: 36, text_color: 0xFFFFFF, text_font: roboto_12 } }, { label: { id: lbl_rd_mp_kok_stereo, align: RIGHT_MID, x: -8, text_color: 0x8E8E93, text_font: roboto_12, text: "-" } }] }
@@ -2656,6 +2792,7 @@ lvgl:
         - label: { id: lbl_pax_toa, text: "-", align: TOP_LEFT, x: 56, y: 138, text_color: 0xFFFFFF, text_font: roboto_14 }
         - obj: { id: rb_boost_toa, x: 280, y: 130, width: 160, height: 44, styles: style_btn_off, on_press: { homeassistant.service: { service: switch.toggle, data: { entity_id: switch.toa_boostmode } } }, widgets: [{ label: { id: ico_boost_toa, text: "\uF863", align: LEFT_MID, x: 10, text_color: 0x3A3A3C, text_font: roboto_18 } }, { label: { text: "Boost", align: LEFT_MID, x: 36, text_color: 0xFFFFFF, text_font: roboto_12 } }] }
         - obj: { id: rb_toalampa, x: 20, y: 200, width: 160, height: 70, styles: style_btn_off, on_press: { homeassistant.service: { service: light.toggle, data: { entity_id: light.ljuskalla_48_6 } } }, on_long_press: { then: [lambda: 'id(light_page_ready) = false; id(light_from_lights_page) = false; id(selected_light_id) = "light.ljuskalla_48_6"; id(selected_light_name) = "Toalampa";', script.execute: show_light_control] }, widgets: [{ label: { id: ico_toalampa, text: "\uF0EB", align: TOP_MID, text_color: 0x3A3A3C, text_font: roboto_22 } }, { label: { text: "Toalampa", align: BOTTOM_MID, text_color: 0xFFFFFF, text_font: roboto_12 } }] }
+        - obj: { id: rb_scene_gasttoa, x: 16, y: 350, width: 220, height: 44, styles: style_card, on_press: { homeassistant.service: { service: scene.turn_on, data: { entity_id: scene.ny_scen } } }, widgets: [{ label: { text: "\uF53F", align: LEFT_MID, x: 8, text_color: 0xBF5AF2, text_font: roboto_22 } }, { label: { text: "Gästtoa", align: LEFT_MID, x: 36, text_color: 0xFFFFFF, text_font: roboto_14 } }] }
 
     # --- Altan (temp only) ---
     - id: page_d_altan
@@ -2735,7 +2872,7 @@ lvgl:
 
     # --- Hobbyrum ---
         - obj: { align: BOTTOM_MID, y: -56, width: 450, height: 44, styles: style_card, on_press: { homeassistant.service: { service: media_player.media_play_pause, data: { entity_id: media_player.marantz_sr5015 } } }, on_long_press: { homeassistant.service: { service: media_player.turn_off, data: { entity_id: media_player.marantz_sr5015 } } }, widgets: [{ label: { id: ico_rd_mp_kallare_bio, text: "\uF008", align: LEFT_MID, x: 8, text_color: 0x3A3A3C, text_font: roboto_18 } }, { label: { text: "Bio / Marantz", align: LEFT_MID, x: 36, text_color: 0xFFFFFF, text_font: roboto_12 } }, { label: { id: lbl_rd_mp_kallare_bio, align: RIGHT_MID, x: -8, text_color: 0x8E8E93, text_font: roboto_12, text: "-" } }] }
-        - obj: { align: BOTTOM_MID, y: -8, width: 450, height: 44, styles: style_card, on_press: { homeassistant.service: { service: media_player.media_play_pause, data: { entity_id: media_player.kallare } } }, on_long_press: { homeassistant.service: { service: media_player.turn_off, data: { entity_id: media_player.kallare } } }, widgets: [{ label: { id: ico_rd_mp_kallare, text: "\uF028", align: LEFT_MID, x: 8, text_color: 0x3A3A3C, text_font: roboto_18 } }, { label: { text: "Källare", align: LEFT_MID, x: 36, text_color: 0xFFFFFF, text_font: roboto_12 } }, { label: { id: lbl_rd_mp_kallare, align: RIGHT_MID, x: -8, text_color: 0x8E8E93, text_font: roboto_12, text: "-" } }] }
+        - obj: { align: BOTTOM_MID, y: -8, width: 450, height: 44, styles: style_card, on_press: { homeassistant.service: { service: media_player.media_play_pause, data: { entity_id: media_player.kallare } } }, on_long_press: { homeassistant.service: { service: media_player.turn_off, data: { entity_id: media_player.kallare } } }, widgets: [{ label: { id: ico_rd_mp_kallare, text: "\uF028", align: LEFT_MID, x: 8, text_color: 0x3A3A3C, text_font: roboto_18 } }, { label: { text: "${str_basement}", align: LEFT_MID, x: 36, text_color: 0xFFFFFF, text_font: roboto_12 } }, { label: { id: lbl_rd_mp_kallare, align: RIGHT_MID, x: -8, text_color: 0x8E8E93, text_font: roboto_12, text: "-" } }] }
     - id: page_d_hobby
       bg_color: 0x000000
       widgets:
@@ -2768,6 +2905,8 @@ lvgl:
               - obj: { width: 135, height: 70, styles: style_btn_off, on_press: { homeassistant.service: { service: light.toggle, data: { entity_id: light.lampa_55 } } }, on_long_press: { then: [lambda: 'id(light_page_ready) = false; id(light_from_lights_page) = false; id(selected_light_id) = "light.lampa_55"; id(selected_light_name) = "Dusch";', script.execute: show_light_control] }, widgets: [{ label: { id: ico_dusch, text: "\uF0EB", align: TOP_MID, text_color: 0x3A3A3C, text_font: roboto_24 } }, { label: { text: "Dusch", align: BOTTOM_MID, text_color: 0xFFFFFF, text_font: roboto_14 } }] }
               - obj: { width: 135, height: 70, styles: style_btn_off, on_press: { homeassistant.service: { service: light.toggle, data: { entity_id: light.ljuskalla_48_2 } } }, on_long_press: { then: [lambda: 'id(light_page_ready) = false; id(light_from_lights_page) = false; id(selected_light_id) = "light.ljuskalla_48_2"; id(selected_light_name) = "Strykbräda";', script.execute: show_light_control] }, widgets: [{ label: { id: ico_strykbrada, text: "\uF0EB", align: TOP_MID, text_color: 0x3A3A3C, text_font: roboto_24 } }, { label: { text: "Strykbräda", align: BOTTOM_MID, text_color: 0xFFFFFF, text_font: roboto_14 } }] }
               - obj: { width: 135, height: 70, styles: style_btn_off, on_press: { homeassistant.service: { service: light.toggle, data: { entity_id: light.lampa_54 } } }, on_long_press: { then: [lambda: 'id(light_page_ready) = false; id(light_from_lights_page) = false; id(selected_light_id) = "light.lampa_54"; id(selected_light_name) = "Bänk";', script.execute: show_light_control] }, widgets: [{ label: { id: ico_bank_tvatt, text: "\uF0EB", align: TOP_MID, text_color: 0x3A3A3C, text_font: roboto_24 } }, { label: { text: "Bänk", align: BOTTOM_MID, text_color: 0xFFFFFF, text_font: roboto_14 } }] }
+        - obj: { id: rb_scene_tvatta, x: 16, y: 358, width: 220, height: 44, styles: style_card, on_press: { homeassistant.service: { service: scene.turn_on, data: { entity_id: scene.tvatta } } }, widgets: [{ label: { text: "\uF53F", align: LEFT_MID, x: 8, text_color: 0xBF5AF2, text_font: roboto_22 } }, { label: { text: "Tvätta", align: LEFT_MID, x: 36, text_color: 0xFFFFFF, text_font: roboto_14 } }] }
+        - obj: { id: rb_scene_tvatta_inte, x: 246, y: 358, width: 220, height: 44, styles: style_card, on_press: { homeassistant.service: { service: scene.turn_on, data: { entity_id: scene.tvatta_inte } } }, widgets: [{ label: { text: "\uF53F", align: LEFT_MID, x: 8, text_color: 0xBF5AF2, text_font: roboto_22 } }, { label: { text: "Tvätta inte", align: LEFT_MID, x: 36, text_color: 0xFFFFFF, text_font: roboto_14 } }] }
         - obj: { align: BOTTOM_MID, y: -8, width: 450, height: 44, styles: style_card, on_press: { homeassistant.service: { service: media_player.media_play_pause, data: { entity_id: media_player.kontor_mini } } }, on_long_press: { homeassistant.service: { service: media_player.turn_off, data: { entity_id: media_player.kontor_mini } } }, widgets: [{ label: { id: ico_rd_mp_tvatt, text: "\uF028", align: LEFT_MID, x: 8, text_color: 0x3A3A3C, text_font: roboto_18 } }, { label: { text: "Tvätt", align: LEFT_MID, x: 36, text_color: 0xFFFFFF, text_font: roboto_12 } }, { label: { id: lbl_rd_mp_tvatt, align: RIGHT_MID, x: -8, text_color: 0x8E8E93, text_font: roboto_12, text: "-" } }] }
 
     # ===============================================================
@@ -3193,13 +3332,13 @@ interval:
       - lvgl.label.update: { id: lbl_rd_entre, text: !lambda 'if (id(temp_entre).has_state()) { auto s = str_sprintf("%.1f°", id(temp_entre).state); if (id(hum_entre).has_state()) s += str_sprintf(" · %.0f%%", id(hum_entre).state); return s; } return std::string("-");' }
       - lvgl.label.update: { id: lbl_rd_vardagsrum, text: !lambda 'if (id(temp_vardagsrum).has_state()) { auto s = str_sprintf("%.1f°", id(temp_vardagsrum).state); if (id(hum_vardagsrum).has_state()) s += str_sprintf(" · %.0f%%", id(hum_vardagsrum).state); return s; } return std::string("-");' }
       - lvgl.label.update: { id: lbl_rd_kok, text: !lambda 'if (id(temp_kok).has_state()) { auto s = str_sprintf("%.1f°", id(temp_kok).state); if (id(hum_kok).has_state()) s += str_sprintf(" · %.0f%%", id(hum_kok).state); return s; } return std::string("-");' }
-      - lvgl.label.update: { id: lbl_fridge_temps, text: !lambda 'std::string s; if (id(temp_fridge).has_state()) s += str_sprintf("Kyl %.0f°", id(temp_fridge).state); if (id(temp_freezer).has_state()) { if (!s.empty()) s += "  "; s += str_sprintf("Frys %.0f°", id(temp_freezer).state); } return s.empty() ? std::string("-") : s;' }
+      - lvgl.label.update: { id: lbl_fridge_temps, text: !lambda 'std::string s; if (id(temp_fridge).has_state()) s += str_sprintf("${str_fridge} %.0f°", id(temp_fridge).state); if (id(temp_freezer).has_state()) { if (!s.empty()) s += "  "; s += str_sprintf("${str_freezer} %.0f°", id(temp_freezer).state); } return s.empty() ? std::string("-") : s;' }
       - lvgl.label.update: { id: lbl_rd_gasttoa, text: !lambda 'if (id(temp_gasttoa).has_state()) { auto s = str_sprintf("%.1f°", id(temp_gasttoa).state); if (id(hum_gasttoa).has_state()) s += str_sprintf(" · %.0f%%", id(hum_gasttoa).state); return s; } return std::string("-");' }
       - lvgl.label.update: { id: lbl_rd_altan, text: !lambda 'if (id(temp_altan).has_state()) return str_sprintf("%.1f °C", id(temp_altan).state); return std::string("-");' }
       - lvgl.label.update: { id: lbl_rd_garage, text: !lambda 'if (id(temp_garage).has_state()) { auto s = str_sprintf("%.1f°", id(temp_garage).state); if (id(hum_garage).has_state()) s += str_sprintf(" · %.0f%%", id(hum_garage).state); return s; } return std::string("-");' }
       - lvgl.label.update: { id: lbl_rd_kallare, text: !lambda 'if (id(temp_kallare).has_state()) { auto s = str_sprintf("%.1f°", id(temp_kallare).state); if (id(hum_kallare).has_state()) s += str_sprintf(" · %.0f%%", id(hum_kallare).state); return s; } return std::string("-");' }
       - lvgl.label.update: { id: lbl_rd_tvattstuga, text: !lambda 'if (id(temp_tvattstuga).has_state()) { auto s = str_sprintf("%.1f°", id(temp_tvattstuga).state); if (id(hum_tvattstuga).has_state()) s += str_sprintf(" · %.0f%%", id(hum_tvattstuga).state); return s; } return std::string("-");' }
-      - lvgl.label.update: { id: lbl_avfuktare, text: !lambda 'if (id(power_avfuktare).has_state()) { float w = id(power_avfuktare).state; if (w > 10) return str_sprintf("Avfuktare: %.0f W", w); return std::string("Avfuktare: standby"); } return std::string("-");' }
+      - lvgl.label.update: { id: lbl_avfuktare, text: !lambda 'if (id(power_avfuktare).has_state()) { float w = id(power_avfuktare).state; if (w > 10) return str_sprintf("${str_dehumidifier}: %.0f W", w); return std::string("${str_dehumidifier_standby}"); } return std::string("-");' }
 
       # === Security detail ===
       - lvgl.label.update: { id: lbl_alarm_state, text: !lambda 'if (!id(alarm_state).has_state()) return std::string("..."); auto s=id(alarm_state).state; if(s=="disarmed") return std::string("Avlarmat"); if(s=="armed_away") return std::string("Larmat"); if(s=="armed_home") return std::string("Hemmaläge"); if(s=="armed_night") return std::string("Nattläge"); if(s=="arming") return std::string("Larmar..."); if(s=="pending") return std::string("Väntar"); if(s=="triggered") return std::string("UTLÖST!"); return s;' }

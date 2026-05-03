@@ -89,8 +89,11 @@ class YamlLayoutParser {
         // Parse Hasper config from YAML comment block (before any other processing)
         extractHasperConfig(yamlContent)
 
+        // Apply locale overrides to substitutions before resolving
+        val localized = applyLocaleOverrides(yamlContent)
+
         // Preprocess: resolve ESPHome substitutions
-        val resolved = resolveSubstitutions(yamlContent)
+        val resolved = resolveSubstitutions(localized)
 
         // Extract font definitions before stripping (font: section has id/size pairs)
         extractFontDefinitions(resolved)
@@ -486,6 +489,68 @@ class YamlLayoutParser {
             if (!skipping) result.appendLine(line)
         }
         return result.toString()
+    }
+
+    /**
+     * Apply locale overrides from hasper config.
+     * 1. Overrides substitution values in the YAML (for ${str_*} resolution)
+     * 2. Deep-merges nested config sections (display_strings, light_dialog,
+     *    postbox_labels) into _hasperConfig so native/Kotlin consumers get
+     *    the localized versions.
+     */
+    private fun applyLocaleOverrides(yaml: String): String {
+        val localeMap = _hasperConfig["locale"] as? Map<*, *> ?: return yaml
+        val lang = java.util.Locale.getDefault().language
+        val overrides = localeMap[lang] as? Map<*, *>
+        if (overrides == null) {
+            Log.d(TAG, "No locale overrides for '$lang'")
+            return yaml
+        }
+        Log.i(TAG, "Applying locale overrides for '$lang'")
+
+        // Deep-merge nested config sections into _hasperConfig
+        var configMerges = 0
+        for ((key, value) in overrides) {
+            if (value is Map<*, *>) {
+                val existing = _hasperConfig[key.toString()]
+                if (existing is Map<*, *>) {
+                    @Suppress("UNCHECKED_CAST")
+                    val merged = (existing as Map<String, Any>).toMutableMap()
+                    for ((k, v) in value) {
+                        merged[k.toString()] = v as Any
+                    }
+                    _hasperConfig[key.toString()] = merged
+                } else {
+                    @Suppress("UNCHECKED_CAST")
+                    _hasperConfig[key.toString()] = value as Any
+                }
+                configMerges++
+            }
+        }
+        if (configMerges > 0) {
+            Log.i(TAG, "Merged $configMerges config sections from locale '$lang'")
+        }
+
+        // Override substitution values in the YAML text
+        val subsOverrides = overrides.filter { it.value !is Map<*, *> }
+        if (subsOverrides.isEmpty()) return yaml
+
+        Log.i(TAG, "Applying ${subsOverrides.size} substitution overrides for '$lang'")
+        val lines = yaml.lines().toMutableList()
+        val subsStart = lines.indexOfFirst { it.trimStart().startsWith("substitutions:") }
+        if (subsStart < 0) return yaml
+
+        for (i in (subsStart + 1) until lines.size) {
+            val line = lines[i]
+            if (line.isNotEmpty() && !line[0].isWhitespace() && !line.startsWith("#")) break
+            val trimmed = line.trim()
+            if (trimmed.isEmpty() || trimmed.startsWith("#") || !trimmed.contains(':')) continue
+            val key = trimmed.substringBefore(':').trim()
+            val override = subsOverrides[key]?.toString() ?: continue
+            val indent = line.substring(0, line.indexOf(key))
+            lines[i] = "$indent$key: \"$override\""
+        }
+        return lines.joinToString("\n")
     }
 
     private fun resolveSubstitutions(yaml: String): String {
