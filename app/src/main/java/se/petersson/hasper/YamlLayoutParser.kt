@@ -277,6 +277,7 @@ class YamlLayoutParser {
             id.contains("fan") || id.contains("rpm") -> "${(800..2200).random()}"
             // Sensors with units
             id.startsWith("sensor.") -> when {
+                id.contains("now_playing") || id.contains("media") -> "Bohemian Rhapsody - Queen"
                 id.contains("battery") -> "${(40..100).random()}"
                 id.contains("illumin") || id.contains("lux") -> "${(50..500).random()}"
                 id.contains("pressure") -> "1013.${(0..9).random()}"
