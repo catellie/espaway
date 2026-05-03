@@ -39,6 +39,15 @@ class DemoMediaController {
     private val activeEntities = mutableSetOf<String>()
     private var extMediaShown = false
 
+    /** Seed with all media player entity IDs from a layout so demo data covers them all. */
+    fun seedEntities(allEntityIds: Set<String>) {
+        for (id in allEntityIds) {
+            if (id.startsWith("media_player.")) {
+                activeEntities.add(id)
+            }
+        }
+    }
+
     private val tickRunnable = object : Runnable {
         override fun run() {
             if (!isPlaying) return
@@ -128,30 +137,30 @@ class DemoMediaController {
         val parts = song.split(" - ", limit = 2)
         val title = parts[0]
         val artist = if (parts.size > 1) parts[1] else ""
+        val displayText = if (isPlaying) "$artist - $title" else ""
 
         for (entityId in activeEntities) {
             NativeBridge.updateEntityState(entityId, state)
+            // Push display text so any layout's entity bindings pick it up
+            if (displayText.isNotEmpty()) {
+                NativeBridge.updateEntityDisplayText(entityId, displayText)
+            }
         }
 
-        // Update media labels used by various layouts
+        // Layout-specific widget IDs (Wall Panel etc.)
         NativeBridge.updateWidgetText("media_title", title)
         NativeBridge.updateWidgetText("media_artist", artist)
-        // Wall panel uses lbl_media_playing / lbl_ext_media_playing for status text
         val statusText = if (isPlaying) "$title - $artist" else "Nothing Playing"
         NativeBridge.updateWidgetText("lbl_media_playing", statusText)
         NativeBridge.updateWidgetText("lbl_ext_media_playing", statusText)
 
-        // Show/hide external media controls when playing
         if (isPlaying && !extMediaShown) {
             NativeBridge.layoutShowWidget("obj_ext_media")
             NativeBridge.layoutShowWidget("lbl_ext_media_playing")
             extMediaShown = true
         }
 
-        // Volume bar
         NativeBridge.updateWidgetValue("bar_volume", volume)
-
-        // Progress as percentage for bars/sliders
         val pct = if (SONG_DURATION > 0) (positionSec * 100) / SONG_DURATION else 0
         NativeBridge.updateWidgetText("media_progress", "$pct")
         NativeBridge.updateWidgetText("media_position", formatTime(positionSec))

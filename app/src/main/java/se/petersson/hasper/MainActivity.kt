@@ -164,7 +164,7 @@ class MainActivity : AppCompatActivity() {
         // Connect to HA (skip in demo mode)
         if (viewModel.isDemoMode) {
             NativeBridge.updateStatusText(getString(R.string.demo_mode_status))
-            // Auto-start demo playback so the Media tile looks alive
+            // Auto-start demo playback -- entities were seeded during loadLayout()
             demoMedia.handleAction("media_player", "media_play", "media_player.demo")
         } else {
             viewModel.connectIfConfigured()
@@ -387,6 +387,8 @@ class MainActivity : AppCompatActivity() {
                 lightDialogStrings = parser.configMap("light_dialog")
                 // Push demo data so pages look populated without a real HA connection
                 parser.pushDemoData()
+                // Seed demo media with all media_player entities from this layout
+                demoMedia.seedEntities(parser.allEntityIds)
             } else if (yamlContent.contains("\ndisplay:") && yamlContent.contains("lambda:")) {
                 val parser = DisplayLambdaParser()
                 warnings = parser.parse(yamlContent)
