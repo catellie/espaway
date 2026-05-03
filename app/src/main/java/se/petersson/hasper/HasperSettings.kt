@@ -91,4 +91,8 @@ class HasperSettings(context: Context) {
     var showDemoLayouts: Boolean
         get() = prefs.getBoolean("show_demo_layouts", true)
         set(value) = prefs.edit { putBoolean("show_demo_layouts", value) }
+
+    var demoMode: Boolean
+        get() = prefs.getBoolean("demo_mode", false)
+        set(value) = prefs.edit { putBoolean("demo_mode", value) }
 }

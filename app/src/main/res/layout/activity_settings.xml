@@ -77,6 +77,15 @@
             android:text="@string/btn_connect"
             android:backgroundTint="@color/accent"
             android:textColor="@color/background"
+            android:layout_marginBottom="@dimen/spacing_md" />
+
+        <Button
+            android:id="@+id/btn_demo"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/btn_try_demo"
+            android:backgroundTint="@color/divider"
+            android:textColor="@color/text_secondary"
             android:layout_marginBottom="@dimen/spacing_xxl" />
 
         <!-- Panel Layouts -->

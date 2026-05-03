@@ -161,8 +161,12 @@ class MainActivity : AppCompatActivity() {
         // Start clock updates
         clockRunnable.run()
 
-        // Connect to HA
-        viewModel.connectIfConfigured()
+        // Connect to HA (skip in demo mode)
+        if (viewModel.isDemoMode) {
+            NativeBridge.updateStatusText(getString(R.string.demo_mode_status))
+        } else {
+            viewModel.connectIfConfigured()
+        }
 
         // Set indicator icon based on connection mode
         fun updateIndicatorIcon(isEspHome: Boolean) {

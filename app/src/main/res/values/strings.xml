@@ -9,6 +9,8 @@
     <string name="ha_token_label">Long-Lived Access Token</string>
     <string name="ha_token_hint">eyJhbGci…</string>
     <string name="btn_connect">Connect</string>
+    <string name="btn_try_demo">Try Demo</string>
+    <string name="demo_mode_status">Demo mode</string>
     <string name="status_fill_both_fields">Please fill in both fields</string>
     <string name="ha_disconnected">HA: Disconnected</string>
     <string name="ha_connecting">HA: Connecting…</string>

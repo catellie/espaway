@@ -85,6 +85,18 @@ class SettingsActivity : AppCompatActivity() {
             dashboardAuthGroup.visibility = View.VISIBLE
         }
 
+        // Try Demo button — launches MainActivity in demo mode (no HA needed)
+        val btnDemo = findViewById<Button>(R.id.btn_demo)
+        // Hide demo button if already configured with real credentials
+        if (viewModel.isConfigured && !viewModel.isDemoMode) {
+            btnDemo.visibility = View.GONE
+        }
+        btnDemo.setOnClickListener {
+            settings.demoMode = true
+            startActivity(Intent(this, MainActivity::class.java))
+            finish()
+        }
+
         // Demo layouts toggle
         chkShowDemos.isChecked = settings.showDemoLayouts
         chkShowDemos.setOnCheckedChangeListener { _, isChecked ->
@@ -126,6 +138,7 @@ class SettingsActivity : AppCompatActivity() {
                 txtStatus.text = getString(R.string.status_fill_both_fields)
                 return@setOnClickListener
             }
+            settings.demoMode = false
             viewModel.saveSettingsAndConnect(host, token)
         }
 

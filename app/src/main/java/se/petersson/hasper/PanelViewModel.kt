@@ -73,7 +73,10 @@ class PanelViewModel(application: Application) : AndroidViewModel(application) {
         get() = if (_connectionMode.value == ConnectionMode.ESPHOME_NATIVE) espEntityStates else entityStates
 
     val isConfigured: Boolean
-        get() = settings.host.isNotBlank() && settings.token.isNotBlank()
+        get() = settings.demoMode || (settings.host.isNotBlank() && settings.token.isNotBlank())
+
+    val isDemoMode: Boolean
+        get() = settings.demoMode
 
     val isEspConfigured: Boolean
         get() = settings.espHost.isNotBlank() && settings.espEncryptionKey.isNotBlank()
