@@ -20,3 +20,14 @@ app/google-services.json
 app/keystore.properties
 *.jks
 *.keystore
+
+# Build artifacts
+app/build/
+app/release/
+
+# lv_font_conv npm deps
+node_modules/
+package-lock.json
+
+# JVM heap dumps
+*.hprof
