@@ -1,0 +1,89 @@
+<svg width="100%" viewBox="0 0 680 660" xmlns="http://www.w3.org/2000/svg">
+  <!-- ESPAway: ESPHome logo with sunglasses, beach umbrella, sun, sand -->
+  <!-- No gradients. Transforms kept for readability. Umbrella uses clip-path. -->
+
+  <!-- Sun: solid glow + core -->
+  <circle cx="190" cy="340" r="90" fill="#FFD93B" fill-opacity="0.3"/>
+  <circle cx="190" cy="340" r="52" fill="#FFD93B"/>
+  <!-- Heat shimmer -->
+  <path d="M130,258 Q140,248 150,258 Q160,268 170,258" fill="none" stroke="#FFD93B" stroke-width="3" stroke-linecap="round" stroke-opacity="0.7"/>
+  <path d="M100,290 Q108,278 116,290 Q124,302 132,290" fill="none" stroke="#FFD93B" stroke-width="3" stroke-linecap="round" stroke-opacity="0.6"/>
+  <path d="M240,272 Q250,260 260,272" fill="none" stroke="#FFD93B" stroke-width="3" stroke-linecap="round" stroke-opacity="0.5"/>
+  <path d="M155,420 Q165,410 175,420 Q185,430 195,420" fill="none" stroke="#FFD93B" stroke-width="3" stroke-linecap="round" stroke-opacity="0.5"/>
+  <path d="M88,360 Q96,350 104,360" fill="none" stroke="#FFD93B" stroke-width="3" stroke-linecap="round" stroke-opacity="0.45"/>
+  <path d="M260,380 Q270,370 280,380 Q290,390 300,380" fill="none" stroke="#FFD93B" stroke-width="3" stroke-linecap="round" stroke-opacity="0.4"/>
+
+  <!-- Ocean horizon -->
+  <path d="M0,538 L680,538 L680,556 L0,556 Z" fill="#64B5D9" fill-opacity="0.25"/>
+  <path d="M0,539 Q85,534 170,539 Q255,544 340,539 Q425,534 510,539 Q595,544 680,539 L680,548 Q595,543 510,548 Q425,553 340,548 Q255,543 170,548 Q85,553 0,548 Z" fill="#3A9FC8" fill-opacity="0.3"/>
+
+  <!-- Sandy ground -->
+  <ellipse cx="330" cy="575" rx="200" ry="30" fill="#F2D49B"/>
+  <ellipse cx="330" cy="572" rx="170" ry="22" fill="#E8C580"/>
+  <ellipse cx="330" cy="572" rx="130" ry="14" fill="#000000" fill-opacity="0.12"/>
+
+  <!-- ESPHome logo -->
+  <g transform="translate(190,322) scale(0.75)">
+    <path d="M320 299C320 307.25 313.25 314 305 314H95C86.75 314 80 307.25 80 299V209C80 200.75 84.7812 189.218 90.6125 183.387L189.387 84.5934C195.219 78.7622 204.763 78.7622 210.594 84.5934L309.387 183.387C315.219 189.218 320 200.75 320 209V299Z" fill="#18BCF2"/>
+    <path d="M239.994 158.656H159.987C156.669 158.656 153.987 161.337 153.987 164.656V314H165.987V170.656H233.994V182.656H183.987C180.669 182.656 177.987 185.337 177.987 188.656V212.656C177.987 215.975 180.669 218.656 183.987 218.656H233.994V230.656H183.987C180.669 230.656 177.987 233.337 177.987 236.656V260.656C177.987 263.975 180.669 266.656 183.987 266.656H233.994V278.656H183.987C180.669 278.656 177.987 281.337 177.987 284.656C177.987 287.975 180.669 290.656 183.987 290.656H239.994C243.312 290.656 245.994 287.975 245.994 284.656V260.656C245.994 257.337 243.312 254.656 239.994 254.656H189.987V242.656H239.994C243.312 242.656 245.994 239.975 245.994 236.656V212.656C245.994 209.337 243.312 206.656 239.994 206.656H189.987V194.656H239.994C243.312 194.656 245.994 191.975 245.994 188.656V164.656C245.994 161.337 243.312 158.656 239.994 158.656Z" fill="#F2F4F9"/>
+    <!-- Deal with it glasses -->
+    <rect x="88" y="194" width="240" height="8" fill="#1A1A1A"/>
+    <rect x="72" y="202" width="16" height="8" fill="#1A1A1A"/>
+    <rect x="136" y="202" width="16" height="8" fill="#1A1A1A"/>
+    <rect x="152" y="202" width="8" height="8" fill="#696969"/>
+    <rect x="160" y="202" width="8" height="8" fill="#1A1A1A"/>
+    <rect x="168" y="202" width="8" height="8" fill="#696969"/>
+    <rect x="176" y="202" width="56" height="8" fill="#1A1A1A"/>
+    <rect x="240" y="202" width="16" height="8" fill="#1A1A1A"/>
+    <rect x="256" y="202" width="8" height="8" fill="#696969"/>
+    <rect x="264" y="202" width="8" height="8" fill="#1A1A1A"/>
+    <rect x="272" y="202" width="8" height="8" fill="#696969"/>
+    <rect x="280" y="202" width="48" height="8" fill="#1A1A1A"/>
+    <rect x="144" y="210" width="16" height="8" fill="#1A1A1A"/>
+    <rect x="160" y="210" width="8" height="8" fill="#696969"/>
+    <rect x="168" y="210" width="8" height="8" fill="#1A1A1A"/>
+    <rect x="176" y="210" width="8" height="8" fill="#696969"/>
+    <rect x="184" y="210" width="48" height="8" fill="#1A1A1A"/>
+    <rect x="248" y="210" width="16" height="8" fill="#1A1A1A"/>
+    <rect x="264" y="210" width="8" height="8" fill="#696969"/>
+    <rect x="272" y="210" width="8" height="8" fill="#1A1A1A"/>
+    <rect x="280" y="210" width="8" height="8" fill="#696969"/>
+    <rect x="288" y="210" width="40" height="8" fill="#1A1A1A"/>
+    <rect x="152" y="218" width="16" height="8" fill="#1A1A1A"/>
+    <rect x="168" y="218" width="8" height="8" fill="#696969"/>
+    <rect x="176" y="218" width="8" height="8" fill="#1A1A1A"/>
+    <rect x="184" y="218" width="8" height="8" fill="#696969"/>
+    <rect x="192" y="218" width="32" height="8" fill="#1A1A1A"/>
+    <rect x="256" y="218" width="16" height="8" fill="#1A1A1A"/>
+    <rect x="272" y="218" width="8" height="8" fill="#696969"/>
+    <rect x="280" y="218" width="8" height="8" fill="#1A1A1A"/>
+    <rect x="288" y="218" width="8" height="8" fill="#696969"/>
+    <rect x="296" y="218" width="24" height="8" fill="#1A1A1A"/>
+    <rect x="160" y="226" width="56" height="8" fill="#1A1A1A"/>
+    <rect x="264" y="226" width="48" height="8" fill="#1A1A1A"/>
+  </g>
+
+  <!-- Umbrella -->
+  <g transform="translate(350,410) rotate(-12)">
+    <!-- Pole -->
+    <line x1="0" y1="35" x2="0" y2="172" stroke="#8B6914" stroke-width="5" stroke-linecap="round"/>
+    <!-- Canopy stripes (clipped to outline) -->
+    <g>
+      <clipPath id="uc">
+        <path d="M0,-110 Q-165,-78 -215,78 Q-115,18 0,38 Q115,18 215,78 Q165,-78 0,-110 Z"/>
+      </clipPath>
+      <g clip-path="url(#uc)">
+        <path d="M0,-110 Q-165,-78 -215,78 Q-115,18 0,38 Q115,18 215,78 Q165,-78 0,-110 Z" fill="#E84040"/>
+        <path d="M0,-110 L0,38 Q-50,31 -90,43 Q-150,60 -220,85 Q-165,-78 0,-110 Z" fill="#FFFFFF"/>
+        <path d="M0,-110 L0,38 Q50,31 90,43 Q150,23 215,78 Q165,-78 0,-110 Z" fill="#E84040"/>
+        <path d="M0,-110 Q80,-95 140,57 L90,43 Q50,31 0,38 Z" fill="#FFFFFF"/>
+        <path d="M0,-110 Q-80,-95 -140,57 L-90,43 Q-50,31 0,38 Z" fill="#E84040"/>
+      </g>
+    </g>
+    <!-- Scallop and outline (outside clip) -->
+    <path d="M-215,78 Q-115,18 0,38 Q115,18 215,78" fill="none" stroke="#C0940A" stroke-width="4"/>
+    <path d="M0,-110 Q-165,-78 -215,78 Q-115,18 0,38 Q115,18 215,78 Q165,-78 0,-110 Z" fill="none" stroke="#000000" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M-215,78 Q-115,18 0,38 Q115,18 215,78" fill="none" stroke="#000000" stroke-width="3"/>
+  </g>
+
+</svg>

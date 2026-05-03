@@ -1,0 +1,49 @@
+<svg width="100%" viewBox="0 0 680 660" role="img" xmlns="http://www.w3.org/2000/svg">
+  <title>ESPHome logo under a beach umbrella with sun and shadow</title>
+  <desc>The ESPHome logo partially overlapped by a tilted beach umbrella canopy, sun behind left edge, shadow beneath icon</desc>
+
+  <defs>
+    <clipPath id="logo-clip">
+      <rect width="400" height="400"/>
+    </clipPath>
+  </defs>
+
+  <circle cx="190" cy="340" r="62" fill="#FFD93B"/>
+  <line x1="190" y1="256" x2="190" y2="238" stroke="#FFD93B" stroke-width="5" stroke-linecap="round"/>
+  <line x1="190" y1="424" x2="190" y2="442" stroke="#FFD93B" stroke-width="5" stroke-linecap="round"/>
+  <line x1="106" y1="340" x2="88" y2="340" stroke="#FFD93B" stroke-width="5" stroke-linecap="round"/>
+  <line x1="274" y1="340" x2="292" y2="340" stroke="#FFD93B" stroke-width="5" stroke-linecap="round"/>
+  <line x1="131" y1="281" x2="119" y2="269" stroke="#FFD93B" stroke-width="5" stroke-linecap="round"/>
+  <line x1="249" y1="399" x2="261" y2="411" stroke="#FFD93B" stroke-width="5" stroke-linecap="round"/>
+  <line x1="249" y1="281" x2="261" y2="269" stroke="#FFD93B" stroke-width="5" stroke-linecap="round"/>
+  <line x1="131" y1="399" x2="119" y2="411" stroke="#FFD93B" stroke-width="5" stroke-linecap="round"/>
+
+  <ellipse cx="330" cy="572" rx="155" ry="18" fill="#000000" opacity="0.15"/>
+  <ellipse cx="330" cy="572" rx="110" ry="11" fill="#000000" opacity="0.12"/>
+
+  <g transform="translate(190, 322) scale(0.75)">
+    <g clip-path="url(#logo-clip)">
+      <path d="M320 299C320 307.25 313.25 314 305 314H95C86.75 314 80 307.25 80 299V209C80 200.75 84.7812 189.218 90.6125 183.387L189.387 84.5934C195.219 78.7622 204.763 78.7622 210.594 84.5934L309.387 183.387C315.219 189.218 320 200.75 320 209V299Z" fill="#18BCF2"/>
+      <path d="M239.994 158.656H159.987C156.669 158.656 153.987 161.337 153.987 164.656V314H165.987V170.656H233.994V182.656H183.987C180.669 182.656 177.987 185.337 177.987 188.656V212.656C177.987 215.975 180.669 218.656 183.987 218.656H233.994V230.656H183.987C180.669 230.656 177.987 233.337 177.987 236.656V260.656C177.987 263.975 180.669 266.656 183.987 266.656H233.994V278.656H183.987C180.669 278.656 177.987 281.337 177.987 284.656C177.987 287.975 180.669 290.656 183.987 290.656H239.994C243.312 290.656 245.994 287.975 245.994 284.656V260.656C245.994 257.337 243.312 254.656 239.994 254.656H189.987V242.656H239.994C243.312 242.656 245.994 239.975 245.994 236.656V212.656C245.994 209.337 243.312 206.656 239.994 206.656H189.987V194.656H239.994C243.312 194.656 245.994 191.975 245.994 188.656V164.656C245.994 161.337 243.312 158.656 239.994 158.656Z" fill="#F2F4F9"/>
+    </g>
+  </g>
+
+  <g transform="translate(350,410) rotate(-12)">
+    <defs>
+      <clipPath id="umbrella-clip">
+        <path d="M0,-110 Q-165,-78 -215,78 Q-115,18 0,38 Q115,18 215,78 Q165,-78 0,-110 Z"/>
+      </clipPath>
+    </defs>
+    <g clip-path="url(#umbrella-clip)">
+      <path d="M0,-110 Q-165,-78 -215,78 Q-115,18 0,38 Q115,18 215,78 Q165,-78 0,-110 Z" fill="#E84040"/>
+      <path d="M0,-110 L0,38 Q-50,31 -90,43 Q-150,60 -220,85 Q-165,-78 0,-110 Z" fill="#FFFFFF"/>
+      <path d="M0,-110 L0,38 Q50,31 90,43 Q150,23 215,78 Q165,-78 0,-110 Z" fill="#E84040"/>
+      <path d="M0,-110 Q80,-95 140,57 L90,43 Q50,31 0,38 Z" fill="#FFFFFF"/>
+      <path d="M0,-110 Q-80,-95 -140,57 L-90,43 Q-50,31 0,38 Z" fill="#E84040"/>
+    </g>
+    <path d="M-215,78 Q-115,18 0,38 Q115,18 215,78" fill="none" stroke="#C0940A" stroke-width="4"/>
+    <path d="M0,-110 Q-165,-78 -215,78 Q-115,18 0,38 Q115,18 215,78 Q165,-78 0,-110 Z" fill="none" stroke="#000000" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M-215,78 Q-115,18 0,38 Q115,18 215,78" fill="none" stroke="#000000" stroke-width="3"/>
+  </g>
+
+</svg>
