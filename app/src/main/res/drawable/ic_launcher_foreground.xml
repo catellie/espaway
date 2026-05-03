@@ -5,8 +5,10 @@
     android:viewportWidth="1020"
     android:viewportHeight="1020">
 
-    <!-- Content centered: 680x660 in inner 66% of 1020x1020 -->
-    <group android:translateX="170" android:translateY="180">
+    <!-- Content shifted up and zoomed so glasses are centered in safe zone -->
+    <group android:translateX="170" android:translateY="60"
+           android:scaleX="1.35" android:scaleY="1.35"
+           android:pivotX="340" android:pivotY="480">
 
         <!-- Sun glow -->
         <path android:fillColor="#FFD93B" android:fillAlpha="0.3"
