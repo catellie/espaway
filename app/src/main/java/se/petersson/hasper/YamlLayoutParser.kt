@@ -724,18 +724,18 @@ class YamlLayoutParser {
                 // Extract format hint from lambda text
                 val text = m["text"]?.toString()
                 if (text != null && widgetId !in widgetFormatHints) {
-                    val fmtMatch = Regex("""sprintf\(buf,\s*"([^"]+)"""").find(text)
+                    // Match str_sprintf("FORMAT", ...) or sprintf(buf, "FORMAT", ...)
+                    val fmtMatch = Regex("""(?:str_)?sprintf\((?:buf,\s*)?"([^"]+)"""").find(text)
                     if (fmtMatch != null) {
                         var fmt = fmtMatch.groupValues[1]
-                        // Only replace %s with °C when it follows a float format (e.g. "%.1f%s")
-                        // — these are temperature formats where %s is the unit suffix.
+                        // Only replace %s with degree when it follows a float format (e.g. "%.1f%s")
                         if (Regex("""%\.?\d*f%s""").containsMatchIn(fmt)) {
                             fmt = fmt.replace("%s", "\u00B0C")
                         }
-                        // Skip plain "%s" — it's a trivial passthrough that would block
-                        // the richer type-hint formatting (e.g. media_player → "Playing")
+                        // Skip plain "%s" -- trivial passthrough
                         if (fmt != "%s") {
                             widgetFormatHints[widgetId] = fmt
+                            Log.d(TAG, "  on_value format hint for $widgetId: $fmt")
                         }
                     }
                 }
@@ -847,6 +847,13 @@ class YamlLayoutParser {
         if (sprintfMatch != null) {
             widgetFormatHints[widgetId] = sprintfMatch.groupValues[1]
             Log.d(TAG, "  Format hint for $widgetId: ${sprintfMatch.groupValues[1]}")
+            return
+        }
+        // Pattern 1b: str_sprintf("FORMAT", x.c_str()) or str_sprintf("FORMAT", x)
+        val sprintfXMatch = Regex("""str_sprintf\("([^"]+)",\s*x(?:\.c_str\(\))?\)""").find(lambda)
+        if (sprintfXMatch != null) {
+            widgetFormatHints[widgetId] = sprintfXMatch.groupValues[1]
+            Log.d(TAG, "  Format hint for $widgetId: ${sprintfXMatch.groupValues[1]}")
             return
         }
         // Pattern 2: std::string("PREFIX") + fmt_rel(...) — timestamp with prefix

@@ -1325,6 +1325,29 @@ text_sensor:
     entity_id: fan.cleverio_af_f100
     internal: true
   - platform: homeassistant
+    id: st_fan_osc
+    entity_id: switch.kontor_fan_oscillation
+    internal: true
+    on_value:
+      then:
+        - if:
+            condition:
+              text_sensor.state:
+                id: st_fan_osc
+                state: "on"
+            then:
+              - lvgl.widget.update: { id: ico_fan_osc, text_color: 0x5AC8FA }
+            else:
+              - lvgl.widget.update: { id: ico_fan_osc, text_color: 0x3A3A3C }
+  - platform: homeassistant
+    id: st_fan_speed
+    entity_id: select.kontorsflakt_wind_speed
+    internal: true
+    on_value:
+      then:
+        - lvgl.label.update: { id: lbl_fan_speed, text: !lambda 'return str_sprintf("Speed: %s", x.c_str());' }
+        - lvgl.slider.update: { id: sld_fan_speed, value: !lambda 'return atoi(x.c_str());' }
+  - platform: homeassistant
     id: st_fan_sovrum
     entity_id: fan.smart_kontakt_5
     internal: true
@@ -2657,10 +2680,42 @@ lvgl:
               - obj: { width: 135, height: 70, styles: style_btn_off, on_press: { homeassistant.service: { service: light.toggle, data: { entity_id: light.tak } } }, on_long_press: { then: [lambda: 'id(light_page_ready) = false; id(light_from_lights_page) = false; id(selected_light_id) = "light.tak"; id(selected_light_name) = "Tak kontor";', script.execute: show_light_control] }, widgets: [{ label: { id: ico_tak_kontor, text: "\uF0EB", align: TOP_MID, text_color: 0x3A3A3C, text_font: roboto_24 } }, { label: { text: "Tak kontor", align: BOTTOM_MID, text_color: 0xFFFFFF, text_font: roboto_14 } }] }
               - obj: { width: 135, height: 70, styles: style_btn_off, on_press: { homeassistant.service: { service: switch.toggle, data: { entity_id: switch.geekmagic_s3_backlight } } }, widgets: [{ label: { id: ico_geekmagic, text: "\uF108", align: TOP_MID, text_color: 0x3A3A3C, text_font: roboto_24 } }, { label: { text: "GeekMagic", align: BOTTOM_MID, text_color: 0xFFFFFF, text_font: roboto_14 } }] }
               - obj: { width: 135, height: 70, styles: style_btn_off, on_press: { homeassistant.service: { service: fan.toggle, data: { entity_id: fan.cleverio_af_f100 } } }, widgets: [{ label: { id: ico_fan, text: "\uF863", align: TOP_MID, text_color: 0x3A3A3C, text_font: roboto_24 } }, { label: { text: "Fläkt", align: BOTTOM_MID, text_color: 0xFFFFFF, text_font: roboto_14 } }] }
+        # Fan oscillation toggle
+        - obj: { id: btn_fan_osc, x: 16, y: 322, width: 135, height: 32, styles: style_card, scrollbar_mode: "off", on_press: { homeassistant.service: { service: switch.toggle, data: { entity_id: switch.kontor_fan_oscillation } } }, widgets: [{ label: { id: ico_fan_osc, text: "\uF863", align: LEFT_MID, x: 8, text_color: 0x3A3A3C, text_font: roboto_18 } }, { label: { text: "Oscillation", align: LEFT_MID, x: 32, text_color: 0xFFFFFF, text_font: roboto_12 } }] }
+        # Fan wind speed: label + slider (1-8)
+        - label: { id: lbl_fan_speed, text: "Speed: -", x: 170, y: 326, text_color: 0x8E8E93, text_font: roboto_14 }
+        - obj:
+            id: fan_speed_slider
+            x: 260
+            y: 322
+            width: 200
+            height: 32
+            bg_opa: TRANSP
+            border_width: 0
+            pad_all: 0
+            widgets:
+              - slider:
+                  id: sld_fan_speed
+                  align: CENTER
+                  width: 190
+                  height: 8
+                  min_value: 1
+                  max_value: 8
+                  value: 3
+                  bg_color: 0x3A3A3C
+                  indicator: { bg_color: 0x5AC8FA }
+                  knob: { bg_color: 0xFFFFFF, radius: 8, pad_all: 6 }
+                  on_value:
+                    then:
+                      - homeassistant.service:
+                          service: select.select_option
+                          data:
+                            entity_id: select.kontorsflakt_wind_speed
+                            option: !lambda 'return to_string((int)x);'
 
     # --- Vardagsrum (temp + Tak-höger + Tak-vänster + Mys + Bäddsoffa) ---
-        - obj: { id: rb_scene_jobba_hemma, x: 16, y: 358, width: 220, height: 44, styles: style_card, on_press: { homeassistant.service: { service: scene.turn_on, data: { entity_id: scene.jobba_hemma } } }, widgets: [{ label: { text: "\uF53F", align: LEFT_MID, x: 8, text_color: 0xBF5AF2, text_font: roboto_22 } }, { label: { text: "Jobba hemma", align: LEFT_MID, x: 36, text_color: 0xFFFFFF, text_font: roboto_14 } }] }
-        - obj: { id: rb_scene_ledig, x: 246, y: 358, width: 220, height: 44, styles: style_card, on_press: { homeassistant.service: { service: scene.turn_on, data: { entity_id: scene.ledig } } }, widgets: [{ label: { text: "\uF53F", align: LEFT_MID, x: 8, text_color: 0xBF5AF2, text_font: roboto_22 } }, { label: { text: "Ledig", align: LEFT_MID, x: 36, text_color: 0xFFFFFF, text_font: roboto_14 } }] }
+        - obj: { id: rb_scene_jobba_hemma, x: 16, y: 362, width: 220, height: 44, styles: style_card, on_press: { homeassistant.service: { service: scene.turn_on, data: { entity_id: scene.jobba_hemma } } }, widgets: [{ label: { text: "\uF53F", align: LEFT_MID, x: 8, text_color: 0xBF5AF2, text_font: roboto_22 } }, { label: { text: "Jobba hemma", align: LEFT_MID, x: 36, text_color: 0xFFFFFF, text_font: roboto_14 } }] }
+        - obj: { id: rb_scene_ledig, x: 246, y: 362, width: 220, height: 44, styles: style_card, on_press: { homeassistant.service: { service: scene.turn_on, data: { entity_id: scene.ledig } } }, widgets: [{ label: { text: "\uF53F", align: LEFT_MID, x: 8, text_color: 0xBF5AF2, text_font: roboto_22 } }, { label: { text: "Ledig", align: LEFT_MID, x: 36, text_color: 0xFFFFFF, text_font: roboto_14 } }] }
         - obj: { align: BOTTOM_MID, y: -8, width: 450, height: 44, styles: style_card, on_press: { homeassistant.service: { service: media_player.media_play_pause, data: { entity_id: media_player.nest } } }, on_long_press: { homeassistant.service: { service: media_player.turn_off, data: { entity_id: media_player.nest } } }, widgets: [{ label: { id: ico_rd_mp_kontor, text: "\uF028", align: LEFT_MID, x: 8, text_color: 0x3A3A3C, text_font: roboto_18 } }, { label: { text: "Nest", align: LEFT_MID, x: 36, text_color: 0xFFFFFF, text_font: roboto_12 } }, { label: { id: lbl_rd_mp_kontor, align: RIGHT_MID, x: -8, text_color: 0x8E8E93, text_font: roboto_12, text: "-" } }] }
     - id: page_d_vardagsrum
       bg_color: 0x000000
