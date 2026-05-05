@@ -38,6 +38,9 @@ substitutions:
   str_cost_month: "Cost this month"
   str_peak_today: "Peak today"
   str_phase_current: "Phase current"
+  str_oscillation: "Oscillation"
+  str_speed_fmt: "Speed: %s"
+  str_speed_default: "Speed: -"
   str_postbox_door: "Door"
   str_postbox_flap: "Flap"
   str_dehumidifier: "Dehumidifier"
@@ -160,6 +163,9 @@ substitutions:
 #       str_cost_month: "Kostnad denna månad"
 #       str_peak_today: "Topp idag"
 #       str_phase_current: "Fasström"
+#       str_oscillation: "Svängning"
+#       str_speed_fmt: "Fart: %s"
+#       str_speed_default: "Fart: -"
 #       str_postbox_door: "Dörr"
 #       str_postbox_flap: "Lucka"
 #       str_dehumidifier: "Avfuktare"
@@ -1345,7 +1351,7 @@ text_sensor:
     internal: true
     on_value:
       then:
-        - lvgl.label.update: { id: lbl_fan_speed, text: !lambda 'return str_sprintf("Speed: %s", x.c_str());' }
+        - lvgl.label.update: { id: lbl_fan_speed, text: !lambda 'return str_sprintf("${str_speed_fmt}", x.c_str());' }
         - lvgl.slider.update: { id: sld_fan_speed, value: !lambda 'return atoi(x.c_str());' }
   - platform: homeassistant
     id: st_fan_sovrum
@@ -2681,9 +2687,9 @@ lvgl:
               - obj: { width: 135, height: 70, styles: style_btn_off, on_press: { homeassistant.service: { service: switch.toggle, data: { entity_id: switch.geekmagic_s3_backlight } } }, widgets: [{ label: { id: ico_geekmagic, text: "\uF108", align: TOP_MID, text_color: 0x3A3A3C, text_font: roboto_24 } }, { label: { text: "GeekMagic", align: BOTTOM_MID, text_color: 0xFFFFFF, text_font: roboto_14 } }] }
               - obj: { width: 135, height: 70, styles: style_btn_off, on_press: { homeassistant.service: { service: fan.toggle, data: { entity_id: fan.cleverio_af_f100 } } }, widgets: [{ label: { id: ico_fan, text: "\uF863", align: TOP_MID, text_color: 0x3A3A3C, text_font: roboto_24 } }, { label: { text: "Fläkt", align: BOTTOM_MID, text_color: 0xFFFFFF, text_font: roboto_14 } }] }
         # Fan oscillation toggle
-        - obj: { id: btn_fan_osc, x: 16, y: 322, width: 135, height: 32, styles: style_card, scrollbar_mode: "off", on_press: { homeassistant.service: { service: switch.toggle, data: { entity_id: switch.kontor_fan_oscillation } } }, widgets: [{ label: { id: ico_fan_osc, text: "\uF863", align: LEFT_MID, x: 8, text_color: 0x3A3A3C, text_font: roboto_18 } }, { label: { text: "Oscillation", align: LEFT_MID, x: 32, text_color: 0xFFFFFF, text_font: roboto_12 } }] }
+        - obj: { id: btn_fan_osc, x: 16, y: 322, width: 135, height: 32, styles: style_card, scrollbar_mode: "off", on_press: { homeassistant.service: { service: switch.toggle, data: { entity_id: switch.kontor_fan_oscillation } } }, widgets: [{ label: { id: ico_fan_osc, text: "\uF863", align: LEFT_MID, x: 8, text_color: 0x3A3A3C, text_font: roboto_18 } }, { label: { text: "${str_oscillation}", align: LEFT_MID, x: 32, text_color: 0xFFFFFF, text_font: roboto_12 } }] }
         # Fan wind speed: label + slider (1-8)
-        - label: { id: lbl_fan_speed, text: "Speed: -", x: 170, y: 326, text_color: 0x8E8E93, text_font: roboto_14 }
+        - label: { id: lbl_fan_speed, text: "${str_speed_default}", x: 170, y: 326, text_color: 0x8E8E93, text_font: roboto_14 }
         - obj:
             id: fan_speed_slider
             x: 260
