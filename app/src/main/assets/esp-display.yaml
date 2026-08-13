@@ -47,6 +47,9 @@ substitutions:
   str_dehumidifier_standby: "Dehumidifier: standby"
   str_fridge: "Fridge"
   str_freezer: "Freezer"
+  str_awning_in: "AWNING IN"
+  str_awning_stop: "STOP"
+  str_awning_out: "AWNING OUT"
 
 # --- Hasper Configuration (se.petersson.hasper) ---
 # Parsed by the Hasper Android companion app. ESPHome ignores this block.
@@ -172,6 +175,9 @@ substitutions:
 #       str_dehumidifier_standby: "Avfuktare: standby"
 #       str_fridge: "Kyl"
 #       str_freezer: "Frys"
+#       str_awning_in: "MARKIS IN"
+#       str_awning_stop: "STOPP"
+#       str_awning_out: "MARKIS UT"
 #       display_strings:
 #         unavailable: "ej tillgänglig"
 #         all_off: "Alla av"
@@ -220,20 +226,24 @@ esphome:
     board_build.flash_mode: dio
     board_build.arduino.memory_type: qio_opi
     build_src_flags: "-include lvgl.h"
+    extra_scripts:
+      - post:/config/patch_lvgl_theme.py
   on_boot:
     priority: -100
     then:
       - lambda: |-
-          // Allocate 200x200 RGB565 buffer in PSRAM
-          static lv_img_dsc_t art_dsc;
-          art_dsc.header.always_zero = 0;
-          art_dsc.header.w = 200;
-          art_dsc.header.h = 200;
-          art_dsc.header.cf = LV_IMG_CF_TRUE_COLOR;
-          art_dsc.data_size = 200 * 200 * 2;
-          art_dsc.data = (const uint8_t *)heap_caps_malloc(200 * 200 * 2, MALLOC_CAP_SPIRAM);
+          // Allocate 400x400 RGB565 buffer in PSRAM (no v9 zoom for RGB565)
+          static lv_image_dsc_t art_dsc;
+          memset(&art_dsc, 0, sizeof(art_dsc));
+          art_dsc.header.magic = LV_IMAGE_HEADER_MAGIC;
+          art_dsc.header.cf = LV_COLOR_FORMAT_RGB565;
+          art_dsc.header.w = 400;
+          art_dsc.header.h = 400;
+          art_dsc.header.stride = LV_STRIDE_AUTO;
+          art_dsc.data_size = 400 * 400 * 2;
+          art_dsc.data = (const uint8_t *)heap_caps_malloc(400 * 400 * 2, MALLOC_CAP_SPIRAM);
           if (art_dsc.data) {
-            memset((void *)art_dsc.data, 0, 200 * 200 * 2);
+            memset((void *)art_dsc.data, 0, 400 * 400 * 2);
             ESP_LOGW("art", "PSRAM art buffer allocated: %d bytes", art_dsc.data_size);
           } else {
             ESP_LOGE("art", "Failed to allocate PSRAM art buffer!");
@@ -405,6 +415,8 @@ touchscreen:
           condition:
             lambda: "return id(screen_off);"
           then:
+            - script.stop: go_to_sleep
+            - script.stop: fetch_album_art
             - lambda: |-
                 id(screen_off) = false;
                 id(now_playing_active) = false;
@@ -541,7 +553,7 @@ globals:
     restore_value: no
     initial_value: "0"
   - id: art_img_dsc
-    type: lv_img_dsc_t *
+    type: lv_image_dsc_t *
     restore_value: no
     initial_value: "nullptr"
   - id: art_ready
@@ -568,7 +580,7 @@ script:
       - lambda: "ESP_LOGW(\"art\", \"Fetching album art...\");"
       - delay: 2s
       - http_request.get:
-          url: !lambda 'return "http://192.168.86.39:8123/local/album_art.rgb565?t=" + std::to_string(millis());'
+          url: !lambda 'return "http://192.168.86.39:8123/local/album_art_400.rgb565?t=" + std::to_string(millis());'
           on_response:
             - lambda: |-
                 if (response->status_code != 200) {
@@ -576,7 +588,7 @@ script:
                   return;
                 }
                 if (id(art_img_dsc) == nullptr || id(art_img_dsc)->data == nullptr) return;
-                int expected = 200 * 200 * 2;
+                int expected = 400 * 400 * 2;
                 uint8_t *buf = (uint8_t *)id(art_img_dsc)->data;
                 int total = 0;
                 int chunk = 4096;
@@ -590,6 +602,12 @@ script:
                 }
                 ESP_LOGW("art", "Fetched %d / %d bytes", total, expected);
                 if (total == expected) {
+                  // Byte-swap RGB565 BE -> LE for LVGL v9
+                  for (int i = 0; i < expected; i += 2) {
+                    uint8_t tmp = buf[i];
+                    buf[i] = buf[i+1];
+                    buf[i+1] = tmp;
+                  }
                   id(art_ready) = true;
                 }
       - if:
@@ -598,8 +616,7 @@ script:
           then:
             - lambda: |-
                 id(art_ready) = false;
-                lv_img_set_src(id(img_album_art), id(art_img_dsc));
-                lv_img_set_zoom(id(img_album_art), 512);
+                lv_image_set_src(id(img_album_art), id(art_img_dsc));
                 lv_obj_invalidate(id(img_album_art));
                 ESP_LOGW("art", "Image displayed");
   # Connection indicator state machine.
@@ -675,16 +692,7 @@ script:
     then:
       - lambda: 'id(light_page_ready) = false;'
       - lambda: |-
-          // Cancel any in-progress screen transition to avoid re-entrant lv_scr_load_anim crash
-          auto *d = lv_disp_get_default();
-          if (d->scr_to_load) {
-            lv_anim_del(d->scr_to_load, NULL);
-            d->scr_to_load = NULL;
-          }
-          if (d->prev_scr) {
-            lv_anim_del(d->prev_scr, NULL);
-            d->prev_scr = NULL;
-          }
+          // v9: private display fields no longer accessible; skip anim cancel
       - if:
           condition:
             lambda: 'return id(light_from_lights_page);'
@@ -1359,7 +1367,7 @@ text_sensor:
     internal: true
   - platform: homeassistant
     id: pr_badrum
-    entity_id: binary_sensor.bad_human_presence_sensor_narvaro
+    entity_id: binary_sensor.presence_badrum_lt
     internal: true
   - platform: homeassistant
     id: pr_gastrum
@@ -1367,7 +1375,7 @@ text_sensor:
     internal: true
   - platform: homeassistant
     id: pr_kontor
-    entity_id: binary_sensor.mini_human_presence_rorelse
+    entity_id: binary_sensor.presence_kontor_lt
     internal: true
   # --- Kök extras ---
   - platform: homeassistant
@@ -1380,7 +1388,7 @@ text_sensor:
     internal: true
   - platform: homeassistant
     id: pr_kok
-    entity_id: binary_sensor.presence_kok_belaggning
+    entity_id: binary_sensor.presence_kok_lt
     internal: true
   # --- Entre extras ---
   - platform: homeassistant
@@ -1447,7 +1455,7 @@ text_sensor:
   # --- Tvättstuga presence ---
   - platform: homeassistant
     id: pr_tvatt
-    entity_id: binary_sensor.human_presence_sensor_2_rorelse
+    entity_id: binary_sensor.presence_tvattstuga_lt
     internal: true
   # --- Toothbrush ---
   - platform: homeassistant
@@ -2880,6 +2888,42 @@ lvgl:
               - obj: { width: 135, height: 70, styles: style_btn_off, on_press: { homeassistant.service: { service: light.toggle, data: { entity_id: light.lampa_56_2 } } }, on_long_press: { then: [lambda: 'id(light_page_ready) = false; id(light_from_lights_page) = false; id(selected_light_id) = "light.lampa_56_2"; id(selected_light_name) = "Altan vänster";', script.execute: show_light_control] }, widgets: [{ label: { id: ico_altan_v, text: "\uF0EB", align: TOP_MID, text_color: 0x3A3A3C, text_font: roboto_24 } }, { label: { text: "Vänster", align: BOTTOM_MID, text_color: 0xFFFFFF, text_font: roboto_14 } }] }
               - obj: { width: 135, height: 70, styles: style_btn_off, on_press: { homeassistant.service: { service: light.toggle, data: { entity_id: light.bakdorr } } }, on_long_press: { then: [lambda: 'id(light_page_ready) = false; id(light_from_lights_page) = false; id(selected_light_id) = "light.bakdorr"; id(selected_light_name) = "Bakdörr";', script.execute: show_light_control] }, widgets: [{ label: { id: ico_bakdorr, text: "\uF0EB", align: TOP_MID, text_color: 0x3A3A3C, text_font: roboto_24 } }, { label: { text: "Bakdörr", align: BOTTOM_MID, text_color: 0xFFFFFF, text_font: roboto_14 } }] }
               - obj: { width: 135, height: 70, styles: style_btn_off, on_press: { homeassistant.service: { service: light.toggle, data: { entity_id: light.lampa_55_3 } } }, on_long_press: { then: [lambda: 'id(light_page_ready) = false; id(light_from_lights_page) = false; id(selected_light_id) = "light.lampa_55_3"; id(selected_light_name) = "Altan höger";', script.execute: show_light_control] }, widgets: [{ label: { id: ico_altan_h, text: "\uF0EB", align: TOP_MID, text_color: 0x3A3A3C, text_font: roboto_24 } }, { label: { text: "Höger", align: BOTTOM_MID, text_color: 0xFFFFFF, text_font: roboto_14 } }] }
+              - buttonmatrix:
+                  width: 405
+                  height: 56
+                  bg_opa: TRANSP
+                  border_width: 0
+                  pad_all: 0
+                  pad_column: 8
+                  text_font: roboto_12
+                  text_color: 0xFFFFFF
+                  items:
+                    bg_color: 0x1C1C1E
+                    bg_opa: COVER
+                    border_width: 0
+                    radius: 12
+                    pressed:
+                      bg_color: 0x2C2C2E
+                  rows:
+                    - buttons:
+                        - text: "${str_awning_in}"
+                          on_press:
+                            homeassistant.service:
+                              service: cover.open_cover
+                              data:
+                                entity_id: cover.rfhub_7c2c67b18c28_somfy_rts_fbec30_roller_shutter_0
+                        - text: "${str_awning_stop}"
+                          on_press:
+                            homeassistant.service:
+                              service: cover.stop_cover
+                              data:
+                                entity_id: cover.rfhub_7c2c67b18c28_somfy_rts_fbec30_roller_shutter_0
+                        - text: "${str_awning_out}"
+                          on_press:
+                            homeassistant.service:
+                              service: cover.close_cover
+                              data:
+                                entity_id: cover.rfhub_7c2c67b18c28_somfy_rts_fbec30_roller_shutter_0
 
     # --- Garage ---
     - id: page_d_garage
