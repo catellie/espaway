@@ -92,6 +92,16 @@ class YamlLayoutParser {
         // Apply locale overrides to substitutions before resolving
         val localized = applyLocaleOverrides(yamlContent)
 
+        val semanticResult = HasperSchemaV2Parser.parse(_hasperConfig)
+        _warnings.addAll(semanticResult.warnings)
+        semanticResult.schema?.let { schema ->
+            pushConfigToNative()
+            _allEntityIds.clear()
+            _allEntityIds.addAll(SemanticLayoutRenderer().render(schema))
+            Log.i(TAG, "Semantic layout loaded: ${schema.rooms.size} rooms, ${_allEntityIds.size} entities")
+            return _warnings
+        }
+
         // Preprocess: resolve ESPHome substitutions
         val resolved = resolveSubstitutions(localized)
 

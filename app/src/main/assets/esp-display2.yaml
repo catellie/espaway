@@ -1,0 +1,2652 @@
+substitutions:
+  name: "esp-display"
+  friendly_name: "ESP Display V2"
+  str_home: "Home"
+  str_menu: "Menu"
+  str_lights: "Lights"
+  str_climate: "Climate"
+  str_media: "Media"
+  str_security: "Security"
+  str_energy: "Energy"
+  str_previous: "Previous"
+  str_next: "Next"
+  str_upstairs: "Upstairs"
+  str_ground_floor: "Ground floor"
+  str_below_outside: "Below / Outside"
+  str_basement: "Basement"
+  str_outside: "Outside"
+  str_bedroom: "Bedroom"
+  str_bathroom: "Bathroom"
+  str_hall: "Hall"
+  str_guestroom: "Guest"
+  str_office: "Office"
+  str_kitchen: "Kitchen"
+  str_foyer: "Foyer"
+  str_guest_wc: "Guest WC"
+  str_entrance: "Entrance"
+  str_living: "Living"
+  str_cinema: "Cinema"
+  str_laundry: "Laundry"
+  str_hobby: "Hobby"
+  str_altan: "Patio"
+  str_garage: "Garage"
+  str_ceiling_spots: "Ceiling spots"
+  str_ceiling: "Ceiling"
+  str_cabinet: "Cabinet"
+  str_square: "Square"
+  str_triple: "Triple"
+  str_landing: "Landing"
+  str_stairs: "Stairs"
+  str_guest_ceiling: "Guest ceiling"
+  str_camera: "Camera"
+  str_geekmagic: "GeekMagic"
+  str_kitchen_counter: "Kitchen counter"
+  str_kitchen_window: "Kitchen window"
+  str_stove: "Stove"
+  str_dining_table: "Dining table"
+  str_relay: "Relay"
+  str_outside_light: "Outside light"
+  str_toilet_light: "Toilet light"
+  str_boost: "Boost"
+  str_spots: "Spots"
+  str_human: "Human"
+  str_entrance_socket: "Entrance socket"
+  str_ceiling_right: "Ceiling right"
+  str_ceiling_left: "Ceiling left"
+  str_hive: "Hive"
+  str_corner: "Corner"
+  str_cinema_stairs: "Stairs"
+  str_screen_left: "Screen left"
+  str_screen_right: "Screen right"
+  str_ceiling_spots_short: "Ceiling spots"
+  str_up_table: "Up table"
+  str_sofa_bed: "Sofa bed"
+  str_shower: "Shower"
+  str_ironing_board: "Ironing board"
+  str_counter: "Counter"
+  str_hobby_ceiling: "Ceiling"
+  str_garage_door: "Garage door"
+  str_outdoor_socket: "Outdoor socket"
+  str_pax: "Pax"
+  str_wifi: "Wi-Fi"
+  str_bed: "Bed"
+  str_cozy: "Cozy"
+  str_cortina: "Cortina"
+  str_kneippen: "Kneippen"
+  str_fan: "Fan"
+  str_left: "Left"
+  str_back_door: "Back door"
+  str_right: "Right"
+  str_awning: "Awning"
+  str_awning_in: "IN"
+  str_awning_stop: "STOP"
+  str_awning_out: "OUT"
+  str_brightness: "Brightness"
+  str_color_temp: "Color temperature"
+  str_hue: "Hue"
+  str_saturation: "Saturation"
+  str_max: "Max"
+  str_night: "Night"
+  str_cold: "Cold"
+  str_off: "Off"
+  str_sleep: "Sleep"
+  str_printer: "Printer"
+  str_pressure: "Pressure"
+  str_oscillation: "Oscillation"
+  str_speed: "Speed"
+  str_fridge: "Fridge"
+  str_freezer: "Freezer"
+  str_postbox: "Postbox"
+  str_flap: "Flap"
+  str_door: "Door"
+  str_toothbrush: "Toothbrush"
+  str_fan_state: "Fan"
+  str_cube: "Cube"
+  str_scene: "Scene"
+
+# Parsed by ESPAway. ESPHome ignores this comment block.
+# hasper:
+#   schema_version: 2
+#   profile: comfortable
+#   profiles:
+#     comfortable: { width: 480, content_height: 480, margin: 12, columns: 2, tile_height: 72, font_scale: 1.0 }
+#     compact: { width: 480, content_height: 320, margin: 8, columns: 3, tile_height: 48, font_scale: 0.85 }
+#   sections: [upstairs, ground_floor, basement, outside]
+#   section_names: { upstairs: "Upstairs", ground_floor: "Ground floor", basement: "Basement", outside: "Outside" }
+#   room_names: { bedroom: "Bedroom", bathroom: "Bathroom", hall: "Hall", guestroom: "Guest", office: "Office", kitchen: "Kitchen", foyer: "Foyer", guest_wc: "Guest WC", entrance: "Entrance", living: "Living", cinema: "Cinema", laundry: "Laundry", hobby: "Hobby", altan: "Patio", garage: "Garage" }
+#   control_names:
+#     ceiling_spots: "Ceiling spots"
+#     bed: "Bed"
+#     cozy: "Cozy"
+#     cortina: "Cortina"
+#     kneippen: "Kneippen"
+#     fan: "Fan"
+#     square: "Square"
+#     triple: "Triple"
+#     landing: "Landing"
+#     stairs: "Stairs"
+#     guest_ceiling: "Guest ceiling"
+#     camera: "Camera"
+#     office_ceiling: "Ceiling"
+#     geekmagic: "GeekMagic"
+#     kitchen_counter: "Kitchen counter"
+#     kitchen_window: "Kitchen window"
+#     stove: "Stove"
+#     dining_table: "Dining table"
+#     relay: "Relay"
+#     outside_light: "Outside light"
+#     toilet_light: "Toilet light"
+#     boost: "Boost"
+#     spots: "Spots"
+#     human: "Human"
+#     entrance_socket: "Entrance socket"
+#     ceiling_right: "Ceiling right"
+#     ceiling_left: "Ceiling left"
+#     hive: "Hive"
+#     corner: "Corner"
+#     cinema_stairs: "Stairs"
+#     screen_left: "Screen left"
+#     screen_right: "Screen right"
+#     ceiling_spots_short: "Ceiling spots"
+#     up_table: "Up table"
+#     sofa_bed: "Sofa bed"
+#     shower: "Shower"
+#     ironing_board: "Ironing board"
+#     counter: "Counter"
+#     hobby_ceiling: "Ceiling"
+#     garage_door: "Garage door"
+#     outdoor_socket: "Outdoor socket"
+#     pax: "Pax"
+#     wifi: "Wi-Fi"
+#     patio_left: "Left"
+#     back_door: "Back door"
+#     patio_right: "Right"
+#     awning: "Awning"
+#   cover_actions: { open: "IN", stop: "STOP", close: "OUT" }
+#   rooms:
+#     - key: bedroom
+#       section: upstairs
+#       icon: ""
+#       temperature: sensor.8003_temperature
+#       humidity: sensor.8003_humidity
+#       controls:
+#         - { key: ceiling_spots, type: light, entity: light.takspottar }
+#         - { key: bed, type: light, entity: light.sang }
+#         - { key: cozy, type: light, entity: light.mys }
+#         - { key: cortina, type: climate, entity: climate.ac_cortina_silent_12k_wifi }
+#         - { key: kneippen, type: switch, entity: switch.outlet_2 }
+#         - { key: fan, type: fan, entity: fan.smart_kontakt_5 }
+#     - key: bathroom
+#       section: upstairs
+#       icon: ""
+#       temperature: sensor.0xa4c1380780f4cd70_temperature
+#       humidity: sensor.0xa4c1380780f4cd70_humidity
+#       presence: binary_sensor.presence_badrum_lt
+#       controls:
+#         - { key: bathroom_ceiling, type: light, entity: light.ljuskalla_48_5 }
+#         - { key: bathroom_cabinet, type: light, entity: light.lampa_56 }
+#     - key: hall
+#       section: upstairs
+#       icon: ""
+#       presence: binary_sensor.overvaning
+#       controls:
+#         - { key: square, type: light, entity: light.kvadrat }
+#         - { key: triple, type: light, entity: light.trippel }
+#         - { key: landing, type: light, entity: light.lightbulb }
+#         - { key: stairs, type: light, entity: light.trappa_upp }
+#     - key: guestroom
+#       section: upstairs
+#       icon: ""
+#       temperature: sensor.0xa4c138e7e6ba806c_temperature
+#       humidity: sensor.0xa4c138e7e6ba806c_humidity
+#       presence: binary_sensor.sensor_2
+#       controls:
+#         - { key: guest_ceiling, type: light, entity: light.gasttak }
+#         - { key: camera, type: switch, entity: switch.cam }
+#     - key: office
+#       section: upstairs
+#       icon: "󱈹"
+#       temperature: sensor.luftsensor_temperature_sensor
+#       humidity: sensor.luftsensor_humidity_sensor
+#       presence: binary_sensor.presence_kontor_lt
+#       controls:
+#         - { key: office_ceiling, type: light, entity: light.tak }
+#         - { key: geekmagic, type: switch, entity: switch.geekmagic_s3_backlight }
+#         - { key: fan, type: fan, entity: fan.cleverio_af_f100 }
+#     - key: kitchen
+#       section: ground_floor
+#       icon: ""
+#       temperature: sensor.0xa4c13825cb069ba6_temperature
+#       humidity: sensor.0xa4c13825cb069ba6_humidity
+#       presence: binary_sensor.presence_kok_lt
+#       controls:
+#         - { key: kitchen_counter, type: light, entity: light.koksbank }
+#         - { key: kitchen_window, type: light, entity: light.koksfonster }
+#         - { key: stove, type: light, entity: light.over_spisen }
+#         - { key: dining_table, type: light, entity: light.bord }
+#         - { key: relay, type: light, entity: light.rela }
+#     - key: foyer
+#       section: ground_floor
+#       icon: ""
+#       controls:
+#         - { key: office_ceiling, type: light, entity: light.farstu_tak }
+#         - { key: outside_light, type: light, entity: light.lampa_55_2 }
+#     - key: guest_wc
+#       section: ground_floor
+#       icon: ""
+#       temperature: sensor.0xa4c1389b7e6e91c1_temperature
+#       humidity: sensor.0xa4c1389b7e6e91c1_humidity
+#       presence: binary_sensor.0xa4c138d524e158c8_presence
+#       controls:
+#         - { key: toilet_light, type: light, entity: light.ljuskalla_48_6 }
+#         - { key: boost, type: switch, entity: switch.toa_boostmode }
+#     - key: entrance
+#       section: ground_floor
+#       icon: "󰾐"
+#       temperature: sensor.ngenic_sensor_entre_temperature
+#       humidity: sensor.ngenic_sensor_entre_humidity
+#       controls:
+#         - { key: spots, type: light, entity: light.spot }
+#         - { key: human, type: light, entity: light.human }
+#         - { key: entrance_socket, type: switch, entity: switch.garaget_inne }
+#     - key: living
+#       section: ground_floor
+#       icon: ""
+#       temperature: sensor.0xa4c13826043355f7_temperature
+#       humidity: sensor.0xa4c13826043355f7_humidity
+#       controls:
+#         - { key: ceiling_right, type: light, entity: light.hoger_2 }
+#         - { key: ceiling_left, type: light, entity: light.vanster_2 }
+#         - { key: hive, type: light, entity: light.ljuskalla_48_4 }
+#         - { key: corner, type: switch, entity: switch.corner }
+#     - key: cinema
+#       section: basement
+#       icon: ""
+#       temperature: sensor.wifi_temperature_humidity_sensor_temperatur
+#       humidity: sensor.wifi_temperature_humidity_sensor_luftfuktighet
+#       controls:
+#         - { key: cinema_stairs, type: light, entity: light.trappan_2 }
+#         - { key: screen_left, type: light, entity: light.vanster }
+#         - { key: screen_right, type: light, entity: light.hoger }
+#         - { key: ceiling_spots_short, type: light, entity: light.lampa_51 }
+#         - { key: up_table, type: light, entity: light.lampa_57 }
+#         - { key: sofa_bed, type: light, entity: light.baddsoffa }
+#     - key: laundry
+#       section: basement
+#       icon: "󰜪"
+#       temperature: sensor.temperature_humidity_sensor_0146_temperature
+#       humidity: sensor.temperature_humidity_sensor_0146_humidity
+#       presence: binary_sensor.presence_tvattstuga_lt
+#       controls:
+#         - { key: shower, type: light, entity: light.lampa_55 }
+#         - { key: ironing_board, type: light, entity: light.ljuskalla_48_2 }
+#         - { key: counter, type: light, entity: light.lampa_54 }
+#     - key: hobby
+#       section: basement
+#       icon: "󱁤"
+#       controls:
+#         - { key: hobby_ceiling, type: light, entity: light.lampa_54_2 }
+#     - key: altan
+#       section: outside
+#       icon: ""
+#       temperature: sensor.ngenic_controller_temperature
+#       doors: [binary_sensor.altandorr]
+#       controls:
+#         - { key: patio_left, type: light, entity: light.lampa_56_2 }
+#         - { key: back_door, type: light, entity: light.bakdorr }
+#         - { key: patio_right, type: light, entity: light.lampa_55_3 }
+#         - { key: awning, type: cover, entity: cover.rfhub_7c2c67b18c28_somfy_rts_fbec30_roller_shutter_0 }
+#     - key: garage
+#       section: outside
+#       icon: ""
+#       temperature: sensor.garage_t_h
+#       humidity: sensor.garage_humidity
+#       controls:
+#         - { key: garage_door, type: light, entity: light.garagedorr }
+#         - { key: outdoor_socket, type: switch, entity: switch.sh_op01_outdoor_smart_plug_wb_uttag_1 }
+#         - { key: pax, type: switch, entity: switch.rfhub_7c2c67b18c28_telldus_remote_3aac000_switch_5 }
+#         - { key: wifi, type: switch, entity: switch.rfhub_7c2c67b18c28_telldus_remote_3aac000_switch_2 }
+#   locale:
+#     sv:
+#       str_home: "Hem"
+#       str_menu: "Meny"
+#       str_lights: "Lampor"
+#       str_climate: "Klimat"
+#       str_media: "Media"
+#       str_security: "Säkerhet"
+#       str_energy: "Energi"
+#       str_previous: "Föregående"
+#       str_next: "Nästa"
+#       str_upstairs: "Uppe"
+#       str_ground_floor: "Gatuplan"
+#       str_below_outside: "Nere / Ute"
+#       str_basement: "Nere"
+#       str_outside: "Ute"
+#       str_bedroom: "Sovrum"
+#       str_bathroom: "Badrum"
+#       str_hall: "Hall"
+#       str_guestroom: "Gäst"
+#       str_office: "Kontor"
+#       str_kitchen: "Kök"
+#       str_foyer: "Farstu"
+#       str_guest_wc: "Gästtoa"
+#       str_entrance: "Entre"
+#       str_living: "Vardag"
+#       str_cinema: "Bio"
+#       str_laundry: "Tvätt"
+#       str_hobby: "Hobby"
+#       str_altan: "Altan"
+#       str_garage: "Garage"
+#       str_ceiling_spots: "Takspottar"
+#       str_ceiling: "Tak"
+#       str_cabinet: "Skåp"
+#       str_square: "Kvadrat"
+#       str_triple: "Trippel"
+#       str_landing: "Avsats"
+#       str_stairs: "Trappa"
+#       str_guest_ceiling: "Gästtak"
+#       str_camera: "Kamera"
+#       str_geekmagic: "GeekMagic"
+#       str_kitchen_counter: "Köksbänk"
+#       str_kitchen_window: "Köksfönster"
+#       str_stove: "Spisen"
+#       str_dining_table: "Matbord"
+#       str_relay: "Relä"
+#       str_outside_light: "Ytterlampa"
+#       str_toilet_light: "Toalampa"
+#       str_boost: "Boost"
+#       str_spots: "Spottar"
+#       str_human: "Human"
+#       str_entrance_socket: "Entreuttag"
+#       str_ceiling_right: "Tak höger"
+#       str_ceiling_left: "Tak vänster"
+#       str_hive: "Hive"
+#       str_corner: "Corner"
+#       str_cinema_stairs: "Trappan"
+#       str_screen_left: "Duk vänster"
+#       str_screen_right: "Duk höger"
+#       str_ceiling_spots_short: "Takspottar"
+#       str_up_table: "Up bord"
+#       str_sofa_bed: "Bäddsoffa"
+#       str_shower: "Dusch"
+#       str_ironing_board: "Strykbräda"
+#       str_counter: "Bänk"
+#       str_hobby_ceiling: "Tak"
+#       str_garage_door: "Garagedörr"
+#       str_outdoor_socket: "Utomhus"
+#       str_pax: "Pax"
+#       str_wifi: "Wi-Fi"
+#       str_bed: "Säng"
+#       str_cozy: "Mys"
+#       str_cortina: "Cortina"
+#       str_kneippen: "Kneippen"
+#       str_fan: "Fläkt"
+#       str_left: "Vänster"
+#       str_back_door: "Bakdörr"
+#       str_right: "Höger"
+#       str_awning: "Markis"
+#       str_awning_in: "IN"
+#       str_awning_stop: "STOPP"
+#       str_awning_out: "UT"
+#       str_brightness: "Ljusstyrka"
+#       str_color_temp: "Färgtemperatur"
+#       str_hue: "Färg"
+#       str_saturation: "Mättnad"
+#       str_max: "Max"
+#       str_night: "Natt"
+#       str_cold: "Kall"
+#       str_off: "Av"
+#       str_sleep: "Sov"
+#       str_printer: "Skrivare"
+#       str_pressure: "Lufttryck"
+#       str_oscillation: "Oscillering"
+#       str_speed: "Hastighet"
+#       str_fridge: "Kyl"
+#       str_freezer: "Frys"
+#       str_postbox: "Postlåda"
+#       str_flap: "Lucka"
+#       str_door: "Dörr"
+#       str_toothbrush: "Tandborste"
+#       str_fan_state: "Fläkt"
+#       str_cube: "Kub"
+#       str_scene: "Scen"
+#       section_names: { upstairs: "Uppe", ground_floor: "Gatuplan", basement: "Nere", outside: "Ute" }
+#       room_names: { bedroom: "Sovrum", bathroom: "Badrum", hall: "Hall", guestroom: "Gäst", office: "Kontor", kitchen: "Kök", foyer: "Farstu", guest_wc: "Gästtoa", entrance: "Entre", living: "Vardag", cinema: "Bio", laundry: "Tvätt", hobby: "Hobby", altan: "Altan", garage: "Garage" }
+#       control_names:
+#         ceiling_spots: "Takspottar"
+#         bed: "Säng"
+#         cozy: "Mys"
+#         cortina: "Cortina"
+#         kneippen: "Kneippen"
+#         fan: "Fläkt"
+#         bathroom_ceiling: "Tak"
+#         bathroom_cabinet: "Skåp"
+#         square: "Kvadrat"
+#         triple: "Trippel"
+#         landing: "Avsats"
+#         stairs: "Trappa"
+#         guest_ceiling: "Gästtak"
+#         camera: "Kamera"
+#         office_ceiling: "Tak"
+#         geekmagic: "GeekMagic"
+#         kitchen_counter: "Köksbänk"
+#         kitchen_window: "Köksfönster"
+#         stove: "Spisen"
+#         dining_table: "Matbord"
+#         relay: "Relä"
+#         outside_light: "Ytterlampa"
+#         toilet_light: "Toalampa"
+#         boost: "Boost"
+#         spots: "Spottar"
+#         human: "Human"
+#         entrance_socket: "Entreuttag"
+#         ceiling_right: "Tak höger"
+#         ceiling_left: "Tak vänster"
+#         hive: "Hive"
+#         corner: "Corner"
+#         cinema_stairs: "Trappan"
+#         screen_left: "Duk vänster"
+#         screen_right: "Duk höger"
+#         ceiling_spots_short: "Takspottar"
+#         up_table: "Up bord"
+#         sofa_bed: "Bäddsoffa"
+#         shower: "Dusch"
+#         ironing_board: "Strykbräda"
+#         counter: "Bänk"
+#         hobby_ceiling: "Tak"
+#         garage_door: "Garagedörr"
+#         outdoor_socket: "Utomhus"
+#         pax: "Pax"
+#         wifi: "Wi-Fi"
+#         patio_left: "Vänster"
+#         back_door: "Bakdörr"
+#         patio_right: "Höger"
+#         awning: "Markis"
+#       cover_actions: { open: "IN", stop: "STOPP", close: "UT" }
+# --- End Hasper Configuration ---
+
+esphome:
+  name: ${name}
+  friendly_name: ${friendly_name}
+  build_path: /config/.esphome/build/esp-display2
+  build_flags:
+    - -DLV_USE_SNAPSHOT=1
+  includes:
+    - screenshot_component.h
+  on_boot:
+    priority: -100
+    then:
+      - lambda: |-
+          esp_display_screenshot::setup();
+          lv_obj_remove_flag(id(room_grid), LV_OBJ_FLAG_SCROLLABLE);
+          lv_obj_remove_flag(id(page_home)->obj, LV_OBJ_FLAG_SCROLLABLE);
+          lv_obj_remove_flag(id(page_menu)->obj, LV_OBJ_FLAG_SCROLLABLE);
+          lv_obj_remove_flag(id(page_room)->obj, LV_OBJ_FLAG_SCROLLABLE);
+          lv_obj_remove_flag(id(page_now_playing)->obj, LV_OBJ_FLAG_SCROLLABLE);
+          lv_obj_remove_flag(id(page_light)->obj, LV_OBJ_FLAG_SCROLLABLE);
+          static lv_image_dsc_t art_dsc;
+          memset(&art_dsc, 0, sizeof(art_dsc));
+          art_dsc.header.magic = LV_IMAGE_HEADER_MAGIC;
+          art_dsc.header.cf = LV_COLOR_FORMAT_RGB565;
+          art_dsc.header.w = 400;
+          art_dsc.header.h = 400;
+          art_dsc.header.stride = LV_STRIDE_AUTO;
+          art_dsc.data_size = 400 * 400 * 2;
+          art_dsc.data = (const uint8_t *)heap_caps_malloc(art_dsc.data_size, MALLOC_CAP_SPIRAM);
+          if (art_dsc.data != nullptr) memset((void *)art_dsc.data, 0, art_dsc.data_size);
+          id(art_img_dsc) = &art_dsc;
+          ESP_LOGI("v2_memory", "startup internal=%u largest=%u min=%u psram=%u",
+            heap_caps_get_free_size(MALLOC_CAP_INTERNAL),
+            heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL),
+            heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL),
+            heap_caps_get_free_size(MALLOC_CAP_SPIRAM));
+      - script.execute: startup_connection_timeout
+
+esp32:
+  board: esp32-s3-devkitc-1
+  variant: esp32s3
+  framework:
+    type: esp-idf
+    components:
+      - name: lvgl/lvgl
+        source: https://github.com/lvgl/lvgl.git
+        ref: 04d8f1dc6dac44d2977b3d77e89573db915be41c
+    advanced:
+      loop_task_stack_size: 16384
+    sdkconfig_options:
+      CONFIG_FREERTOS_WATCHPOINT_END_OF_STACK: "y"
+      CONFIG_SPIRAM_USE_MALLOC: "y"
+      CONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL: "1024"
+      CONFIG_SPIRAM_MALLOC_RESERVE_INTERNAL: "32768"
+
+psram:
+  mode: octal
+  speed: 80MHz
+
+logger:
+  level: DEBUG
+  hardware_uart: UART0
+
+api:
+  encryption:
+    key: !secret api_key
+  max_connections: 8
+  on_client_connected:
+    then:
+      - lambda: |-
+          if (client_info.rfind("Home Assistant ", 0) != 0) return;
+          bool was_connected = id(api_connected);
+          id(api_client_count)++;
+          id(api_connected) = true;
+          if (!was_connected) {
+            id(initial_hydration) = true;
+            id(hydration_scheduled) = false;
+            lv_obj_set_style_bg_color(id(conn_bar), lv_color_hex(0xFFD60A), LV_PART_MAIN);
+            lv_obj_clear_flag(id(conn_bar), LV_OBJ_FLAG_HIDDEN);
+          }
+      - lambda: |-
+          ESP_LOGI("v2_memory", "hydrated internal=%u largest=%u min=%u psram=%u",
+            heap_caps_get_free_size(MALLOC_CAP_INTERNAL),
+            heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL),
+            heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL),
+            heap_caps_get_free_size(MALLOC_CAP_SPIRAM));
+  on_client_disconnected:
+    then:
+      - lambda: |-
+          if (client_info.rfind("Home Assistant ", 0) != 0) return;
+          if (id(api_client_count) > 0) id(api_client_count)--;
+          id(api_connected) = id(api_client_count) > 0;
+          if (!id(api_connected)) {
+            id(initial_hydration) = false;
+            id(hydration_scheduled) = false;
+            lv_obj_set_style_bg_color(id(conn_bar), lv_color_hex(0xFF3B30), LV_PART_MAIN);
+            lv_obj_clear_flag(id(conn_bar), LV_OBJ_FLAG_HIDDEN);
+          }
+
+ota:
+  - platform: esphome
+    password: !secret ota_password
+    on_begin:
+      then:
+        - lambda: 'id(ota_in_progress) = true;'
+        - script.stop: refresh_home
+        - script.stop: settle_initial_home
+        - script.stop: refresh_home_now
+    on_end:
+      then:
+        - lambda: 'id(ota_in_progress) = false;'
+    on_abort:
+      then:
+        - lambda: 'id(ota_in_progress) = false;'
+    on_error:
+      then:
+        - lambda: 'id(ota_in_progress) = false;'
+
+safe_mode:
+  boot_is_good_after: 30s
+  num_attempts: 3
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+  power_save_mode: NONE
+  ap:
+    ssid: "ESP Display V2 Fallback"
+    password: !secret wifi_password
+
+captive_portal:
+
+time:
+  - platform: homeassistant
+    id: ha_time
+
+spi:
+  clk_pin: GPIO48
+  mosi_pin: GPIO47
+
+i2c:
+  sda: GPIO19
+  scl:
+    number: GPIO45
+    ignore_strapping_warning: true
+  id: i2c_bus
+
+touchscreen:
+  - platform: gt911
+    id: touch
+    i2c_id: i2c_bus
+    on_touch:
+      - lambda: id(last_touch_ms) = millis();
+      - if:
+          condition:
+            lambda: return id(screen_off);
+          then:
+            - script.stop: fetch_album_art
+            - lambda: 'id(screen_off) = false; id(now_playing_active) = false;'
+            - lvgl.resume:
+            - lvgl.page.show: page_home
+            - light.turn_on: { id: backlight, brightness: 100% }
+
+output:
+  - platform: ledc
+    id: backlight_output
+    pin: GPIO38
+
+light:
+  - platform: monochromatic
+    id: backlight
+    output: backlight_output
+    name: "Backlight"
+    restore_mode: ALWAYS_ON
+
+display:
+  - platform: st7701s
+    id: main_display
+    auto_clear_enabled: false
+    update_interval: never
+    spi_mode: MODE3
+    color_order: RGB
+    dimensions: { width: 480, height: 480 }
+    invert_colors: false
+    transform: { mirror_x: false, mirror_y: false }
+    cs_pin: GPIO39
+    de_pin: GPIO18
+    hsync_pin: GPIO16
+    vsync_pin: GPIO17
+    pclk_pin: GPIO21
+    pclk_frequency: 12MHz
+    pclk_inverted: true
+    hsync_front_porch: 10
+    hsync_pulse_width: 8
+    hsync_back_porch: 50
+    vsync_front_porch: 10
+    vsync_pulse_width: 8
+    vsync_back_porch: 20
+    data_pins:
+      red: [GPIO11, GPIO12, GPIO13, GPIO14, GPIO0]
+      green: [GPIO8, GPIO20, GPIO3, GPIO46, GPIO9, GPIO10]
+      blue: [GPIO4, GPIO5, GPIO6, GPIO7, GPIO15]
+    init_sequence:
+      - 1
+      - [0xFF, 0x77, 0x01, 0x00, 0x00, 0x13]
+      - [0xEF, 0x08]
+      - [0xFF, 0x77, 0x01, 0x00, 0x00, 0x10]
+      - [0xC0, 0x3B, 0x00]
+      - [0xC1, 0x0D, 0x02]
+      - [0xC2, 0x31, 0x05]
+      - [0xCD, 0x00]
+      - [0xB0, 0x00, 0x11, 0x18, 0x0E, 0x11, 0x06, 0x07, 0x08, 0x07, 0x22, 0x04, 0x12, 0x0F, 0xAA, 0x31, 0x18]
+      - [0xB1, 0x00, 0x11, 0x19, 0x0E, 0x12, 0x07, 0x08, 0x08, 0x08, 0x22, 0x04, 0x11, 0x11, 0xA9, 0x32, 0x18]
+      - [0xFF, 0x77, 0x01, 0x00, 0x00, 0x11]
+      - [0xB0, 0x60]
+      - [0xB1, 0x32]
+      - [0xB2, 0x07]
+      - [0xB3, 0x80]
+      - [0xB5, 0x49]
+      - [0xB7, 0x85]
+      - [0xB8, 0x21]
+      - [0xC1, 0x78]
+      - [0xC2, 0x78]
+      - delay 20ms
+      - [0xE0, 0x00, 0x1B, 0x02]
+      - [0xE1, 0x08, 0xA0, 0x00, 0x00, 0x07, 0xA0, 0x00, 0x00, 0x00, 0x44, 0x44]
+      - [0xE2, 0x11, 0x11, 0x44, 0x44, 0xED, 0xA0, 0x00, 0x00, 0xEC, 0xA0, 0x00, 0x00]
+      - [0xE3, 0x00, 0x00, 0x11, 0x11]
+      - [0xE4, 0x44, 0x44]
+      - [0xE5, 0x0A, 0xE9, 0xD8, 0xA0, 0x0C, 0xEB, 0xD8, 0xA0, 0x0E, 0xED, 0xD8, 0xA0, 0x10, 0xEF, 0xD8, 0xA0]
+      - [0xE6, 0x00, 0x00, 0x11, 0x11]
+      - [0xE7, 0x44, 0x44]
+      - [0xE8, 0x09, 0xE8, 0xD8, 0xA0, 0x0B, 0xEA, 0xD8, 0xA0, 0x0D, 0xEC, 0xD8, 0xA0, 0x0F, 0xEE, 0xD8, 0xA0]
+      - [0xEB, 0x02, 0x00, 0xE4, 0xE4, 0x88, 0x00, 0x40]
+      - [0xEC, 0x3C, 0x00]
+      - [0xED, 0xAB, 0x89, 0x76, 0x54, 0x02, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0x20, 0x45, 0x67, 0x98, 0xBA]
+      - [0xFF, 0x77, 0x01, 0x00, 0x00, 0x00]
+      - [0x3A, 0x66]
+      - [0x36, 0x00]
+      - [0x11]
+      - delay 120ms
+      - [0x29]
+
+globals:
+  - { id: selected_room, type: int, restore_value: no, initial_value: "0" }
+  - { id: category_page, type: int, restore_value: no, initial_value: "0" }
+  - { id: category_active, type: bool, restore_value: no, initial_value: "false" }
+  - { id: light_return_category, type: bool, restore_value: no, initial_value: "false" }
+  - { id: selected_light_id, type: std::string, restore_value: no, initial_value: '""' }
+  - { id: selected_light_name, type: std::string, restore_value: no, initial_value: '""' }
+  - { id: light_page_ready, type: bool, restore_value: no, initial_value: "false" }
+  - { id: light_slider_updating, type: bool, restore_value: no, initial_value: "false" }
+  - { id: light_slider_armed, type: int, restore_value: no, initial_value: "0" }
+  - { id: selected_slot_entity, type: std::string, restore_value: no, initial_value: '""' }
+  - { id: selected_slot_action, type: std::string, restore_value: no, initial_value: '""' }
+  - { id: last_touch_ms, type: uint32_t, restore_value: no, initial_value: "0" }
+  - { id: screen_off, type: bool, restore_value: no, initial_value: "false" }
+  - { id: now_playing_active, type: bool, restore_value: no, initial_value: "false" }
+  - { id: art_img_dsc, type: lv_image_dsc_t *, restore_value: no, initial_value: "nullptr" }
+  - { id: art_ready, type: bool, restore_value: no, initial_value: "false" }
+  - { id: api_connected, type: bool, restore_value: no, initial_value: "false" }
+  - { id: ota_in_progress, type: bool, restore_value: no, initial_value: "false" }
+  - { id: initial_hydration, type: bool, restore_value: no, initial_value: "true" }
+  - { id: hydration_scheduled, type: bool, restore_value: no, initial_value: "false" }
+  - { id: api_client_count, type: int, restore_value: no, initial_value: "0" }
+  - { id: office_speed_updating, type: bool, restore_value: no, initial_value: "false" }
+  - { id: room_media_entity, type: std::string, restore_value: no, initial_value: '""' }
+  - { id: room_scene_entity, type: std::string, restore_value: no, initial_value: '""' }
+
+sensor:
+  - platform: homeassistant
+    id: selected_light_brightness
+    entity_id: sensor.selected_light_brightness
+    internal: true
+    on_value:
+      then:
+        - lambda: |-
+            if (id(selected_light_id).empty()) return;
+            id(light_slider_updating) = true;
+            int brightness = std::max(0, std::min(255, (int) x));
+            lv_slider_set_value(id(light_brightness), brightness, LV_ANIM_OFF);
+            lv_label_set_text(id(light_brightness_value), str_sprintf("%d%%", brightness * 100 / 255).c_str());
+            id(light_slider_updating) = false;
+  - platform: homeassistant
+    id: selected_light_color_temp
+    entity_id: sensor.selected_light_color_temp
+    internal: true
+    on_value:
+      then:
+        - lambda: |-
+            id(light_slider_updating) = true;
+            int value = std::max(2000, std::min(6500, (int) x));
+            lv_slider_set_value(id(light_color_temp), value, LV_ANIM_OFF);
+            lv_label_set_text(id(light_color_temp_value), str_sprintf("%dK", value).c_str());
+            id(light_slider_updating) = false;
+  - platform: homeassistant
+    id: selected_light_hue
+    entity_id: sensor.selected_light_hue
+    internal: true
+    on_value:
+      then:
+        - lambda: |-
+            id(light_slider_updating) = true;
+            int value = std::max(0, std::min(360, (int) x));
+            lv_slider_set_value(id(light_hue), value, LV_ANIM_OFF);
+            lv_label_set_text(id(light_hue_value), str_sprintf("%d°", value).c_str());
+            id(light_slider_updating) = false;
+  - platform: homeassistant
+    id: selected_light_saturation
+    entity_id: sensor.selected_light_saturation
+    internal: true
+    on_value:
+      then:
+        - lambda: |-
+            id(light_slider_updating) = true;
+            int value = std::max(0, std::min(100, (int) x));
+            lv_slider_set_value(id(light_saturation), value, LV_ANIM_OFF);
+            lv_label_set_text(id(light_saturation_value), str_sprintf("%d%%", value).c_str());
+            id(light_slider_updating) = false;
+  - platform: homeassistant
+    id: temp_bedroom
+    entity_id: sensor.8003_temperature
+    internal: true
+    on_value:
+      - script.execute: refresh_home
+      - script.execute: refresh_room_state
+  - platform: homeassistant
+    id: temp_altan
+    entity_id: sensor.ngenic_controller_temperature
+    internal: true
+    on_value:
+      - script.execute: refresh_home
+      - script.execute: refresh_room_state
+  - platform: homeassistant
+    id: temp_bathroom
+    entity_id: sensor.0xa4c1380780f4cd70_temperature
+    internal: true
+    on_value:
+      - script.execute: refresh_home
+      - script.execute: refresh_room_state
+  - { platform: homeassistant, id: temp_guestroom, entity_id: sensor.0xa4c13842aed1ed74_temperature, internal: true, on_value: { then: [script.execute: refresh_home, script.execute: refresh_room_state] } }
+  - { platform: homeassistant, id: temp_office, entity_id: sensor.luftsensor_temperature_sensor, internal: true, on_value: { then: [script.execute: refresh_home, script.execute: refresh_room_state] } }
+  - { platform: homeassistant, id: temp_kitchen, entity_id: sensor.0xa4c13825cb069ba6_temperature, internal: true, on_value: { then: [script.execute: refresh_home, script.execute: refresh_room_state] } }
+  - { platform: homeassistant, id: temp_guest_wc, entity_id: sensor.0xa4c1389b7e6e91c1_temperature, internal: true, on_value: { then: [script.execute: refresh_home, script.execute: refresh_room_state] } }
+  - { platform: homeassistant, id: temp_entrance, entity_id: sensor.ngenic_sensor_entre_temperature, internal: true, on_value: { then: [script.execute: refresh_home, script.execute: refresh_room_state] } }
+  - { platform: homeassistant, id: temp_living, entity_id: sensor.0xa4c13826043355f7_temperature, internal: true, on_value: { then: [script.execute: refresh_home, script.execute: refresh_room_state] } }
+  - { platform: homeassistant, id: temp_cinema, entity_id: sensor.wifi_temperature_humidity_sensor_temperatur, internal: true, on_value: { then: [script.execute: refresh_home, script.execute: refresh_room_state] } }
+  - { platform: homeassistant, id: temp_laundry, entity_id: sensor.temperature_humidity_sensor_0146_temperature, internal: true, on_value: { then: [script.execute: refresh_home, script.execute: refresh_room_state] } }
+  - { platform: homeassistant, id: temp_garage, entity_id: sensor.garage_t_h, internal: true, on_value: { then: [script.execute: refresh_home, script.execute: refresh_room_state] } }
+  - { platform: homeassistant, id: pressure_bedroom, entity_id: sensor.8003_pressure, internal: true, on_value: { script.execute: refresh_room_state } }
+  - { platform: homeassistant, id: rpm_bathroom, entity_id: sensor.bad_rpm, internal: true, on_value: { script.execute: refresh_room_state } }
+  - { platform: homeassistant, id: rpm_guest_wc, entity_id: sensor.toa_rpm, internal: true, on_value: { script.execute: refresh_room_state } }
+  - { platform: homeassistant, id: temp_fridge, entity_id: sensor.kylskap_fridge_temp, internal: true, on_value: { script.execute: refresh_room_state } }
+  - { platform: homeassistant, id: temp_freezer, entity_id: sensor.kylskap_freezer_temp, internal: true, on_value: { script.execute: refresh_room_state } }
+  - { platform: homeassistant, id: rtl_nexus_temp, entity_id: sensor.nexus_th_temp, internal: true, on_value: { script.execute: refresh_room_state } }
+  - { platform: homeassistant, id: rtl_nexus_hum, entity_id: sensor.nexus_th_hum, internal: true, on_value: { script.execute: refresh_room_state } }
+  - { platform: homeassistant, id: rtl_bresser_temp, entity_id: sensor.bresser_3ch_temp, internal: true, on_value: { script.execute: refresh_room_state } }
+  - { platform: homeassistant, id: hum_bedroom, entity_id: sensor.8003_humidity, internal: true, on_value: { then: [script.execute: refresh_home, script.execute: refresh_room_state] } }
+  - { platform: homeassistant, id: hum_bathroom, entity_id: sensor.0xa4c1380780f4cd70_humidity, internal: true, on_value: { then: [script.execute: refresh_home, script.execute: refresh_room_state] } }
+  - { platform: homeassistant, id: hum_guestroom, entity_id: sensor.0xa4c13842aed1ed74_humidity, internal: true, on_value: { then: [script.execute: refresh_home, script.execute: refresh_room_state] } }
+  - { platform: homeassistant, id: hum_office, entity_id: sensor.luftsensor_humidity_sensor, internal: true, on_value: { then: [script.execute: refresh_home, script.execute: refresh_room_state] } }
+  - { platform: homeassistant, id: hum_kitchen, entity_id: sensor.0xa4c13825cb069ba6_humidity, internal: true, on_value: { then: [script.execute: refresh_home, script.execute: refresh_room_state] } }
+  - { platform: homeassistant, id: hum_guest_wc, entity_id: sensor.0xa4c1389b7e6e91c1_humidity, internal: true, on_value: { then: [script.execute: refresh_home, script.execute: refresh_room_state] } }
+  - { platform: homeassistant, id: hum_entrance, entity_id: sensor.ngenic_sensor_entre_humidity, internal: true, on_value: { then: [script.execute: refresh_home, script.execute: refresh_room_state] } }
+  - { platform: homeassistant, id: hum_living, entity_id: sensor.0xa4c13826043355f7_humidity, internal: true, on_value: { then: [script.execute: refresh_home, script.execute: refresh_room_state] } }
+  - { platform: homeassistant, id: hum_cinema, entity_id: sensor.wifi_temperature_humidity_sensor_luftfuktighet, internal: true, on_value: { then: [script.execute: refresh_home, script.execute: refresh_room_state] } }
+  - { platform: homeassistant, id: hum_laundry, entity_id: sensor.temperature_humidity_sensor_0146_humidity, internal: true, on_value: { then: [script.execute: refresh_home, script.execute: refresh_room_state] } }
+  - { platform: homeassistant, id: hum_garage, entity_id: sensor.garage_humidity, internal: true, on_value: { then: [script.execute: refresh_home, script.execute: refresh_room_state] } }
+
+binary_sensor:
+  - platform: homeassistant
+    id: door_altan
+    entity_id: binary_sensor.altandorr
+    internal: true
+    on_state:
+      - script.execute: refresh_room_state
+  - { platform: homeassistant, id: presence_bathroom, entity_id: binary_sensor.presence_badrum_lt, internal: true, on_state: { then: [script.execute: refresh_home, script.execute: refresh_room_state] } }
+  - { platform: homeassistant, id: presence_hall, entity_id: binary_sensor.overvaning, internal: true, on_state: { then: [script.execute: refresh_home, script.execute: refresh_room_state] } }
+  - { platform: homeassistant, id: presence_guestroom, entity_id: binary_sensor.sensor_2, internal: true, on_state: { then: [script.execute: refresh_home, script.execute: refresh_room_state] } }
+  - { platform: homeassistant, id: presence_office, entity_id: binary_sensor.presence_kontor_lt, internal: true, on_state: { then: [script.execute: refresh_home, script.execute: refresh_room_state] } }
+  - { platform: homeassistant, id: presence_kitchen, entity_id: binary_sensor.presence_kok_lt, internal: true, on_state: { then: [script.execute: refresh_home, script.execute: refresh_room_state] } }
+  - { platform: homeassistant, id: presence_guest_wc, entity_id: binary_sensor.0xa4c138d524e158c8_presence, internal: true, on_state: { then: [script.execute: refresh_home, script.execute: refresh_room_state] } }
+  - { platform: homeassistant, id: presence_living_motion, entity_id: binary_sensor.vardagsrum, internal: true, on_state: { then: [script.execute: refresh_home, script.execute: refresh_room_state] } }
+  - { platform: homeassistant, id: presence_living_fp2, entity_id: binary_sensor.presence_sensor_fp2_d574_presence_sensor_1, internal: true, on_state: { then: [script.execute: refresh_home, script.execute: refresh_room_state] } }
+  - { platform: homeassistant, id: presence_laundry, entity_id: binary_sensor.presence_tvattstuga_lt, internal: true, on_state: { then: [script.execute: refresh_home, script.execute: refresh_room_state] } }
+
+text_sensor:
+  - platform: homeassistant
+    id: now_playing_summary
+    entity_id: sensor.now_playing_summary
+    internal: true
+    on_value:
+      then:
+        - script.execute: refresh_room_state
+        - if:
+            condition: { lambda: 'return !x.empty() && x != "unknown" && x != "unavailable";' }
+            then:
+              - if:
+                  condition: { lambda: 'return id(screen_off) && !id(now_playing_active);' }
+                  then: { script.execute: go_to_sleep }
+                  else:
+                    - if:
+                        condition: { lambda: 'return id(now_playing_active);' }
+                        then:
+                          - script.execute: update_now_playing
+                          - script.execute: fetch_album_art
+            else:
+              - if:
+                  condition: { lambda: 'return id(now_playing_active);' }
+                  then: { script.execute: go_to_sleep }
+  - platform: homeassistant
+    id: now_playing_huset
+    entity_id: sensor.huset_now_playing
+    internal: true
+    on_value:
+      then:
+        - if:
+            condition: { lambda: 'return id(now_playing_active);' }
+            then:
+              - script.execute: update_now_playing
+              - script.execute: fetch_album_art
+  - platform: homeassistant
+    id: selected_light_supports_brightness
+    entity_id: sensor.selected_light_supports_brightness
+    internal: true
+    on_value:
+      then:
+        - lambda: |-
+            bool visible = x == "yes";
+            lv_obj_t *widgets[] = {id(light_brightness_name), id(light_brightness_value), id(light_brightness),
+                                   id(light_max), id(light_night)};
+            for (auto *widget : widgets) {
+              if (visible) lv_obj_clear_flag(widget, LV_OBJ_FLAG_HIDDEN);
+              else lv_obj_add_flag(widget, LV_OBJ_FLAG_HIDDEN);
+            }
+  - platform: homeassistant
+    id: selected_light_supports_color_temp
+    entity_id: sensor.selected_light_supports_color_temp
+    internal: true
+    on_value:
+      then:
+        - lambda: |-
+            bool visible = x == "yes";
+            lv_obj_t *widgets[] = {id(light_color_temp_name), id(light_color_temp_value), id(light_color_temp),
+                                   id(light_cold)};
+            for (auto *widget : widgets) {
+              if (visible) lv_obj_clear_flag(widget, LV_OBJ_FLAG_HIDDEN);
+              else lv_obj_add_flag(widget, LV_OBJ_FLAG_HIDDEN);
+            }
+  - platform: homeassistant
+    id: selected_light_supports_color
+    entity_id: sensor.selected_light_supports_color
+    internal: true
+    on_value:
+      then:
+        - lambda: |-
+            bool visible = x == "yes";
+            lv_obj_t *widgets[] = {id(light_hue_name), id(light_hue_value), id(light_hue),
+                                   id(light_saturation_name), id(light_saturation_value), id(light_saturation)};
+            for (auto *widget : widgets) {
+              if (visible) lv_obj_clear_flag(widget, LV_OBJ_FLAG_HIDDEN);
+              else lv_obj_add_flag(widget, LV_OBJ_FLAG_HIDDEN);
+            }
+  - { platform: homeassistant, id: media_bedroom, entity_id: media_player.clock, internal: true, on_value: { then: [script.execute: refresh_home, script.execute: refresh_room_state] } }
+  - { platform: homeassistant, id: media_bathroom, entity_id: media_player.gastrum, internal: true, on_value: { then: [script.execute: refresh_home, script.execute: refresh_room_state] } }
+  - { platform: homeassistant, id: media_hall, entity_id: media_player.top_point, internal: true, on_value: { then: [script.execute: refresh_home, script.execute: refresh_room_state] } }
+  - { platform: homeassistant, id: media_guestroom, entity_id: media_player.entre, internal: true, on_value: { then: [script.execute: refresh_home, script.execute: refresh_room_state] } }
+  - { platform: homeassistant, id: media_office, entity_id: media_player.nest, internal: true, on_value: { then: [script.execute: refresh_home, script.execute: refresh_room_state] } }
+  - { platform: homeassistant, id: media_kitchen_tv, entity_id: media_player.tvn_i_koket_3, internal: true, on_value: { then: [script.execute: refresh_home, script.execute: refresh_room_state] } }
+  - { platform: homeassistant, id: media_kitchen_tablet, entity_id: media_player.pixel_tablet, internal: true, on_value: { then: [script.execute: refresh_home, script.execute: refresh_room_state] } }
+  - { platform: homeassistant, id: media_entrance, entity_id: media_player.kok_point, internal: true, on_value: { then: [script.execute: refresh_home, script.execute: refresh_room_state] } }
+  - { platform: homeassistant, id: media_living_tv, entity_id: media_player.vardagsrum_2, internal: true, on_value: { then: [script.execute: refresh_home, script.execute: refresh_room_state] } }
+  - { platform: homeassistant, id: media_living_home, entity_id: media_player.vardagsrum_home, internal: true, on_value: { then: [script.execute: refresh_home, script.execute: refresh_room_state] } }
+  - { platform: homeassistant, id: media_stereo, entity_id: media_player.stereo, internal: true, on_value: { then: [script.execute: refresh_home, script.execute: refresh_room_state] } }
+  - { platform: homeassistant, id: media_cinema, entity_id: media_player.bio, internal: true, on_value: { then: [script.execute: refresh_home, script.execute: refresh_room_state] } }
+  - { platform: homeassistant, id: media_basement, entity_id: media_player.kallare, internal: true, on_value: { then: [script.execute: refresh_home, script.execute: refresh_room_state] } }
+  - { platform: homeassistant, id: media_marantz, entity_id: media_player.marantz_sr5015, internal: true, on_value: { then: [script.execute: refresh_home, script.execute: refresh_room_state] } }
+  - { platform: homeassistant, id: media_laundry, entity_id: media_player.kontor_mini, internal: true, on_value: { then: [script.execute: refresh_home, script.execute: refresh_room_state] } }
+  - { platform: homeassistant, id: media_garage, entity_id: media_player.garage_point, internal: true, on_value: { then: [script.execute: refresh_home, script.execute: refresh_room_state] } }
+  - platform: homeassistant
+    id: media_huset
+    entity_id: media_player.huset
+    internal: true
+    on_value:
+      then:
+        - if:
+            condition: { lambda: 'return id(screen_off) && !id(now_playing_active) && (x == "playing" || x == "buffering");' }
+            then: { script.execute: go_to_sleep }
+        - if:
+            condition: { lambda: 'return id(now_playing_active) && x != "playing" && x != "buffering";' }
+            then: { script.execute: go_to_sleep }
+  - { platform: homeassistant, id: state_bed_spots, entity_id: light.takspottar, internal: true, on_value: { then: [script.execute: refresh_home, script.execute: refresh_room_state] } }
+  - { platform: homeassistant, id: state_bed_bed, entity_id: light.sang, internal: true, on_value: { then: [script.execute: refresh_home, script.execute: refresh_room_state] } }
+  - { platform: homeassistant, id: state_bed_cozy, entity_id: light.mys, internal: true, on_value: { then: [script.execute: refresh_home, script.execute: refresh_room_state] } }
+  - { platform: homeassistant, id: state_bed_cortina, entity_id: climate.ac_cortina_silent_12k_wifi, internal: true, on_value: { script.execute: refresh_room_state } }
+  - { platform: homeassistant, id: state_bed_kneippen, entity_id: switch.outlet_2, internal: true, on_value: { script.execute: refresh_room_state } }
+  - { platform: homeassistant, id: state_bed_fan, entity_id: fan.smart_kontakt_5, internal: true, on_value: { script.execute: refresh_room_state } }
+  - { platform: homeassistant, id: state_altan_left, entity_id: light.lampa_56_2, internal: true, on_value: { then: [script.execute: refresh_home, script.execute: refresh_room_state] } }
+  - { platform: homeassistant, id: state_altan_door, entity_id: light.bakdorr, internal: true, on_value: { then: [script.execute: refresh_home, script.execute: refresh_room_state] } }
+  - { platform: homeassistant, id: state_altan_right, entity_id: light.lampa_55_3, internal: true, on_value: { then: [script.execute: refresh_home, script.execute: refresh_room_state] } }
+  - { platform: homeassistant, id: state_hall_square, entity_id: light.kvadrat, internal: true, on_value: { then: [script.execute: refresh_home, script.execute: refresh_room_state] } }
+  - { platform: homeassistant, id: state_hall_triple, entity_id: light.trippel, internal: true, on_value: { then: [script.execute: refresh_home, script.execute: refresh_room_state] } }
+  - { platform: homeassistant, id: state_hall_landing, entity_id: light.lightbulb, internal: true, on_value: { then: [script.execute: refresh_home, script.execute: refresh_room_state] } }
+  - { platform: homeassistant, id: state_hall_stairs, entity_id: light.trappa_upp, internal: true, on_value: { then: [script.execute: refresh_home, script.execute: refresh_room_state] } }
+  - platform: homeassistant
+    id: state_bath_ceiling
+    entity_id: light.ljuskalla_48_5
+    internal: true
+    on_value:
+      - script.execute: refresh_home
+      - script.execute: refresh_room_state
+  - platform: homeassistant
+    id: state_bath_cabinet
+    entity_id: light.lampa_56
+    internal: true
+    on_value:
+      - script.execute: refresh_home
+      - script.execute: refresh_room_state
+  - { platform: homeassistant, id: state_guest_ceiling, entity_id: light.gasttak, internal: true, on_value: { then: [script.execute: refresh_home, script.execute: refresh_room_state] } }
+  - { platform: homeassistant, id: state_guest_camera, entity_id: switch.cam, internal: true, on_value: { script.execute: refresh_room_state } }
+  - { platform: homeassistant, id: state_office_ceiling, entity_id: light.tak, internal: true, on_value: { then: [script.execute: refresh_home, script.execute: refresh_room_state] } }
+  - { platform: homeassistant, id: state_office_geekmagic, entity_id: switch.geekmagic_s3_backlight, internal: true, on_value: { script.execute: refresh_room_state } }
+  - { platform: homeassistant, id: state_office_fan, entity_id: fan.cleverio_af_f100, internal: true, on_value: { script.execute: refresh_room_state } }
+  - { platform: homeassistant, id: state_kitchen_counter, entity_id: light.koksbank, internal: true, on_value: { then: [script.execute: refresh_home, script.execute: refresh_room_state] } }
+  - { platform: homeassistant, id: state_kitchen_window, entity_id: light.koksfonster, internal: true, on_value: { then: [script.execute: refresh_home, script.execute: refresh_room_state] } }
+  - { platform: homeassistant, id: state_kitchen_stove, entity_id: light.over_spisen, internal: true, on_value: { then: [script.execute: refresh_home, script.execute: refresh_room_state] } }
+  - { platform: homeassistant, id: state_kitchen_table, entity_id: light.bord, internal: true, on_value: { then: [script.execute: refresh_home, script.execute: refresh_room_state] } }
+  - { platform: homeassistant, id: state_kitchen_relay, entity_id: light.rela, internal: true, on_value: { then: [script.execute: refresh_home, script.execute: refresh_room_state] } }
+  - { platform: homeassistant, id: state_foyer_ceiling, entity_id: light.farstu_tak, internal: true, on_value: { then: [script.execute: refresh_home, script.execute: refresh_room_state] } }
+  - { platform: homeassistant, id: state_foyer_outside, entity_id: light.lampa_55_2, internal: true, on_value: { then: [script.execute: refresh_home, script.execute: refresh_room_state] } }
+  - { platform: homeassistant, id: state_guest_wc_light, entity_id: light.ljuskalla_48_6, internal: true, on_value: { then: [script.execute: refresh_home, script.execute: refresh_room_state] } }
+  - { platform: homeassistant, id: state_guest_wc_boost, entity_id: switch.toa_boostmode, internal: true, on_value: { script.execute: refresh_room_state } }
+  - { platform: homeassistant, id: state_entrance_spot, entity_id: light.spot, internal: true, on_value: { then: [script.execute: refresh_home, script.execute: refresh_room_state] } }
+  - { platform: homeassistant, id: state_entrance_human, entity_id: light.human, internal: true, on_value: { then: [script.execute: refresh_home, script.execute: refresh_room_state] } }
+  - { platform: homeassistant, id: state_entrance_socket, entity_id: switch.garaget_inne, internal: true, on_value: { script.execute: refresh_room_state } }
+  - { platform: homeassistant, id: state_living_right, entity_id: light.hoger_2, internal: true, on_value: { then: [script.execute: refresh_home, script.execute: refresh_room_state] } }
+  - { platform: homeassistant, id: state_living_left, entity_id: light.vanster_2, internal: true, on_value: { then: [script.execute: refresh_home, script.execute: refresh_room_state] } }
+  - { platform: homeassistant, id: state_living_hive, entity_id: light.ljuskalla_48_4, internal: true, on_value: { then: [script.execute: refresh_home, script.execute: refresh_room_state] } }
+  - { platform: homeassistant, id: state_living_corner, entity_id: switch.corner, internal: true, on_value: { then: [script.execute: refresh_home, script.execute: refresh_room_state] } }
+  - { platform: homeassistant, id: state_cinema_ceiling, entity_id: light.lampa_51, internal: true, on_value: { then: [script.execute: refresh_home, script.execute: refresh_room_state] } }
+  - { platform: homeassistant, id: state_cinema_table, entity_id: light.lampa_57, internal: true, on_value: { then: [script.execute: refresh_home, script.execute: refresh_room_state] } }
+  - { platform: homeassistant, id: state_cinema_stairs, entity_id: light.trappan_2, internal: true, on_value: { then: [script.execute: refresh_home, script.execute: refresh_room_state] } }
+  - { platform: homeassistant, id: state_cinema_right, entity_id: light.hoger, internal: true, on_value: { then: [script.execute: refresh_home, script.execute: refresh_room_state] } }
+  - { platform: homeassistant, id: state_cinema_left, entity_id: light.vanster, internal: true, on_value: { then: [script.execute: refresh_home, script.execute: refresh_room_state] } }
+  - { platform: homeassistant, id: state_cinema_sofa, entity_id: light.baddsoffa, internal: true, on_value: { then: [script.execute: refresh_home, script.execute: refresh_room_state] } }
+  - { platform: homeassistant, id: state_laundry_shower, entity_id: light.lampa_55, internal: true, on_value: { then: [script.execute: refresh_home, script.execute: refresh_room_state] } }
+  - { platform: homeassistant, id: state_laundry_board, entity_id: light.ljuskalla_48_2, internal: true, on_value: { then: [script.execute: refresh_home, script.execute: refresh_room_state] } }
+  - { platform: homeassistant, id: state_laundry_counter, entity_id: light.lampa_54, internal: true, on_value: { then: [script.execute: refresh_home, script.execute: refresh_room_state] } }
+  - { platform: homeassistant, id: state_hobby_ceiling, entity_id: light.lampa_54_2, internal: true, on_value: { then: [script.execute: refresh_home, script.execute: refresh_room_state] } }
+  - { platform: homeassistant, id: state_garage_door, entity_id: light.garagedorr, internal: true, on_value: { then: [script.execute: refresh_home, script.execute: refresh_room_state] } }
+  - { platform: homeassistant, id: state_garage_outdoor, entity_id: switch.sh_op01_outdoor_smart_plug_wb_uttag_1, internal: true, on_value: { script.execute: refresh_room_state } }
+  - { platform: homeassistant, id: state_garage_pax, entity_id: switch.rfhub_7c2c67b18c28_telldus_remote_3aac000_switch_5, internal: true, on_value: { script.execute: refresh_room_state } }
+  - { platform: homeassistant, id: state_garage_wifi, entity_id: switch.rfhub_7c2c67b18c28_telldus_remote_3aac000_switch_2, internal: true, on_value: { script.execute: refresh_room_state } }
+  - { platform: homeassistant, id: state_hall_wifi, entity_id: switch.rfhub_7c2c67b18c28_telldus_remote_3aac000_switch_3, internal: true, on_value: { script.execute: refresh_room_state } }
+  - { platform: homeassistant, id: state_office_oscillation, entity_id: switch.kontor_fan_oscillation, internal: true, on_value: { script.execute: refresh_room_state } }
+  - platform: homeassistant
+    id: state_office_speed
+    entity_id: select.kontorsflakt_wind_speed
+    internal: true
+    on_value:
+      then:
+        - lambda: |-
+            id(office_speed_updating) = true;
+            int speed = std::max(1, std::min(8, atoi(x.c_str())));
+            lv_slider_set_value(id(office_speed), speed, LV_ANIM_OFF);
+            lv_label_set_text(id(office_speed_value), str_sprintf("${str_speed}: %d", speed).c_str());
+            id(office_speed_updating) = false;
+        - script.execute: refresh_room_state
+  - { platform: homeassistant, id: state_bathroom_fan, entity_id: sensor.bad_state, internal: true, on_value: { script.execute: refresh_room_state } }
+  - { platform: homeassistant, id: state_bathroom_boost, entity_id: switch.bad_boostmode, internal: true, on_value: { script.execute: refresh_room_state } }
+  - { platform: homeassistant, id: state_guest_wc_fan, entity_id: sensor.toa_state, internal: true, on_value: { script.execute: refresh_room_state } }
+  - { platform: homeassistant, id: state_toothbrush, entity_id: sensor.io_series_6_7_5fd0_toothbrush_state, internal: true, on_value: { script.execute: refresh_room_state } }
+  - { platform: homeassistant, id: state_last_brushing, entity_id: input_datetime.senaste_borstning, internal: true, on_value: { script.execute: refresh_room_state } }
+  - { platform: homeassistant, id: state_fridge_door, entity_id: binary_sensor.kylskap_door_open, internal: true, on_value: { script.execute: refresh_room_state } }
+  - { platform: homeassistant, id: state_postbox_flap, entity_id: sensor.postladans_lucka, internal: true, on_value: { script.execute: refresh_room_state } }
+  - { platform: homeassistant, id: state_postbox_door, entity_id: sensor.postladans_dorr, internal: true, on_value: { script.execute: refresh_room_state } }
+  - { platform: homeassistant, id: state_living_printer, entity_id: switch.rfhub_7c2c67b18c28_telldus_remote_3aac000_switch_4, internal: true, on_value: { script.execute: refresh_room_state } }
+  - { platform: homeassistant, id: state_living_cube, entity_id: sensor.0x54ef4410006a373f_side, internal: true, on_value: { script.execute: refresh_room_state } }
+
+image:
+  - platform: file
+    id: now_playing_placeholder
+    file: "mdi:circle"
+    type: RGB565
+    resize: 1x1
+
+http_request:
+  id: http_client
+  useragent: "esphome"
+  timeout: 10s
+
+font:
+  - file: "gfonts://Roboto"
+    id: roboto_12
+    size: 12
+    bpp: 4
+    glyphs: ' !"%()+-.,:/<°·0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyzåäöÅÄÖéÉ'
+  - file: "gfonts://Roboto"
+    id: roboto_14
+    size: 14
+    bpp: 4
+    glyphs: ' !"%()+-.,:/<°·0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyzåäöÅÄÖéÉ'
+  - file: "gfonts://Roboto"
+    id: roboto_18
+    size: 18
+    bpp: 4
+    glyphs: ' !"%()+-.,:/<°0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyzåäöÅÄÖéÉ'
+    extras:
+      - file: "https://github.com/FortAwesome/Font-Awesome/raw/master/webfonts/fa-solid-900.ttf"
+        glyphs: ""
+      - file: "https://cdn.jsdelivr.net/npm/@mdi/font@7.4.47/fonts/materialdesignicons-webfont.ttf"
+        glyphs: "󰿒󰓍󱈹󰾐󰜪󱁤󱢊󱁭"
+  - file: "gfonts://Roboto"
+    id: roboto_24
+    size: 24
+    bpp: 4
+    glyphs: ' !"%()+-.,:/<°·0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyzåäöÅÄÖéÉ'
+    extras:
+      - file: "https://github.com/FortAwesome/Font-Awesome/raw/master/webfonts/fa-solid-900.ttf"
+        glyphs: ""
+  - file: "gfonts://Roboto"
+    id: roboto_28
+    size: 28
+    bpp: 4
+    glyphs: ' !"%()+-.,:/<°0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyzåäöÅÄÖéÉ'
+
+script:
+  - id: wake_home
+    mode: restart
+    then:
+      - lambda: |-
+          id(screen_off) = false;
+          id(now_playing_active) = false;
+          id(last_touch_ms) = millis();
+          lv_obj_scroll_to(id(page_home)->obj, 0, 0, LV_ANIM_OFF);
+      - script.stop: fetch_album_art
+      - lvgl.resume:
+      - light.turn_on: { id: backlight, brightness: 100% }
+      - lvgl.page.show: page_home
+
+  - id: update_now_playing
+    mode: restart
+    then:
+      - lambda: |-
+          std::string np;
+          if (id(now_playing_summary).has_state()) {
+            np = id(now_playing_summary).state;
+          } else if (id(now_playing_huset).has_state()) {
+            np = id(now_playing_huset).state;
+          }
+          std::string artist = np;
+          std::string title;
+          auto sep = np.find(" - ");
+          if (sep != std::string::npos) {
+            artist = np.substr(0, sep);
+            title = np.substr(sep + 3);
+          }
+          lv_label_set_text(id(now_playing_title), title.c_str());
+          lv_label_set_text(id(now_playing_artist), artist.c_str());
+
+  - id: fetch_album_art
+    mode: restart
+    then:
+      - delay: 2s
+      - http_request.get:
+          url: !lambda 'return "http://192.168.86.39:8123/local/album_art_400.rgb565?t=" + std::to_string(millis());'
+          on_response:
+            - lambda: |-
+                if (response->status_code != 200 || id(art_img_dsc) == nullptr || id(art_img_dsc)->data == nullptr) return;
+                const int expected = 400 * 400 * 2;
+                uint8_t *buf = (uint8_t *)id(art_img_dsc)->data;
+                int total = 0;
+                while (total < expected) {
+                  int count = response->read(buf + total, std::min(4096, expected - total));
+                  if (count <= 0) break;
+                  total += count;
+                  vTaskDelay(5);
+                }
+                if (total == expected) {
+                  for (int i = 0; i < expected; i += 2) std::swap(buf[i], buf[i + 1]);
+                  id(art_ready) = true;
+                }
+      - if:
+          condition: { lambda: 'return id(art_ready) && id(now_playing_active);' }
+          then:
+            - lambda: |-
+                id(art_ready) = false;
+                lv_image_set_src(id(now_playing_art), id(art_img_dsc));
+                lv_obj_invalidate(id(now_playing_art));
+
+  - id: startup_connection_timeout
+    mode: single
+    then:
+      - delay: 15s
+      - if:
+          condition: { lambda: 'return id(initial_hydration);' }
+          then:
+            - lambda: |-
+                id(initial_hydration) = false;
+                lv_obj_set_style_bg_color(id(conn_bar), lv_color_hex(0xFF3B30), LV_PART_MAIN);
+                lv_obj_clear_flag(id(conn_bar), LV_OBJ_FLAG_HIDDEN);
+
+  - id: refresh_home
+    mode: restart
+    then:
+      - if:
+          condition: { lambda: 'return id(ota_in_progress);' }
+          then:
+            - lambda: 'return;'
+      - if:
+          condition: { lambda: 'return id(initial_hydration) && !id(hydration_scheduled);' }
+          then:
+            - lambda: 'id(hydration_scheduled) = true;'
+            - script.execute: settle_initial_home
+      - if:
+          condition: { lambda: 'return !id(initial_hydration);' }
+          then:
+            - delay: 50ms
+            - script.execute: refresh_home_now
+
+  - id: settle_initial_home
+    mode: single
+    then:
+      - delay: 1000ms
+      - if:
+          condition: { lambda: 'return id(ota_in_progress);' }
+          then:
+            - lambda: 'return;'
+      - script.execute: refresh_home_now
+      - script.execute: refresh_room_state
+      - lambda: |-
+          id(initial_hydration) = false;
+          id(hydration_scheduled) = false;
+          if (id(api_connected)) lv_obj_add_flag(id(conn_bar), LV_OBJ_FLAG_HIDDEN);
+
+  - id: refresh_home_now
+    mode: restart
+    then:
+      - lambda: |-
+          if (id(ota_in_progress)) return;
+          auto reading = [](auto *temp, auto *hum) -> std::string {
+            if (!temp->has_state()) return "-";
+            auto value = str_sprintf("%.0f°", temp->state);
+            if (hum->has_state()) value += str_sprintf(" · %.0f%%", hum->state);
+            return value;
+          };
+          auto temperature = [](auto *temp) -> std::string {
+            return temp->has_state() ? str_sprintf("%.0f°", temp->state) : std::string("-");
+          };
+          auto aggregate = [](std::initializer_list<esphome::text_sensor::TextSensor *> states) {
+            int known = 0;
+            int active = 0;
+            for (auto *state : states) {
+              if (!state->has_state()) continue;
+              if (state->state == "unavailable" || state->state == "unknown") return -1.0f;
+              if (state->state != "on" && state->state != "off") continue;
+              known++;
+              if (state->state == "on") active++;
+            }
+            return known ? static_cast<float>(active) / known : 0.0f;
+          };
+          auto set = [&](lv_obj_t *label, lv_obj_t *icon, const std::string &value, float light_fraction) {
+            if (strcmp(lv_label_get_text(label), value.c_str()) != 0)
+              lv_label_set_text(label, value.c_str());
+            lv_color_t color;
+            if (light_fraction < 0.0f) {
+              color = lv_color_hex(0xFF453A);
+            } else {
+              light_fraction = std::min(1.0f, light_fraction);
+              auto blend = [light_fraction](uint8_t off, uint8_t on) {
+                return static_cast<uint8_t>(off + (on - off) * light_fraction + 0.5f);
+              };
+              color = lv_color_make(blend(0x3A, 0xFF), blend(0x3A, 0xE0), blend(0x3C, 0xB2));
+            }
+            if (!lv_color_eq(lv_obj_get_style_text_color(icon, LV_PART_MAIN), color))
+              lv_obj_set_style_text_color(icon, color, 0);
+          };
+          set(id(home_env_bedroom), id(home_icon_bedroom), reading(id(temp_bedroom), id(hum_bedroom)),
+              aggregate({id(state_bed_spots), id(state_bed_bed), id(state_bed_cozy)}));
+          set(id(home_env_bathroom), id(home_icon_bathroom), reading(id(temp_bathroom), id(hum_bathroom)),
+              aggregate({id(state_bath_ceiling), id(state_bath_cabinet)}));
+          set(id(home_env_hall), id(home_icon_hall), "",
+              aggregate({id(state_hall_square), id(state_hall_triple), id(state_hall_landing), id(state_hall_stairs)}));
+          set(id(home_env_guestroom), id(home_icon_guestroom), reading(id(temp_guestroom), id(hum_guestroom)), aggregate({id(state_guest_ceiling)}));
+          set(id(home_env_office), id(home_icon_office), reading(id(temp_office), id(hum_office)), aggregate({id(state_office_ceiling)}));
+          set(id(home_env_kitchen), id(home_icon_kitchen), reading(id(temp_kitchen), id(hum_kitchen)),
+              aggregate({id(state_kitchen_counter), id(state_kitchen_window), id(state_kitchen_stove), id(state_kitchen_table), id(state_kitchen_relay)}));
+          set(id(home_env_foyer), id(home_icon_foyer), "", aggregate({id(state_foyer_ceiling), id(state_foyer_outside)}));
+          set(id(home_env_guest_wc), id(home_icon_guest_wc), reading(id(temp_guest_wc), id(hum_guest_wc)), aggregate({id(state_guest_wc_light)}));
+          set(id(home_env_entrance), id(home_icon_entrance), reading(id(temp_entrance), id(hum_entrance)),
+              aggregate({id(state_entrance_spot), id(state_entrance_human)}));
+          set(id(home_env_living), id(home_icon_living), reading(id(temp_living), id(hum_living)),
+              aggregate({id(state_living_right), id(state_living_left), id(state_living_hive), id(state_living_corner)}));
+          set(id(home_env_cinema), id(home_icon_cinema), reading(id(temp_cinema), id(hum_cinema)),
+              aggregate({id(state_cinema_ceiling), id(state_cinema_table), id(state_cinema_stairs),
+                         id(state_cinema_right), id(state_cinema_left), id(state_cinema_sofa)}));
+          set(id(home_env_laundry), id(home_icon_laundry), reading(id(temp_laundry), id(hum_laundry)),
+              aggregate({id(state_laundry_shower), id(state_laundry_board), id(state_laundry_counter)}));
+          set(id(home_env_hobby), id(home_icon_hobby), "", aggregate({id(state_hobby_ceiling)}));
+          set(id(home_env_altan), id(home_icon_altan), temperature(id(temp_altan)),
+              aggregate({id(state_altan_left), id(state_altan_door), id(state_altan_right)}));
+          set(id(home_env_garage), id(home_icon_garage), reading(id(temp_garage), id(hum_garage)), aggregate({id(state_garage_door)}));
+
+          auto media_on = [](auto *state) {
+            return state->has_state() && (state->state == "playing" || state->state == "on");
+          };
+          auto media_error = [](auto *state) {
+            return state->has_state() && state->state == "unavailable";
+          };
+          auto media_dot = [&](lv_obj_t *dot, bool active, bool error = false) {
+            auto color = lv_color_hex(active ? 0x5AC8FA : (error ? 0xFF453A : 0x1C1C1E));
+            if (!lv_color_eq(lv_obj_get_style_bg_color(dot, LV_PART_MAIN), color))
+              lv_obj_set_style_bg_color(dot, color, 0);
+          };
+          media_dot(id(home_media_bedroom), media_on(id(media_bedroom)), media_error(id(media_bedroom)));
+          media_dot(id(home_media_bathroom), media_on(id(media_bathroom)), media_error(id(media_bathroom)));
+          media_dot(id(home_media_hall), media_on(id(media_hall)), media_error(id(media_hall)));
+          media_dot(id(home_media_guestroom), media_on(id(media_guestroom)), media_error(id(media_guestroom)));
+          media_dot(id(home_media_office), media_on(id(media_office)), media_error(id(media_office)));
+          media_dot(id(home_media_kitchen), media_on(id(media_kitchen_tv)) || media_on(id(media_kitchen_tablet)) || media_on(id(media_stereo)),
+              media_error(id(media_kitchen_tv)) || media_error(id(media_kitchen_tablet)) || media_error(id(media_stereo)));
+          media_dot(id(home_media_entrance), media_on(id(media_entrance)), media_error(id(media_entrance)));
+          media_dot(id(home_media_living), media_on(id(media_living_tv)) || media_on(id(media_living_home)) || media_on(id(media_stereo)),
+              media_error(id(media_living_tv)) || media_error(id(media_living_home)) || media_error(id(media_stereo)));
+          media_dot(id(home_media_cinema), media_on(id(media_cinema)) || media_on(id(media_basement)) || media_on(id(media_marantz)),
+              media_error(id(media_cinema)) || media_error(id(media_basement)) || media_error(id(media_marantz)));
+          media_dot(id(home_media_laundry), media_on(id(media_laundry)), media_error(id(media_laundry)));
+          media_dot(id(home_media_garage), media_on(id(media_garage)), media_error(id(media_garage)));
+
+          auto presence_dot = [](lv_obj_t *dot, auto *state, bool extra = false) {
+            auto color = state->has_state() && (state->state || extra) ? 0xFFD60A : 0x1C1C1E;
+            auto lv_color = lv_color_hex(color);
+            if (!lv_color_eq(lv_obj_get_style_bg_color(dot, LV_PART_MAIN), lv_color))
+              lv_obj_set_style_bg_color(dot, lv_color, 0);
+          };
+          presence_dot(id(home_presence_bathroom), id(presence_bathroom));
+          presence_dot(id(home_presence_hall), id(presence_hall));
+          presence_dot(id(home_presence_guestroom), id(presence_guestroom));
+          presence_dot(id(home_presence_office), id(presence_office));
+          presence_dot(id(home_presence_kitchen), id(presence_kitchen));
+          presence_dot(id(home_presence_guest_wc), id(presence_guest_wc));
+          presence_dot(id(home_presence_living), id(presence_living_motion), id(presence_living_fp2).state);
+          presence_dot(id(home_presence_laundry), id(presence_laundry));
+
+  - id: render_room
+    mode: restart
+    then:
+      - lambda: |-
+          lv_obj_scroll_to(id(page_room)->obj, 0, 0, LV_ANIM_OFF);
+          const char *title = "-";
+          const char *labels[6] = {"", "", "", "", "", ""};
+          const char *icons[6] = {"", "", "", "", "", ""};
+          int visible = 0;
+          bool awning = false;
+          bool door = false;
+          switch (id(selected_room)) {
+            case 0:
+              title = "${str_bedroom}";
+              labels[0] = "${str_ceiling_spots}"; labels[1] = "${str_bed}"; labels[2] = "${str_cozy}";
+              labels[3] = "${str_cortina}"; labels[4] = "${str_kneippen}"; labels[5] = "${str_fan}";
+              icons[3] = ""; icons[4] = ""; icons[5] = "";
+              visible = 6;
+              break;
+            case 1:
+              title = "${str_altan}";
+              labels[0] = "${str_left}"; labels[1] = "${str_back_door}"; labels[2] = "${str_right}";
+              visible = 3; awning = true; door = true;
+              break;
+            case 2:
+              title = "${str_bathroom}";
+              labels[0] = "${str_ceiling}"; labels[1] = "${str_cabinet}"; labels[2] = "${str_boost}";
+              icons[2] = "";
+              visible = 3;
+              break;
+            case 3:
+              title = "${str_hall}";
+              labels[0] = "${str_square}"; labels[1] = "${str_triple}"; labels[2] = "${str_landing}";
+              labels[3] = "${str_stairs}"; labels[4] = "${str_wifi}";
+              icons[4] = "";
+              visible = 5;
+              break;
+            case 4:
+              title = "${str_guestroom}";
+              labels[0] = "${str_guest_ceiling}"; labels[1] = "${str_camera}";
+              icons[1] = "";
+              visible = 2;
+              break;
+            case 5:
+              title = "${str_office}";
+              labels[0] = "${str_ceiling}"; labels[1] = "${str_geekmagic}"; labels[2] = "${str_fan}";
+              icons[1] = ""; icons[2] = "";
+              visible = 3;
+              break;
+            case 6:
+              title = "${str_kitchen}";
+              labels[0] = "${str_kitchen_counter}"; labels[1] = "${str_kitchen_window}";
+              labels[2] = "${str_stove}"; labels[3] = "${str_dining_table}"; labels[4] = "${str_relay}";
+              visible = 5;
+              break;
+            case 7:
+              title = "${str_foyer}";
+              labels[0] = "${str_ceiling}"; labels[1] = "${str_outside_light}";
+              visible = 2;
+              break;
+            case 8:
+              title = "${str_guest_wc}";
+              labels[0] = "${str_toilet_light}"; labels[1] = "${str_boost}";
+              icons[1] = "";
+              visible = 2;
+              break;
+            case 9:
+              title = "${str_entrance}";
+              labels[0] = "${str_spots}"; labels[1] = "${str_human}"; labels[2] = "${str_entrance_socket}";
+              icons[2] = "";
+              visible = 3;
+              break;
+            case 10:
+              title = "${str_living}";
+              labels[0] = "${str_ceiling_right}"; labels[1] = "${str_ceiling_left}";
+              labels[2] = "${str_hive}"; labels[3] = "${str_corner}"; labels[4] = "${str_printer}"; labels[5] = "${str_cube}";
+              icons[3] = ""; icons[4] = ""; icons[5] = "";
+              visible = 6;
+              break;
+            case 11:
+              title = "${str_cinema}";
+              labels[0] = "${str_cinema_stairs}"; labels[1] = "${str_screen_left}"; labels[2] = "${str_screen_right}";
+              labels[3] = "${str_ceiling_spots_short}"; labels[4] = "${str_up_table}"; labels[5] = "${str_sofa_bed}";
+              visible = 6;
+              break;
+            case 12:
+              title = "${str_laundry}";
+              labels[0] = "${str_shower}"; labels[1] = "${str_ironing_board}"; labels[2] = "${str_counter}";
+              visible = 3;
+              break;
+            case 13:
+              title = "${str_hobby}";
+              labels[0] = "${str_hobby_ceiling}";
+              visible = 1;
+              break;
+            case 14:
+              title = "${str_garage}";
+              labels[0] = "${str_garage_door}"; labels[1] = "${str_outdoor_socket}";
+              labels[2] = "${str_pax}"; labels[3] = "${str_wifi}";
+              icons[1] = ""; icons[2] = ""; icons[3] = "";
+              visible = 4;
+              break;
+          }
+          lv_label_set_text(id(room_title), title);
+          lv_obj_t *slots[] = {id(slot_1), id(slot_2), id(slot_3), id(slot_4), id(slot_5), id(slot_6)};
+          lv_obj_t *slot_labels[] = {id(slot_label_1), id(slot_label_2), id(slot_label_3), id(slot_label_4), id(slot_label_5), id(slot_label_6)};
+          lv_obj_t *slot_icons[] = {id(slot_icon_1), id(slot_icon_2), id(slot_icon_3), id(slot_icon_4), id(slot_icon_5), id(slot_icon_6)};
+          for (int i = 0; i < 6; i++) {
+            lv_label_set_text(slot_labels[i], labels[i]);
+            lv_label_set_text(slot_icons[i], icons[i]);
+            int column = i % 3;
+            int row = i / 3;
+            if (visible == 1) column = 1;
+            else if (visible == 2) column = i == 0 ? 0 : 2;
+            int row_span = visible <= 3 ? 2 : 1;
+            lv_obj_set_grid_cell(slots[i], LV_GRID_ALIGN_STRETCH, column, 1,
+                                 LV_GRID_ALIGN_STRETCH, row, row_span);
+            if (i < visible) lv_obj_clear_flag(slots[i], LV_OBJ_FLAG_HIDDEN);
+            else lv_obj_add_flag(slots[i], LV_OBJ_FLAG_HIDDEN);
+          }
+          if (awning) lv_obj_clear_flag(id(awning_controls), LV_OBJ_FLAG_HIDDEN);
+          else lv_obj_add_flag(id(awning_controls), LV_OBJ_FLAG_HIDDEN);
+          if (door) lv_obj_clear_flag(id(room_door), LV_OBJ_FLAG_HIDDEN);
+          else lv_obj_add_flag(id(room_door), LV_OBJ_FLAG_HIDDEN);
+          bool has_presence = id(selected_room) == 2 || id(selected_room) == 3 || id(selected_room) == 4 ||
+                              id(selected_room) == 5 || id(selected_room) == 6 || id(selected_room) == 8 ||
+                              id(selected_room) == 10 || id(selected_room) == 12;
+          if (has_presence) lv_obj_clear_flag(id(room_presence), LV_OBJ_FLAG_HIDDEN);
+          else lv_obj_add_flag(id(room_presence), LV_OBJ_FLAG_HIDDEN);
+          bool has_status = id(selected_room) == 0 || id(selected_room) == 2 || id(selected_room) == 6 ||
+                            id(selected_room) == 7 || id(selected_room) == 8 || id(selected_room) == 10;
+          if (has_status) lv_obj_clear_flag(id(room_status_panel), LV_OBJ_FLAG_HIDDEN);
+          else lv_obj_add_flag(id(room_status_panel), LV_OBJ_FLAG_HIDDEN);
+          if (id(selected_room) == 5) lv_obj_clear_flag(id(room_office_panel), LV_OBJ_FLAG_HIDDEN);
+          else lv_obj_add_flag(id(room_office_panel), LV_OBJ_FLAG_HIDDEN);
+          id(room_media_entity).clear();
+          id(room_scene_entity).clear();
+          const char *media_name = "${str_media}";
+          const char *scene_name = "${str_scene}";
+          switch (id(selected_room)) {
+            case 0: id(room_media_entity) = "media_player.clock"; media_name = "Clock"; break;
+            case 2: id(room_media_entity) = "media_player.gastrum"; media_name = "Mini"; id(room_scene_entity) = "scene.bad_nodig"; scene_name = "Bad Nödig"; break;
+            case 3: id(room_media_entity) = "media_player.top_point"; media_name = "Top Point"; id(room_scene_entity) = "scene.hall_av"; scene_name = "Hall av"; break;
+            case 4: id(room_media_entity) = "media_player.entre"; media_name = "Gästrum"; break;
+            case 5: id(room_media_entity) = "media_player.nest"; media_name = "Nest"; id(room_scene_entity) = "scene.jobba_hemma"; scene_name = "Jobba hemma"; break;
+            case 6:
+              if (id(media_stereo).state == "playing") { id(room_media_entity) = "media_player.stereo"; media_name = "Stereo"; }
+              else if (id(media_kitchen_tablet).state == "playing") { id(room_media_entity) = "media_player.pixel_tablet"; media_name = "Tablet"; }
+              else { id(room_media_entity) = "media_player.tvn_i_koket_3"; media_name = "TV"; }
+              id(room_scene_entity) = "scene.slack_koket"; scene_name = "Släck köket"; break;
+            case 7: id(room_scene_entity) = "scene.farstu_av"; scene_name = "Farstu av"; break;
+            case 8: id(room_scene_entity) = "scene.ny_scen"; scene_name = "Gästtoa"; break;
+            case 9: id(room_media_entity) = "media_player.kok_point"; media_name = "Entre"; break;
+            case 10:
+              if (id(media_stereo).state == "playing") { id(room_media_entity) = "media_player.stereo"; media_name = "Stereo"; }
+              else if (id(media_living_home).state == "playing") { id(room_media_entity) = "media_player.vardagsrum_home"; media_name = "Home"; }
+              else { id(room_media_entity) = "media_player.vardagsrum_2"; media_name = "TV"; }
+              id(room_scene_entity) = "scene.filmtime"; scene_name = "Filmtime"; break;
+            case 11:
+              if (id(media_marantz).state == "playing") { id(room_media_entity) = "media_player.marantz_sr5015"; media_name = "Marantz"; }
+              else { id(room_media_entity) = "media_player.kallare"; media_name = "Bio"; }
+              break;
+            case 12: id(room_media_entity) = "media_player.kontor_mini"; media_name = "Tvätt"; id(room_scene_entity) = "scene.tvatta"; scene_name = "Tvätta"; break;
+            case 14: id(room_media_entity) = "media_player.garage_point"; media_name = "Garage"; break;
+          }
+          lv_label_set_text(id(room_media_label), media_name);
+          lv_label_set_text(id(room_scene_label), scene_name);
+          if (!id(room_media_entity).empty()) lv_obj_clear_flag(id(room_media_button), LV_OBJ_FLAG_HIDDEN);
+          else lv_obj_add_flag(id(room_media_button), LV_OBJ_FLAG_HIDDEN);
+          if (!id(room_scene_entity).empty()) lv_obj_clear_flag(id(room_scene_button), LV_OBJ_FLAG_HIDDEN);
+          else lv_obj_add_flag(id(room_scene_button), LV_OBJ_FLAG_HIDDEN);
+          int detail_width = id(room_scene_entity).empty() ? 448 : 306;
+          lv_obj_set_width(id(room_status_panel), detail_width);
+          lv_obj_set_width(id(room_status), detail_width - 32);
+          lv_obj_set_width(id(room_office_panel), detail_width);
+          if (visible <= 3) {
+            lv_obj_set_y(id(room_controls), 122);
+            lv_obj_set_height(id(room_controls), 122);
+          } else {
+            lv_obj_set_y(id(room_controls), 104);
+            lv_obj_set_height(id(room_controls), 242);
+          }
+          lv_obj_scroll_to(id(room_controls), 0, 0, LV_ANIM_OFF);
+          lv_obj_clear_flag(id(room_controls), LV_OBJ_FLAG_SCROLLABLE);
+      - script.execute: refresh_room_state
+      - lambda: |-
+          ESP_LOGI("v2_memory", "room=%d internal=%u largest=%u min=%u psram=%u",
+            id(selected_room), heap_caps_get_free_size(MALLOC_CAP_INTERNAL),
+            heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL),
+            heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL),
+            heap_caps_get_free_size(MALLOC_CAP_SPIRAM));
+
+  - id: refresh_room_state
+    mode: restart
+    then:
+      - if:
+          condition: { lambda: 'return id(ota_in_progress) || id(initial_hydration);' }
+          then:
+            - lambda: 'return;'
+      - lvgl.label.update:
+          id: room_temperature
+          text: !lambda |-
+            if (id(selected_room) == 3) return std::string("");
+            esphome::sensor::Sensor *sensor = nullptr;
+            switch (id(selected_room)) {
+              case 0: sensor = id(temp_bedroom); break;
+              case 1: sensor = id(temp_altan); break;
+              case 2: sensor = id(temp_bathroom); break;
+              case 4: sensor = id(temp_guestroom); break;
+              case 5: sensor = id(temp_office); break;
+              case 6: sensor = id(temp_kitchen); break;
+              case 8: sensor = id(temp_guest_wc); break;
+              case 9: sensor = id(temp_entrance); break;
+              case 10: sensor = id(temp_living); break;
+              case 11: sensor = id(temp_cinema); break;
+              case 12: sensor = id(temp_laundry); break;
+              case 14: sensor = id(temp_garage); break;
+            }
+            if (sensor == nullptr) return std::string("");
+            if (!sensor->has_state()) return std::string("-");
+            auto value = str_sprintf("%.1f °C", sensor->state);
+            if (id(selected_room) == 0 && id(hum_bedroom).has_state())
+              value += str_sprintf(" · %.0f%%", id(hum_bedroom).state);
+            else if (id(selected_room) == 2 && id(hum_bathroom).has_state())
+              value += str_sprintf(" · %.0f%%", id(hum_bathroom).state);
+            else if (id(selected_room) == 4 && id(hum_guestroom).has_state())
+              value += str_sprintf(" · %.0f%%", id(hum_guestroom).state);
+            else if (id(selected_room) == 5 && id(hum_office).has_state())
+              value += str_sprintf(" · %.0f%%", id(hum_office).state);
+            else if (id(selected_room) == 6 && id(hum_kitchen).has_state())
+              value += str_sprintf(" · %.0f%%", id(hum_kitchen).state);
+            else if (id(selected_room) == 8 && id(hum_guest_wc).has_state())
+              value += str_sprintf(" · %.0f%%", id(hum_guest_wc).state);
+            else if (id(selected_room) == 9 && id(hum_entrance).has_state())
+              value += str_sprintf(" · %.0f%%", id(hum_entrance).state);
+            else if (id(selected_room) == 10 && id(hum_living).has_state())
+              value += str_sprintf(" · %.0f%%", id(hum_living).state);
+            else if (id(selected_room) == 11 && id(hum_cinema).has_state())
+              value += str_sprintf(" · %.0f%%", id(hum_cinema).state);
+            else if (id(selected_room) == 12 && id(hum_laundry).has_state())
+              value += str_sprintf(" · %.0f%%", id(hum_laundry).state);
+            else if (id(selected_room) == 14 && id(hum_garage).has_state())
+              value += str_sprintf(" · %.0f%%", id(hum_garage).state);
+            return value;
+      - lvgl.widget.update:
+          id: room_door
+          text_color: !lambda 'return id(selected_room) == 1 && id(door_altan).state ? lv_color_hex(0xFF3B30) : lv_color_hex(0x3A3A3C);'
+      - lambda: |-
+          auto state_color = [](text_sensor::TextSensor *state, uint32_t active) {
+            if (state == nullptr || !state->has_state()) return lv_color_hex(0x3A3A3C);
+            if (state->state == "unknown" || state->state == "unavailable") return lv_color_hex(0xFF3B30);
+            return lv_color_hex(state->state == "on" ? active : 0x3A3A3C);
+          };
+          text_sensor::TextSensor *states[6] = {nullptr, nullptr, nullptr, nullptr, nullptr, nullptr};
+          uint32_t active[6] = {0xFFD60A, 0xFFD60A, 0xFFD60A, 0xFFD60A, 0xFFD60A, 0xFFD60A};
+          switch (id(selected_room)) {
+            case 0:
+              states[0] = id(state_bed_spots); states[1] = id(state_bed_bed); states[2] = id(state_bed_cozy);
+              states[3] = id(state_bed_cortina); states[4] = id(state_bed_kneippen); states[5] = id(state_bed_fan);
+              active[3] = 0xFF3B30; active[4] = active[5] = 0x5AC8FA;
+              break;
+            case 1: states[0] = id(state_altan_left); states[1] = id(state_altan_door); states[2] = id(state_altan_right); break;
+            case 2: states[0] = id(state_bath_ceiling); states[1] = id(state_bath_cabinet); states[2] = id(state_bathroom_boost); active[2] = 0x5AC8FA; break;
+            case 3: states[0] = id(state_hall_square); states[1] = id(state_hall_triple); states[2] = id(state_hall_landing); states[3] = id(state_hall_stairs); states[4] = id(state_hall_wifi); active[4] = 0x5AC8FA; break;
+            case 4: states[0] = id(state_guest_ceiling); states[1] = id(state_guest_camera); active[1] = 0x5AC8FA; break;
+            case 5: states[0] = id(state_office_ceiling); states[1] = id(state_office_geekmagic); states[2] = id(state_office_fan); active[1] = active[2] = 0x5AC8FA; break;
+            case 6: states[0] = id(state_kitchen_counter); states[1] = id(state_kitchen_window); states[2] = id(state_kitchen_stove); states[3] = id(state_kitchen_table); states[4] = id(state_kitchen_relay); break;
+            case 7: states[0] = id(state_foyer_ceiling); states[1] = id(state_foyer_outside); break;
+            case 8: states[0] = id(state_guest_wc_light); states[1] = id(state_guest_wc_boost); active[1] = 0x5AC8FA; break;
+            case 9: states[0] = id(state_entrance_spot); states[1] = id(state_entrance_human); states[2] = id(state_entrance_socket); active[2] = 0x5AC8FA; break;
+            case 10: states[0] = id(state_living_right); states[1] = id(state_living_left); states[2] = id(state_living_hive); states[3] = id(state_living_corner); states[4] = id(state_living_printer); active[3] = active[4] = 0x5AC8FA; break;
+            case 11: states[0] = id(state_cinema_stairs); states[1] = id(state_cinema_left); states[2] = id(state_cinema_right); states[3] = id(state_cinema_ceiling); states[4] = id(state_cinema_table); states[5] = id(state_cinema_sofa); break;
+            case 12: states[0] = id(state_laundry_shower); states[1] = id(state_laundry_board); states[2] = id(state_laundry_counter); break;
+            case 13: states[0] = id(state_hobby_ceiling); break;
+            case 14: states[0] = id(state_garage_door); states[1] = id(state_garage_outdoor); states[2] = id(state_garage_pax); states[3] = id(state_garage_wifi); active[1] = active[2] = active[3] = 0x5AC8FA; break;
+          }
+          lv_obj_t *icons[] = {id(slot_icon_1), id(slot_icon_2), id(slot_icon_3), id(slot_icon_4), id(slot_icon_5), id(slot_icon_6)};
+          for (int i = 0; i < 6; i++) {
+            if (id(selected_room) == 0 && i == 3 && states[i] != nullptr && states[i]->has_state() &&
+                states[i]->state != "off" && states[i]->state != "unknown" && states[i]->state != "unavailable") {
+              lv_obj_set_style_text_color(icons[i], lv_color_hex(active[i]), 0);
+            } else {
+              lv_obj_set_style_text_color(icons[i], state_color(states[i], active[i]), 0);
+            }
+          }
+          bool presence = false;
+          switch (id(selected_room)) {
+            case 2: presence = id(presence_bathroom).state; break;
+            case 3: presence = id(presence_hall).state; break;
+            case 4: presence = id(presence_guestroom).state; break;
+            case 5: presence = id(presence_office).state; break;
+            case 6: presence = id(presence_kitchen).state; break;
+            case 8: presence = id(presence_guest_wc).state; break;
+            case 10: presence = id(presence_living_motion).state || id(presence_living_fp2).state; break;
+            case 12: presence = id(presence_laundry).state; break;
+          }
+          lv_obj_set_style_text_color(id(room_presence), lv_color_hex(presence ? 0xFFD60A : 0x3A3A3C), 0);
+
+          std::string status;
+          lv_color_t status_color = lv_color_hex(0x8E8E93);
+          switch (id(selected_room)) {
+            case 0:
+              if (id(pressure_bedroom).has_state()) status = str_sprintf("${str_pressure} %.0f hPa", id(pressure_bedroom).state);
+              if (id(rtl_nexus_temp).has_state()) {
+                status += str_sprintf(" · 433 N %.1f°", id(rtl_nexus_temp).state);
+                if (id(rtl_nexus_hum).has_state()) status += str_sprintf("/%.0f%%", id(rtl_nexus_hum).state);
+              }
+              if (id(rtl_bresser_temp).has_state()) status += str_sprintf(" B %.1f°", id(rtl_bresser_temp).state);
+              break;
+            case 2: {
+              bool bad = !id(state_bathroom_fan).has_state() || id(state_bathroom_fan).state == "unknown" || id(state_bathroom_fan).state == "unavailable";
+              status = bad ? "${str_fan_state}: unavailable" : "${str_fan_state}: " + id(state_bathroom_fan).state;
+              if (id(rpm_bathroom).has_state() && !std::isnan(id(rpm_bathroom).state)) status += str_sprintf(" · %.0f RPM", id(rpm_bathroom).state);
+              if (id(state_toothbrush).has_state()) status += " · ${str_toothbrush}: " + id(state_toothbrush).state;
+              status_color = lv_color_hex(bad ? 0xFF3B30 : 0x8E8E93);
+              break;
+            }
+            case 6:
+              if (id(temp_fridge).has_state()) status = str_sprintf("${str_fridge} %.0f°", id(temp_fridge).state);
+              if (id(temp_freezer).has_state()) status += str_sprintf(" · ${str_freezer} %.0f°", id(temp_freezer).state);
+              if (id(state_fridge_door).has_state() && id(state_fridge_door).state == "on") { status += " · ${str_door}: OPEN"; status_color = lv_color_hex(0xFF3B30); }
+              break;
+            case 7:
+              {
+                auto relative = [&](const std::string &ts) -> std::string {
+                  if (ts.empty() || ts == "unknown" || ts == "unavailable") return "?";
+                  struct tm parsed = {};
+                  if (sscanf(ts.c_str(), "%d-%d-%dT%d:%d:%d", &parsed.tm_year, &parsed.tm_mon, &parsed.tm_mday,
+                             &parsed.tm_hour, &parsed.tm_min, &parsed.tm_sec) < 6) return "?";
+                  parsed.tm_year -= 1900; parsed.tm_mon -= 1; parsed.tm_isdst = -1;
+                  time_t then = mktime(&parsed);
+                  auto now = id(ha_time).now();
+                  if (then < 0 || !now.is_valid()) return "?";
+                  int seconds = std::max(0, (int) (now.timestamp - then));
+                  if (seconds < 60) return str_sprintf("%ds", seconds);
+                  if (seconds < 3600) return str_sprintf("%dm", seconds / 60);
+                  if (seconds < 86400) return str_sprintf("%dh", seconds / 3600);
+                  return str_sprintf("%dd", seconds / 86400);
+                };
+                if (id(state_postbox_flap).has_state()) status = "${str_flap}: " + relative(id(state_postbox_flap).state);
+                if (id(state_postbox_door).has_state()) status += " · ${str_door}: " + relative(id(state_postbox_door).state);
+              }
+              break;
+            case 8: {
+              bool bad = !id(state_guest_wc_fan).has_state() || id(state_guest_wc_fan).state == "unknown" || id(state_guest_wc_fan).state == "unavailable";
+              status = bad ? "${str_fan_state}: unavailable" : "${str_fan_state}: " + id(state_guest_wc_fan).state;
+              if (id(rpm_guest_wc).has_state() && !std::isnan(id(rpm_guest_wc).state)) status += str_sprintf(" · %.0f RPM", id(rpm_guest_wc).state);
+              status_color = lv_color_hex(bad ? 0xFF3B30 : 0x8E8E93);
+              break;
+            }
+            case 10:
+              if (id(state_living_cube).has_state()) {
+                int side = atoi(id(state_living_cube).state.c_str());
+                const char *rooms[] = {"-", "${str_living}", "${str_kitchen}", "${str_foyer}", "${str_office}", "${str_hall}"};
+                status = "${str_cube}: "; status += side >= 1 && side <= 5 ? rooms[side] : id(state_living_cube).state;
+              }
+              break;
+          }
+          lv_label_set_text(id(room_status), status.empty() ? "-" : status.c_str());
+          lv_obj_set_style_text_color(id(room_status), status_color, 0);
+          if (id(selected_room) == 5) {
+            bool osc_bad = !id(state_office_oscillation).has_state() || id(state_office_oscillation).state == "unknown" || id(state_office_oscillation).state == "unavailable";
+            bool osc_on = !osc_bad && id(state_office_oscillation).state == "on";
+            lv_obj_set_style_text_color(id(office_oscillation_icon), lv_color_hex(osc_bad ? 0xFF3B30 : (osc_on ? 0x5AC8FA : 0x3A3A3C)), 0);
+            if (id(state_office_speed).has_state()) {
+              int speed = std::max(1, std::min(8, atoi(id(state_office_speed).state.c_str())));
+              id(office_speed_updating) = true;
+              lv_slider_set_value(id(office_speed), speed, LV_ANIM_OFF);
+              lv_label_set_text(id(office_speed_value), str_sprintf("${str_speed}: %d", speed).c_str());
+              id(office_speed_updating) = false;
+            }
+          }
+          if (!id(room_media_entity).empty()) {
+            text_sensor::TextSensor *media = nullptr;
+            const char *name = "${str_media}";
+            const std::string &entity = id(room_media_entity);
+            if (entity == "media_player.clock") { media = id(media_bedroom); name = "Clock"; }
+            else if (entity == "media_player.gastrum") { media = id(media_bathroom); name = "Mini"; }
+            else if (entity == "media_player.top_point") { media = id(media_hall); name = "Top Point"; }
+            else if (entity == "media_player.entre") { media = id(media_guestroom); name = "Gästrum"; }
+            else if (entity == "media_player.nest") { media = id(media_office); name = "Nest"; }
+            else if (entity == "media_player.tvn_i_koket_3") { media = id(media_kitchen_tv); name = "TV"; }
+            else if (entity == "media_player.pixel_tablet") { media = id(media_kitchen_tablet); name = "Tablet"; }
+            else if (entity == "media_player.stereo") { media = id(media_stereo); name = "Stereo"; }
+            else if (entity == "media_player.kok_point") { media = id(media_entrance); name = "Entre"; }
+            else if (entity == "media_player.vardagsrum_2") { media = id(media_living_tv); name = "TV"; }
+            else if (entity == "media_player.vardagsrum_home") { media = id(media_living_home); name = "Home"; }
+            else if (entity == "media_player.kallare") { media = id(media_basement); name = "Bio"; }
+            else if (entity == "media_player.marantz_sr5015") { media = id(media_marantz); name = "Marantz"; }
+            else if (entity == "media_player.kontor_mini") { media = id(media_laundry); name = "Tvätt"; }
+            else if (entity == "media_player.garage_point") { media = id(media_garage); name = "Garage"; }
+            std::string state = media != nullptr && media->has_state() ? media->state : "unknown";
+            bool error = state == "unknown" || state == "unavailable";
+            bool playing = state == "playing";
+            std::string media_text = std::string(name) + " · " + state;
+            if (playing && id(now_playing_summary).has_state() && !id(now_playing_summary).state.empty() &&
+                id(now_playing_summary).state != "unknown" && id(now_playing_summary).state != "unavailable") {
+              media_text = id(now_playing_summary).state;
+            }
+            lv_label_set_text(id(room_media_label), media_text.c_str());
+            lv_obj_set_style_text_color(id(room_media_icon), lv_color_hex(error ? 0xFF3B30 : (playing ? 0x5AC8FA : 0x3A3A3C)), 0);
+          }
+
+  - id: open_light_control
+    parameters:
+      slot: int
+    then:
+      - lambda: |-
+          id(selected_light_id).clear();
+          id(selected_light_name).clear();
+          if (id(selected_room) == 0) {
+            const char *entities[] = {"light.takspottar", "light.sang", "light.mys"};
+            const char *names[] = {"${str_ceiling_spots}", "${str_bed}", "${str_cozy}"};
+            if (slot < 3) { id(selected_light_id) = entities[slot]; id(selected_light_name) = names[slot]; }
+          } else if (id(selected_room) == 1) {
+            const char *entities[] = {"light.lampa_56_2", "light.bakdorr", "light.lampa_55_3"};
+            const char *names[] = {"${str_left}", "${str_back_door}", "${str_right}"};
+            if (slot < 3) { id(selected_light_id) = entities[slot]; id(selected_light_name) = names[slot]; }
+          } else if (id(selected_room) == 2) {
+            const char *entities[] = {"light.ljuskalla_48_5", "light.lampa_56"};
+            const char *names[] = {"${str_ceiling}", "${str_cabinet}"};
+            if (slot < 2) { id(selected_light_id) = entities[slot]; id(selected_light_name) = names[slot]; }
+          } else if (id(selected_room) == 3) {
+            const char *entities[] = {"light.kvadrat", "light.trippel", "light.lightbulb", "light.trappa_upp"};
+            const char *names[] = {"${str_square}", "${str_triple}", "${str_landing}", "${str_stairs}"};
+            if (slot < 4) { id(selected_light_id) = entities[slot]; id(selected_light_name) = names[slot]; }
+          } else if (id(selected_room) == 4 && slot == 0) {
+            id(selected_light_id) = "light.gasttak"; id(selected_light_name) = "${str_guest_ceiling}";
+          } else if (id(selected_room) == 5 && slot == 0) {
+            id(selected_light_id) = "light.tak"; id(selected_light_name) = "${str_ceiling}";
+          } else if (id(selected_room) == 6) {
+            const char *entities[] = {"light.koksbank", "light.koksfonster", "light.over_spisen", "light.bord", "light.rela"};
+            const char *names[] = {"${str_kitchen_counter}", "${str_kitchen_window}", "${str_stove}", "${str_dining_table}", "${str_relay}"};
+            if (slot < 5) { id(selected_light_id) = entities[slot]; id(selected_light_name) = names[slot]; }
+          } else if (id(selected_room) == 7) {
+            const char *entities[] = {"light.farstu_tak", "light.lampa_55_2"};
+            const char *names[] = {"${str_ceiling}", "${str_outside_light}"};
+            if (slot < 2) { id(selected_light_id) = entities[slot]; id(selected_light_name) = names[slot]; }
+          } else if (id(selected_room) == 8 && slot == 0) {
+            id(selected_light_id) = "light.ljuskalla_48_6"; id(selected_light_name) = "${str_toilet_light}";
+          } else if (id(selected_room) == 9 && slot < 2) {
+            const char *entities[] = {"light.spot", "light.human"};
+            const char *names[] = {"${str_spots}", "${str_human}"};
+            id(selected_light_id) = entities[slot]; id(selected_light_name) = names[slot];
+          } else if (id(selected_room) == 10 && slot < 3) {
+            const char *entities[] = {"light.hoger_2", "light.vanster_2", "light.ljuskalla_48_4"};
+            const char *names[] = {"${str_ceiling_right}", "${str_ceiling_left}", "${str_hive}"};
+            id(selected_light_id) = entities[slot]; id(selected_light_name) = names[slot];
+          } else if (id(selected_room) == 11) {
+            const char *entities[] = {"light.trappan_2", "light.vanster", "light.hoger", "light.lampa_51", "light.lampa_57", "light.baddsoffa"};
+            const char *names[] = {"${str_cinema_stairs}", "${str_screen_left}", "${str_screen_right}", "${str_ceiling_spots_short}", "${str_up_table}", "${str_sofa_bed}"};
+            if (slot < 6) { id(selected_light_id) = entities[slot]; id(selected_light_name) = names[slot]; }
+          } else if (id(selected_room) == 12) {
+            const char *entities[] = {"light.lampa_55", "light.ljuskalla_48_2", "light.lampa_54"};
+            const char *names[] = {"${str_shower}", "${str_ironing_board}", "${str_counter}"};
+            if (slot < 3) { id(selected_light_id) = entities[slot]; id(selected_light_name) = names[slot]; }
+          } else if (id(selected_room) == 13 && slot == 0) {
+            id(selected_light_id) = "light.lampa_54_2"; id(selected_light_name) = "${str_hobby_ceiling}";
+          } else if (id(selected_room) == 14 && slot == 0) {
+            id(selected_light_id) = "light.garagedorr"; id(selected_light_name) = "${str_garage_door}";
+          }
+      - if:
+          condition: { lambda: 'return !id(selected_light_id).empty();' }
+          then:
+            - lambda: |-
+                id(light_page_ready) = false;
+                id(light_slider_updating) = true;
+                id(light_slider_armed) = 0;
+                lv_label_set_text(id(light_brightness_value), "-");
+                lv_label_set_text(id(light_color_temp_value), "-");
+                lv_label_set_text(id(light_hue_value), "-");
+                lv_label_set_text(id(light_saturation_value), "-");
+                lv_obj_t *optional_widgets[] = {id(light_brightness_name), id(light_brightness_value), id(light_brightness),
+                                             id(light_max), id(light_night),
+                                             id(light_color_temp_name), id(light_color_temp_value), id(light_color_temp), id(light_cold),
+                                             id(light_hue_name), id(light_hue_value), id(light_hue),
+                                             id(light_saturation_name), id(light_saturation_value), id(light_saturation)};
+                for (auto *widget : optional_widgets) lv_obj_add_flag(widget, LV_OBJ_FLAG_HIDDEN);
+            - lvgl.label.update: { id: light_title, text: !lambda 'return id(selected_light_name);' }
+            - homeassistant.service:
+                service: input_text.set_value
+                data:
+                  entity_id: input_text.selected_light
+                  value: !lambda 'return id(selected_light_id);'
+            - lvgl.page.show: page_light
+            - delay: 750ms
+            - lambda: |-
+                if (id(selected_light_brightness).has_state()) {
+                  int brightness = std::max(0, std::min(255, (int) id(selected_light_brightness).state));
+                  lv_slider_set_value(id(light_brightness), brightness, LV_ANIM_OFF);
+                  lv_label_set_text(id(light_brightness_value), str_sprintf("%d%%", brightness * 100 / 255).c_str());
+                }
+                if (id(selected_light_color_temp).has_state()) {
+                  int value = std::max(2000, std::min(6500, (int) id(selected_light_color_temp).state));
+                  lv_slider_set_value(id(light_color_temp), value, LV_ANIM_OFF);
+                  lv_label_set_text(id(light_color_temp_value), str_sprintf("%dK", value).c_str());
+                }
+                if (id(selected_light_hue).has_state()) {
+                  int value = std::max(0, std::min(360, (int) id(selected_light_hue).state));
+                  lv_slider_set_value(id(light_hue), value, LV_ANIM_OFF);
+                  lv_label_set_text(id(light_hue_value), str_sprintf("%d°", value).c_str());
+                }
+                if (id(selected_light_saturation).has_state()) {
+                  int value = std::max(0, std::min(100, (int) id(selected_light_saturation).state));
+                  lv_slider_set_value(id(light_saturation), value, LV_ANIM_OFF);
+                  lv_label_set_text(id(light_saturation_value), str_sprintf("%d%%", value).c_str());
+                }
+                bool brightness_visible = id(selected_light_supports_brightness).has_state() && id(selected_light_supports_brightness).state == "yes";
+                lv_obj_t *brightness_widgets[] = {id(light_brightness_name), id(light_brightness_value), id(light_brightness),
+                                                  id(light_max), id(light_night)};
+                for (auto *widget : brightness_widgets) {
+                  if (brightness_visible) lv_obj_clear_flag(widget, LV_OBJ_FLAG_HIDDEN);
+                  else lv_obj_add_flag(widget, LV_OBJ_FLAG_HIDDEN);
+                }
+                bool color_temp_visible = id(selected_light_supports_color_temp).has_state() && id(selected_light_supports_color_temp).state == "yes";
+                lv_obj_t *color_temp_widgets[] = {id(light_color_temp_name), id(light_color_temp_value), id(light_color_temp),
+                                                  id(light_cold)};
+                for (auto *widget : color_temp_widgets) {
+                  if (color_temp_visible) lv_obj_clear_flag(widget, LV_OBJ_FLAG_HIDDEN);
+                  else lv_obj_add_flag(widget, LV_OBJ_FLAG_HIDDEN);
+                }
+                bool color_visible = id(selected_light_supports_color).has_state() && id(selected_light_supports_color).state == "yes";
+                lv_obj_t *color_widgets[] = {id(light_hue_name), id(light_hue_value), id(light_hue),
+                                             id(light_saturation_name), id(light_saturation_value), id(light_saturation)};
+                for (auto *widget : color_widgets) {
+                  if (color_visible) lv_obj_clear_flag(widget, LV_OBJ_FLAG_HIDDEN);
+                  else lv_obj_add_flag(widget, LV_OBJ_FLAG_HIDDEN);
+                }
+                id(light_slider_updating) = false;
+
+  - id: activate_room_slot
+    parameters:
+      slot: int
+    then:
+      - lambda: |-
+          const char *entity = nullptr;
+          const char *action = "light.toggle";
+          switch (id(selected_room)) {
+            case 0: {
+              const char *items[] = {"light.takspottar", "light.sang", "light.mys",
+                  "climate.ac_cortina_silent_12k_wifi", "switch.outlet_2", "fan.smart_kontakt_5"};
+              if (slot >= 0 && slot < 6) entity = items[slot];
+              if (slot == 3) action = "climate.toggle";
+              else if (slot == 4) action = "switch.toggle";
+              else if (slot == 5) action = "fan.toggle";
+              break;
+            }
+            case 1: {
+              const char *items[] = {"light.lampa_56_2", "light.bakdorr", "light.lampa_55_3"};
+              if (slot >= 0 && slot < 3) entity = items[slot];
+              break;
+            }
+            case 2: {
+              const char *items[] = {"light.ljuskalla_48_5", "light.lampa_56", "switch.bad_boostmode"};
+              if (slot >= 0 && slot < 3) entity = items[slot];
+              if (slot == 2) action = "switch.toggle";
+              break;
+            }
+            case 3: {
+              const char *items[] = {"light.kvadrat", "light.trippel", "light.lightbulb", "light.trappa_upp",
+                                     "switch.rfhub_7c2c67b18c28_telldus_remote_3aac000_switch_3"};
+              if (slot >= 0 && slot < 5) entity = items[slot];
+              if (slot == 4) action = "switch.toggle";
+              break;
+            }
+            case 4: {
+              const char *items[] = {"light.gasttak", "switch.cam"};
+              if (slot >= 0 && slot < 2) entity = items[slot];
+              if (slot == 1) action = "switch.toggle";
+              break;
+            }
+            case 5: {
+              const char *items[] = {"light.tak", "switch.geekmagic_s3_backlight", "fan.cleverio_af_f100"};
+              if (slot >= 0 && slot < 3) entity = items[slot];
+              if (slot == 1) action = "switch.toggle";
+              else if (slot == 2) action = "fan.toggle";
+              break;
+            }
+            case 6: {
+              const char *items[] = {"light.koksbank", "light.koksfonster", "light.over_spisen", "light.bord", "light.rela"};
+              if (slot >= 0 && slot < 5) entity = items[slot];
+              break;
+            }
+            case 7: {
+              const char *items[] = {"light.farstu_tak", "light.lampa_55_2"};
+              if (slot >= 0 && slot < 2) entity = items[slot];
+              break;
+            }
+            case 8:
+              if (slot == 0) entity = "light.ljuskalla_48_6";
+              else if (slot == 1) { entity = "switch.toa_boostmode"; action = "switch.toggle"; }
+              break;
+            case 9:
+              if (slot == 0) entity = "light.spot";
+              else if (slot == 1) entity = "light.human";
+              else if (slot == 2) { entity = "switch.garaget_inne"; action = "switch.toggle"; }
+              break;
+            case 10:
+              if (slot == 0) entity = "light.hoger_2";
+              else if (slot == 1) entity = "light.vanster_2";
+              else if (slot == 2) entity = "light.ljuskalla_48_4";
+              else if (slot == 3) { entity = "switch.corner"; action = "switch.toggle"; }
+              else if (slot == 4) { entity = "switch.rfhub_7c2c67b18c28_telldus_remote_3aac000_switch_4"; action = "switch.toggle"; }
+              break;
+            case 11: {
+              const char *items[] = {"light.trappan_2", "light.vanster", "light.hoger", "light.lampa_51", "light.lampa_57", "light.baddsoffa"};
+              if (slot >= 0 && slot < 6) entity = items[slot];
+              break;
+            }
+            case 12: {
+              const char *items[] = {"light.lampa_55", "light.ljuskalla_48_2", "light.lampa_54"};
+              if (slot >= 0 && slot < 3) entity = items[slot];
+              break;
+            }
+            case 13:
+              if (slot == 0) entity = "light.lampa_54_2";
+              break;
+            case 14:
+              if (slot == 0) entity = "light.garagedorr";
+              else if (slot == 1) { entity = "switch.sh_op01_outdoor_smart_plug_wb_uttag_1"; action = "switch.toggle"; }
+              else if (slot == 2) { entity = "switch.rfhub_7c2c67b18c28_telldus_remote_3aac000_switch_5"; action = "switch.toggle"; }
+              else if (slot == 3) { entity = "switch.rfhub_7c2c67b18c28_telldus_remote_3aac000_switch_2"; action = "switch.toggle"; }
+              break;
+          }
+          id(selected_slot_entity) = entity == nullptr ? "" : entity;
+          id(selected_slot_action) = entity == nullptr ? "" : action;
+      - if:
+          condition: { lambda: 'return !id(selected_slot_entity).empty();' }
+          then:
+            - homeassistant.action:
+                action: !lambda 'return id(selected_slot_action);'
+                data:
+                  entity_id: !lambda 'return id(selected_slot_entity);'
+
+  - id: render_lights
+    mode: restart
+    then:
+      - lambda: |-
+          const char *names[] = {
+            "${str_ceiling_spots}", "${str_bed}", "${str_cozy}",
+            "${str_left}", "${str_back_door}", "${str_right}",
+            "${str_ceiling}", "${str_cabinet}",
+            "${str_square}", "${str_triple}", "${str_landing}", "${str_stairs}",
+            "${str_guest_ceiling}", "${str_ceiling}",
+            "${str_kitchen_counter}", "${str_kitchen_window}", "${str_stove}", "${str_dining_table}", "${str_relay}",
+            "${str_ceiling}", "${str_outside_light}", "${str_toilet_light}",
+            "${str_spots}", "${str_human}",
+            "${str_ceiling_right}", "${str_ceiling_left}", "${str_hive}",
+            "${str_cinema_stairs}", "${str_screen_left}", "${str_screen_right}", "${str_ceiling_spots_short}", "${str_up_table}", "${str_sofa_bed}",
+            "${str_shower}", "${str_ironing_board}", "${str_counter}", "${str_hobby_ceiling}", "${str_garage_door}"
+          };
+          const char *rooms[] = {
+            "${str_bedroom}", "${str_bedroom}", "${str_bedroom}",
+            "${str_altan}", "${str_altan}", "${str_altan}",
+            "${str_bathroom}", "${str_bathroom}",
+            "${str_hall}", "${str_hall}", "${str_hall}", "${str_hall}",
+            "${str_guestroom}", "${str_office}",
+            "${str_kitchen}", "${str_kitchen}", "${str_kitchen}", "${str_kitchen}", "${str_kitchen}",
+            "${str_foyer}", "${str_foyer}", "${str_guest_wc}",
+            "${str_entrance}", "${str_entrance}",
+            "${str_living}", "${str_living}", "${str_living}",
+            "${str_cinema}", "${str_cinema}", "${str_cinema}", "${str_cinema}", "${str_cinema}", "${str_cinema}",
+            "${str_laundry}", "${str_laundry}", "${str_laundry}", "${str_hobby}", "${str_garage}"
+          };
+          text_sensor::TextSensor *states[] = {
+            id(state_bed_spots), id(state_bed_bed), id(state_bed_cozy),
+            id(state_altan_left), id(state_altan_door), id(state_altan_right),
+            id(state_bath_ceiling), id(state_bath_cabinet),
+            id(state_hall_square), id(state_hall_triple), id(state_hall_landing), id(state_hall_stairs),
+            id(state_guest_ceiling), id(state_office_ceiling),
+            id(state_kitchen_counter), id(state_kitchen_window), id(state_kitchen_stove), id(state_kitchen_table), id(state_kitchen_relay),
+            id(state_foyer_ceiling), id(state_foyer_outside), id(state_guest_wc_light),
+            id(state_entrance_spot), id(state_entrance_human),
+            id(state_living_right), id(state_living_left), id(state_living_hive),
+            id(state_cinema_stairs), id(state_cinema_left), id(state_cinema_right), id(state_cinema_ceiling), id(state_cinema_table), id(state_cinema_sofa),
+            id(state_laundry_shower), id(state_laundry_board), id(state_laundry_counter), id(state_hobby_ceiling), id(state_garage_door)
+          };
+          lv_obj_t *cards[] = {id(category_item_1), id(category_item_2), id(category_item_3), id(category_item_4),
+                               id(category_item_5), id(category_item_6), id(category_item_7), id(category_item_8)};
+          lv_obj_t *labels[] = {id(category_label_1), id(category_label_2), id(category_label_3), id(category_label_4),
+                                id(category_label_5), id(category_label_6), id(category_label_7), id(category_label_8)};
+          lv_obj_t *room_labels[] = {id(category_room_1), id(category_room_2), id(category_room_3), id(category_room_4),
+                                     id(category_room_5), id(category_room_6), id(category_room_7), id(category_room_8)};
+          lv_obj_t *icons[] = {id(category_icon_1), id(category_icon_2), id(category_icon_3), id(category_icon_4),
+                               id(category_icon_5), id(category_icon_6), id(category_icon_7), id(category_icon_8)};
+          const int total = 38;
+          const int first = id(category_page) * 8;
+          for (int slot = 0; slot < 8; slot++) {
+            const int item = first + slot;
+            if (item >= total) {
+              lv_obj_add_flag(cards[slot], LV_OBJ_FLAG_HIDDEN);
+              continue;
+            }
+            lv_obj_clear_flag(cards[slot], LV_OBJ_FLAG_HIDDEN);
+            if (strcmp(lv_label_get_text(labels[slot]), names[item]) != 0) lv_label_set_text(labels[slot], names[item]);
+            if (strcmp(lv_label_get_text(room_labels[slot]), rooms[item]) != 0) lv_label_set_text(room_labels[slot], rooms[item]);
+            auto *state = states[item];
+            uint32_t color = 0x3A3A3C;
+            if (!state->has_state() || state->state == "unknown" || state->state == "unavailable") color = 0xFF453A;
+            else if (state->state == "on") color = 0xFFD60A;
+            lv_obj_set_style_text_color(icons[slot], lv_color_hex(color), 0);
+          }
+          lv_label_set_text(id(category_page_number), str_sprintf("%d / 5", id(category_page) + 1).c_str());
+          if (id(category_page) == 0) lv_obj_add_state(id(category_previous), LV_STATE_DISABLED);
+          else lv_obj_clear_state(id(category_previous), LV_STATE_DISABLED);
+          if (id(category_page) == 4) lv_obj_add_state(id(category_next), LV_STATE_DISABLED);
+          else lv_obj_clear_state(id(category_next), LV_STATE_DISABLED);
+
+  - id: activate_category_light
+    parameters: { slot: int }
+    then:
+      - lambda: |-
+          const int rooms[] = {0,0,0, 1,1,1, 2,2, 3,3,3,3, 4, 5, 6,6,6,6,6, 7,7, 8, 9,9, 10,10,10, 11,11,11,11,11,11, 12,12,12, 13, 14};
+          const int slots[] = {0,1,2, 0,1,2, 0,1, 0,1,2,3, 0, 0, 0,1,2,3,4, 0,1, 0, 0,1, 0,1,2, 0,1,2,3,4,5, 0,1,2, 0, 0};
+          const int item = id(category_page) * 8 + slot;
+          if (item < 0 || item >= 38) return;
+          id(selected_room) = rooms[item];
+          id(activate_room_slot).execute(slots[item]);
+      - delay: 300ms
+      - script.execute: render_lights
+
+  - id: open_category_light
+    parameters: { slot: int }
+    then:
+      - lambda: |-
+          id(light_return_category) = true;
+          id(category_active) = false;
+          const int rooms[] = {0,0,0, 1,1,1, 2,2, 3,3,3,3, 4, 5, 6,6,6,6,6, 7,7, 8, 9,9, 10,10,10, 11,11,11,11,11,11, 12,12,12, 13, 14};
+          const int slots[] = {0,1,2, 0,1,2, 0,1, 0,1,2,3, 0, 0, 0,1,2,3,4, 0,1, 0, 0,1, 0,1,2, 0,1,2,3,4,5, 0,1,2, 0, 0};
+          const int item = id(category_page) * 8 + slot;
+          if (item < 0 || item >= 38) return;
+          id(selected_room) = rooms[item];
+          id(open_light_control).execute(slots[item]);
+
+  - id: close_light_control
+    then:
+      - lambda: |-
+          if (id(light_return_category)) {
+            id(light_return_category) = false;
+            id(category_active) = true;
+            id(render_lights).execute();
+            id(main_lvgl).show_page(id(page_category)->index, LV_SCREEN_LOAD_ANIM_NONE, 0);
+          } else {
+            id(main_lvgl).show_page(id(page_room)->index, LV_SCREEN_LOAD_ANIM_NONE, 0);
+          }
+
+  - id: go_to_sleep
+    mode: restart
+    then:
+      - lambda: id(screen_off) = true;
+      - if:
+          condition:
+            lambda: |-
+              return id(now_playing_summary).has_state() && !id(now_playing_summary).state.empty() &&
+                     id(now_playing_summary).state != "unknown" && id(now_playing_summary).state != "unavailable";
+          then:
+            - lambda: id(now_playing_active) = true;
+            - script.execute: update_now_playing
+            - lvgl.resume:
+            - lvgl.page.show: page_now_playing
+            - light.turn_on: { id: backlight, brightness: 80% }
+            - script.execute: fetch_album_art
+          else:
+            - lambda: id(now_playing_active) = false;
+            - script.stop: fetch_album_art
+            - lvgl.pause:
+            - light.turn_off: backlight
+
+interval:
+  - interval: 100ms
+    then:
+      - lambda: |-
+          esp_display_screenshot::loop();
+          const int target = esp_display_screenshot::take_navigation_request();
+          if (target == 0) {
+            id(category_active) = false;
+            id(wake_home).execute();
+          } else if (target >= 1 && target <= 15) {
+            id(category_active) = false;
+            id(selected_room) = target - 1;
+            id(render_room).execute();
+            id(main_lvgl).show_page(id(page_room)->index, LV_SCREEN_LOAD_ANIM_NONE, 0);
+          } else if (target == 100) {
+            id(light_return_category) = false;
+            id(selected_room) = 5;
+            id(render_room).execute();
+            id(open_light_control).execute(0);
+          } else if (target == 101) {
+            id(category_active) = false;
+            id(main_lvgl).show_page(id(page_menu)->index, LV_SCREEN_LOAD_ANIM_NONE, 0);
+          } else if (target == 102) {
+            id(category_active) = true;
+            id(category_page) = 0;
+            id(render_lights).execute();
+            id(main_lvgl).show_page(id(page_category)->index, LV_SCREEN_LOAD_ANIM_NONE, 0);
+          } else if (target == 103) {
+            id(category_active) = true;
+            id(category_page) = 4;
+            id(render_lights).execute();
+            id(main_lvgl).show_page(id(page_category)->index, LV_SCREEN_LOAD_ANIM_NONE, 0);
+          } else if (target == 104) {
+            id(category_page) = 0;
+            id(light_return_category) = true;
+            id(category_active) = false;
+            id(selected_room) = 0;
+            id(open_light_control).execute(0);
+          } else if (target == 105) {
+            id(go_to_sleep).execute();
+          }
+
+  - interval: 5s
+    then:
+      - if:
+          condition: { lambda: 'return !id(screen_off) && millis() - id(last_touch_ms) > 300000;' }
+          then: { script.execute: go_to_sleep }
+
+  - interval: 1s
+    then:
+      - if:
+          condition: { lambda: 'return id(category_active);' }
+          then: { script.execute: render_lights }
+
+lvgl:
+  id: main_lvgl
+  displays: [main_display]
+  touchscreens: [touch]
+  paused: false
+  resume_on_input: true
+  buffer_size: 25%
+  color_depth: 16
+  default_font: roboto_14
+  theme:
+    obj:
+      bg_color: 0x000000
+      bg_opa: COVER
+      border_width: 0
+      outline_width: 0
+      shadow_width: 0
+  top_layer:
+    widgets:
+      - obj:
+          id: conn_bar
+          x: 0
+          y: 0
+          width: 480
+          height: 2
+          bg_color: 0xFFD60A
+          bg_opa: COVER
+          border_width: 0
+          pad_all: 0
+          radius: 0
+  style_definitions:
+    - id: card
+      bg_color: 0x1C1C1E
+      bg_opa: COVER
+      radius: 12
+      border_width: 0
+      pad_all: 0
+    - id: back
+      bg_color: 0x1C1C1E
+      bg_opa: COVER
+      radius: 20
+      border_width: 0
+      pad_all: 0
+  pages:
+    - id: page_home
+      bg_color: 0x000000
+      widgets:
+        - label: { text: "${str_home}", x: 16, y: 10, text_color: 0xFFFFFF, text_font: roboto_28 }
+        - obj: { align: TOP_RIGHT, x: -100, y: 8, width: 82, height: 36, styles: card, on_press: { lvgl.page.show: page_menu }, widgets: [{ label: { text: "${str_menu}", align: CENTER, text_color: 0x30D158, text_font: roboto_14 } }] }
+        - obj: { align: TOP_RIGHT, x: -10, y: 8, width: 82, height: 36, styles: card, on_press: { script.execute: go_to_sleep }, widgets: [{ label: { text: "${str_sleep}", align: CENTER, text_color: 0x8E8E93, text_font: roboto_14 } }] }
+        - obj:
+            id: room_grid
+            x: 0
+            y: 56
+            width: 480
+            height: 424
+            bg_opa: TRANSP
+            border_width: 0
+            pad_all: 0
+            scrollbar_mode: "OFF"
+            widgets:
+              - label: { text: "${str_upstairs}", x: 16, y: 0, text_color: 0x8E8E93, text_font: roboto_14 }
+              - obj: { x: 10, y: 20, width: 86, height: 86, styles: card, on_press: { then: [lambda: "id(selected_room)=0;", script.execute: render_room, lvgl.page.show: page_room] }, widgets: [{ label: { id: home_icon_bedroom, text: "󰿒", align: TOP_MID, y: 5, text_color: 0x3A3A3C, text_font: roboto_18 } }, { label: { id: home_env_bedroom, text: "-", align: CENTER, y: 5, text_color: 0xFFD60A, text_font: roboto_12 } }, { label: { text: "${str_bedroom}", align: BOTTOM_MID, y: -5, text_color: 0xFFFFFF, text_font: roboto_12 } }] }
+              - obj: { x: 100, y: 20, width: 86, height: 86, styles: card, on_press: { then: [lambda: "id(selected_room)=2;", script.execute: render_room, lvgl.page.show: page_room] }, widgets: [{ label: { id: home_icon_bathroom, text: "", align: TOP_MID, y: 5, text_color: 0x3A3A3C, text_font: roboto_18 } }, { label: { id: home_env_bathroom, text: "-", align: CENTER, y: 5, text_color: 0xFFD60A, text_font: roboto_12 } }, { label: { text: "${str_bathroom}", align: BOTTOM_MID, y: -5, text_color: 0xFFFFFF, text_font: roboto_12 } }] }
+              - obj: { x: 190, y: 20, width: 86, height: 86, styles: card, on_press: { then: [lambda: "id(selected_room)=3;", script.execute: render_room, lvgl.page.show: page_room] }, widgets: [{ label: { id: home_icon_hall, text: "󰓍", align: TOP_MID, y: 5, text_color: 0x3A3A3C, text_font: roboto_18 } }, { label: { id: home_env_hall, text: "", align: CENTER, y: 5, text_color: 0xFFD60A, text_font: roboto_12 } }, { label: { text: "${str_hall}", align: BOTTOM_MID, y: -5, text_color: 0xFFFFFF, text_font: roboto_12 } }] }
+              - obj: { x: 280, y: 20, width: 86, height: 86, styles: card, on_press: { then: [lambda: "id(selected_room)=4;", script.execute: render_room, lvgl.page.show: page_room] }, widgets: [{ label: { id: home_icon_guestroom, text: "󱁭", align: TOP_MID, y: 5, text_color: 0x3A3A3C, text_font: roboto_18 } }, { label: { id: home_env_guestroom, text: "-", align: CENTER, y: 5, text_color: 0xFFD60A, text_font: roboto_12 } }, { label: { text: "${str_guestroom}", align: BOTTOM_MID, y: -5, text_color: 0xFFFFFF, text_font: roboto_12 } }] }
+              - obj: { x: 370, y: 20, width: 86, height: 86, styles: card, on_press: { then: [lambda: "id(selected_room)=5;", script.execute: render_room, lvgl.page.show: page_room] }, widgets: [{ label: { id: home_icon_office, text: "󱈹", align: TOP_MID, y: 5, text_color: 0x3A3A3C, text_font: roboto_18 } }, { label: { id: home_env_office, text: "-", align: CENTER, y: 5, text_color: 0xFFD60A, text_font: roboto_12 } }, { label: { text: "${str_office}", align: BOTTOM_MID, y: -5, text_color: 0xFFFFFF, text_font: roboto_12 } }] }
+
+              - label: { text: "${str_ground_floor}", x: 16, y: 120, text_color: 0x8E8E93, text_font: roboto_14 }
+              - obj: { x: 10, y: 140, width: 86, height: 86, styles: card, on_press: { then: [lambda: "id(selected_room)=6;", script.execute: render_room, lvgl.page.show: page_room] }, widgets: [{ label: { id: home_icon_kitchen, text: "", align: TOP_MID, y: 5, text_color: 0x3A3A3C, text_font: roboto_18 } }, { label: { id: home_env_kitchen, text: "-", align: CENTER, y: 5, text_color: 0xFFD60A, text_font: roboto_12 } }, { label: { text: "${str_kitchen}", align: BOTTOM_MID, y: -5, text_color: 0xFFFFFF, text_font: roboto_12 } }] }
+              - obj: { x: 100, y: 140, width: 86, height: 86, styles: card, on_press: { then: [lambda: "id(selected_room)=7;", script.execute: render_room, lvgl.page.show: page_room] }, widgets: [{ label: { id: home_icon_foyer, text: "", align: TOP_MID, y: 5, text_color: 0x3A3A3C, text_font: roboto_18 } }, { label: { id: home_env_foyer, text: "", align: CENTER, y: 5, text_color: 0xFFD60A, text_font: roboto_12 } }, { label: { text: "${str_foyer}", align: BOTTOM_MID, y: -5, text_color: 0xFFFFFF, text_font: roboto_12 } }] }
+              - obj: { x: 190, y: 140, width: 86, height: 86, styles: card, on_press: { then: [lambda: "id(selected_room)=8;", script.execute: render_room, lvgl.page.show: page_room] }, widgets: [{ label: { id: home_icon_guest_wc, text: "", align: TOP_MID, y: 5, text_color: 0x3A3A3C, text_font: roboto_18 } }, { label: { id: home_env_guest_wc, text: "-", align: CENTER, y: 5, text_color: 0xFFD60A, text_font: roboto_12 } }, { label: { text: "${str_guest_wc}", align: BOTTOM_MID, y: -5, text_color: 0xFFFFFF, text_font: roboto_12 } }] }
+              - obj: { x: 280, y: 140, width: 86, height: 86, styles: card, on_press: { then: [lambda: "id(selected_room)=9;", script.execute: render_room, lvgl.page.show: page_room] }, widgets: [{ label: { id: home_icon_entrance, text: "󰾐", align: TOP_MID, y: 5, text_color: 0x3A3A3C, text_font: roboto_18 } }, { label: { id: home_env_entrance, text: "-", align: CENTER, y: 5, text_color: 0xFFD60A, text_font: roboto_12 } }, { label: { text: "${str_entrance}", align: BOTTOM_MID, y: -5, text_color: 0xFFFFFF, text_font: roboto_12 } }] }
+              - obj: { x: 370, y: 140, width: 86, height: 86, styles: card, on_press: { then: [lambda: "id(selected_room)=10;", script.execute: render_room, lvgl.page.show: page_room] }, widgets: [{ label: { id: home_icon_living, text: "", align: TOP_MID, y: 5, text_color: 0x3A3A3C, text_font: roboto_18 } }, { label: { id: home_env_living, text: "-", align: CENTER, y: 5, text_color: 0xFFD60A, text_font: roboto_12 } }, { label: { text: "${str_living}", align: BOTTOM_MID, y: -5, text_color: 0xFFFFFF, text_font: roboto_12 } }] }
+
+              - label: { text: "${str_basement}", x: 16, y: 240, text_color: 0x8E8E93, text_font: roboto_14 }
+              - label: { text: "${str_outside}", x: 286, y: 240, text_color: 0x8E8E93, text_font: roboto_14 }
+              - obj: { x: 10, y: 260, width: 86, height: 86, styles: card, on_press: { then: [lambda: "id(selected_room)=11;", script.execute: render_room, lvgl.page.show: page_room] }, widgets: [{ label: { id: home_icon_cinema, text: "", align: TOP_MID, y: 5, text_color: 0x3A3A3C, text_font: roboto_18 } }, { label: { id: home_env_cinema, text: "-", align: CENTER, y: 5, text_color: 0xFFD60A, text_font: roboto_12 } }, { label: { text: "${str_cinema}", align: BOTTOM_MID, y: -5, text_color: 0xFFFFFF, text_font: roboto_12 } }] }
+              - obj: { x: 100, y: 260, width: 86, height: 86, styles: card, on_press: { then: [lambda: "id(selected_room)=12;", script.execute: render_room, lvgl.page.show: page_room] }, widgets: [{ label: { id: home_icon_laundry, text: "󰜪", align: TOP_MID, y: 5, text_color: 0x3A3A3C, text_font: roboto_18 } }, { label: { id: home_env_laundry, text: "-", align: CENTER, y: 5, text_color: 0xFFD60A, text_font: roboto_12 } }, { label: { text: "${str_laundry}", align: BOTTOM_MID, y: -5, text_color: 0xFFFFFF, text_font: roboto_12 } }] }
+              - obj: { x: 190, y: 260, width: 86, height: 86, styles: card, on_press: { then: [lambda: "id(selected_room)=13;", script.execute: render_room, lvgl.page.show: page_room] }, widgets: [{ label: { id: home_icon_hobby, text: "󱁤", align: TOP_MID, y: 5, text_color: 0x3A3A3C, text_font: roboto_18 } }, { label: { id: home_env_hobby, text: "", align: CENTER, y: 5, text_color: 0xFFD60A, text_font: roboto_12 } }, { label: { text: "${str_hobby}", align: BOTTOM_MID, y: -5, text_color: 0xFFFFFF, text_font: roboto_12 } }] }
+              - obj: { x: 280, y: 260, width: 86, height: 86, styles: card, bg_color: 0x17232D, on_press: { then: [lambda: "id(selected_room)=1;", script.execute: render_room, lvgl.page.show: page_room] }, widgets: [{ label: { id: home_icon_altan, text: "󱢊", align: TOP_MID, y: 5, text_color: 0x3A3A3C, text_font: roboto_18 } }, { label: { id: home_env_altan, text: "-", align: CENTER, y: 5, text_color: 0xFFD60A, text_font: roboto_12 } }, { label: { text: "${str_altan}", align: BOTTOM_MID, y: -5, text_color: 0xFFFFFF, text_font: roboto_12 } }] }
+              - obj: { x: 370, y: 260, width: 86, height: 86, styles: card, bg_color: 0x17232D, on_press: { then: [lambda: "id(selected_room)=14;", script.execute: render_room, lvgl.page.show: page_room] }, widgets: [{ label: { id: home_icon_garage, text: "", align: TOP_MID, y: 5, text_color: 0x3A3A3C, text_font: roboto_18 } }, { label: { id: home_env_garage, text: "-", align: CENTER, y: 5, text_color: 0xFFD60A, text_font: roboto_12 } }, { label: { text: "${str_garage}", align: BOTTOM_MID, y: -5, text_color: 0xFFFFFF, text_font: roboto_12 } }] }
+
+              # Media: upper right, blue when active. Presence: upper left, yellow when active.
+              - obj: { id: home_media_bedroom, x: 80, y: 26, width: 6, height: 6, radius: 3, bg_color: 0x1C1C1E, bg_opa: COVER, border_width: 0, pad_all: 0 }
+              - obj: { id: home_media_bathroom, x: 170, y: 26, width: 6, height: 6, radius: 3, bg_color: 0x1C1C1E, bg_opa: COVER, border_width: 0, pad_all: 0 }
+              - obj: { id: home_presence_bathroom, x: 106, y: 26, width: 6, height: 6, radius: 3, bg_color: 0x1C1C1E, bg_opa: COVER, border_width: 0, pad_all: 0 }
+              - obj: { id: home_media_hall, x: 260, y: 26, width: 6, height: 6, radius: 3, bg_color: 0x1C1C1E, bg_opa: COVER, border_width: 0, pad_all: 0 }
+              - obj: { id: home_presence_hall, x: 196, y: 26, width: 6, height: 6, radius: 3, bg_color: 0x1C1C1E, bg_opa: COVER, border_width: 0, pad_all: 0 }
+              - obj: { id: home_media_guestroom, x: 350, y: 26, width: 6, height: 6, radius: 3, bg_color: 0x1C1C1E, bg_opa: COVER, border_width: 0, pad_all: 0 }
+              - obj: { id: home_presence_guestroom, x: 286, y: 26, width: 6, height: 6, radius: 3, bg_color: 0x1C1C1E, bg_opa: COVER, border_width: 0, pad_all: 0 }
+              - obj: { id: home_media_office, x: 440, y: 26, width: 6, height: 6, radius: 3, bg_color: 0x1C1C1E, bg_opa: COVER, border_width: 0, pad_all: 0 }
+              - obj: { id: home_presence_office, x: 376, y: 26, width: 6, height: 6, radius: 3, bg_color: 0x1C1C1E, bg_opa: COVER, border_width: 0, pad_all: 0 }
+              - obj: { id: home_media_kitchen, x: 80, y: 146, width: 6, height: 6, radius: 3, bg_color: 0x1C1C1E, bg_opa: COVER, border_width: 0, pad_all: 0 }
+              - obj: { id: home_presence_kitchen, x: 16, y: 146, width: 6, height: 6, radius: 3, bg_color: 0x1C1C1E, bg_opa: COVER, border_width: 0, pad_all: 0 }
+              - obj: { id: home_presence_guest_wc, x: 196, y: 146, width: 6, height: 6, radius: 3, bg_color: 0x1C1C1E, bg_opa: COVER, border_width: 0, pad_all: 0 }
+              - obj: { id: home_media_entrance, x: 350, y: 146, width: 6, height: 6, radius: 3, bg_color: 0x1C1C1E, bg_opa: COVER, border_width: 0, pad_all: 0 }
+              - obj: { id: home_media_living, x: 440, y: 146, width: 6, height: 6, radius: 3, bg_color: 0x1C1C1E, bg_opa: COVER, border_width: 0, pad_all: 0 }
+              - obj: { id: home_presence_living, x: 376, y: 146, width: 6, height: 6, radius: 3, bg_color: 0x1C1C1E, bg_opa: COVER, border_width: 0, pad_all: 0 }
+              - obj: { id: home_media_cinema, x: 80, y: 266, width: 6, height: 6, radius: 3, bg_color: 0x1C1C1E, bg_opa: COVER, border_width: 0, pad_all: 0 }
+              - obj: { id: home_media_laundry, x: 170, y: 266, width: 6, height: 6, radius: 3, bg_color: 0x1C1C1E, bg_opa: COVER, border_width: 0, pad_all: 0 }
+              - obj: { id: home_presence_laundry, x: 106, y: 266, width: 6, height: 6, radius: 3, bg_color: 0x1C1C1E, bg_opa: COVER, border_width: 0, pad_all: 0 }
+              - obj: { id: home_media_garage, x: 440, y: 266, width: 6, height: 6, radius: 3, bg_color: 0x1C1C1E, bg_opa: COVER, border_width: 0, pad_all: 0 }
+
+    - id: page_menu
+      bg_color: 0x000000
+      widgets:
+        - obj: { x: 12, y: 10, width: 40, height: 40, styles: back, on_press: { then: [lambda: 'id(category_active) = false;', lvgl.page.show: page_home] }, widgets: [{ label: { text: "<", align: CENTER, text_color: 0x30D158, text_font: roboto_24 } }] }
+        - label: { text: "${str_menu}", align: TOP_MID, y: 14, text_color: 0xFFFFFF, text_font: roboto_28 }
+        - obj: { x: 16, y: 76, width: 217, height: 112, styles: card, on_press: { then: [lambda: 'id(category_page) = 0; id(category_active) = true;', script.execute: render_lights, lvgl.page.show: page_category] }, widgets: [{ label: { text: "L", align: TOP_MID, y: 18, text_color: 0xFFD60A, text_font: roboto_28 } }, { label: { text: "${str_lights}", align: BOTTOM_MID, y: -18, text_color: 0xFFFFFF, text_font: roboto_18 } }] }
+        - obj: { x: 247, y: 76, width: 217, height: 112, styles: card, widgets: [{ label: { text: "C", align: TOP_MID, y: 18, text_color: 0xFF3B30, text_font: roboto_28 } }, { label: { text: "${str_climate}", align: BOTTOM_MID, y: -18, text_color: 0x8E8E93, text_font: roboto_18 } }] }
+        - obj: { x: 16, y: 202, width: 217, height: 112, styles: card, widgets: [{ label: { text: "M", align: TOP_MID, y: 18, text_color: 0x5AC8FA, text_font: roboto_28 } }, { label: { text: "${str_media}", align: BOTTOM_MID, y: -18, text_color: 0x8E8E93, text_font: roboto_18 } }] }
+        - obj: { x: 247, y: 202, width: 217, height: 112, styles: card, widgets: [{ label: { text: "S", align: TOP_MID, y: 18, text_color: 0x30D158, text_font: roboto_28 } }, { label: { text: "${str_security}", align: BOTTOM_MID, y: -18, text_color: 0x8E8E93, text_font: roboto_18 } }] }
+        - obj: { x: 16, y: 328, width: 448, height: 112, styles: card, widgets: [{ label: { text: "E", align: LEFT_MID, x: 64, text_color: 0xFFD60A, text_font: roboto_28 } }, { label: { text: "${str_energy}", align: CENTER, text_color: 0x8E8E93, text_font: roboto_18 } }] }
+
+    - id: page_category
+      bg_color: 0x000000
+      widgets:
+        - obj: { x: 12, y: 10, width: 40, height: 40, styles: back, on_press: { then: [lambda: 'id(category_active) = false;', lvgl.page.show: page_menu] }, widgets: [{ label: { text: "<", align: CENTER, text_color: 0x30D158, text_font: roboto_24 } }] }
+        - label: { text: "${str_lights}", align: TOP_MID, y: 14, text_color: 0xFFFFFF, text_font: roboto_28 }
+        - obj: { id: category_item_1, x: 16, y: 66, width: 217, height: 70, styles: card, on_short_click: { script.execute: { id: activate_category_light, slot: 0 } }, on_long_press: { script.execute: { id: open_category_light, slot: 0 } }, widgets: [{ label: { id: category_icon_1, text: "L", x: 14, align: LEFT_MID, text_color: 0x3A3A3C, text_font: roboto_24 } }, { label: { id: category_room_1, text: "-", x: 52, y: 13, text_color: 0x8E8E93, text_font: roboto_12 } }, { label: { id: category_label_1, text: "-", x: 52, y: 36, text_color: 0xFFFFFF, text_font: roboto_14 } }] }
+        - obj: { id: category_item_2, x: 247, y: 66, width: 217, height: 70, styles: card, on_short_click: { script.execute: { id: activate_category_light, slot: 1 } }, on_long_press: { script.execute: { id: open_category_light, slot: 1 } }, widgets: [{ label: { id: category_icon_2, text: "L", x: 14, align: LEFT_MID, text_color: 0x3A3A3C, text_font: roboto_24 } }, { label: { id: category_room_2, text: "-", x: 52, y: 13, text_color: 0x8E8E93, text_font: roboto_12 } }, { label: { id: category_label_2, text: "-", x: 52, y: 36, text_color: 0xFFFFFF, text_font: roboto_14 } }] }
+        - obj: { id: category_item_3, x: 16, y: 146, width: 217, height: 70, styles: card, on_short_click: { script.execute: { id: activate_category_light, slot: 2 } }, on_long_press: { script.execute: { id: open_category_light, slot: 2 } }, widgets: [{ label: { id: category_icon_3, text: "L", x: 14, align: LEFT_MID, text_color: 0x3A3A3C, text_font: roboto_24 } }, { label: { id: category_room_3, text: "-", x: 52, y: 13, text_color: 0x8E8E93, text_font: roboto_12 } }, { label: { id: category_label_3, text: "-", x: 52, y: 36, text_color: 0xFFFFFF, text_font: roboto_14 } }] }
+        - obj: { id: category_item_4, x: 247, y: 146, width: 217, height: 70, styles: card, on_short_click: { script.execute: { id: activate_category_light, slot: 3 } }, on_long_press: { script.execute: { id: open_category_light, slot: 3 } }, widgets: [{ label: { id: category_icon_4, text: "L", x: 14, align: LEFT_MID, text_color: 0x3A3A3C, text_font: roboto_24 } }, { label: { id: category_room_4, text: "-", x: 52, y: 13, text_color: 0x8E8E93, text_font: roboto_12 } }, { label: { id: category_label_4, text: "-", x: 52, y: 36, text_color: 0xFFFFFF, text_font: roboto_14 } }] }
+        - obj: { id: category_item_5, x: 16, y: 226, width: 217, height: 70, styles: card, on_short_click: { script.execute: { id: activate_category_light, slot: 4 } }, on_long_press: { script.execute: { id: open_category_light, slot: 4 } }, widgets: [{ label: { id: category_icon_5, text: "L", x: 14, align: LEFT_MID, text_color: 0x3A3A3C, text_font: roboto_24 } }, { label: { id: category_room_5, text: "-", x: 52, y: 13, text_color: 0x8E8E93, text_font: roboto_12 } }, { label: { id: category_label_5, text: "-", x: 52, y: 36, text_color: 0xFFFFFF, text_font: roboto_14 } }] }
+        - obj: { id: category_item_6, x: 247, y: 226, width: 217, height: 70, styles: card, on_short_click: { script.execute: { id: activate_category_light, slot: 5 } }, on_long_press: { script.execute: { id: open_category_light, slot: 5 } }, widgets: [{ label: { id: category_icon_6, text: "L", x: 14, align: LEFT_MID, text_color: 0x3A3A3C, text_font: roboto_24 } }, { label: { id: category_room_6, text: "-", x: 52, y: 13, text_color: 0x8E8E93, text_font: roboto_12 } }, { label: { id: category_label_6, text: "-", x: 52, y: 36, text_color: 0xFFFFFF, text_font: roboto_14 } }] }
+        - obj: { id: category_item_7, x: 16, y: 306, width: 217, height: 70, styles: card, on_short_click: { script.execute: { id: activate_category_light, slot: 6 } }, on_long_press: { script.execute: { id: open_category_light, slot: 6 } }, widgets: [{ label: { id: category_icon_7, text: "L", x: 14, align: LEFT_MID, text_color: 0x3A3A3C, text_font: roboto_24 } }, { label: { id: category_room_7, text: "-", x: 52, y: 13, text_color: 0x8E8E93, text_font: roboto_12 } }, { label: { id: category_label_7, text: "-", x: 52, y: 36, text_color: 0xFFFFFF, text_font: roboto_14 } }] }
+        - obj: { id: category_item_8, x: 247, y: 306, width: 217, height: 70, styles: card, on_short_click: { script.execute: { id: activate_category_light, slot: 7 } }, on_long_press: { script.execute: { id: open_category_light, slot: 7 } }, widgets: [{ label: { id: category_icon_8, text: "L", x: 14, align: LEFT_MID, text_color: 0x3A3A3C, text_font: roboto_24 } }, { label: { id: category_room_8, text: "-", x: 52, y: 13, text_color: 0x8E8E93, text_font: roboto_12 } }, { label: { id: category_label_8, text: "-", x: 52, y: 36, text_color: 0xFFFFFF, text_font: roboto_14 } }] }
+        - obj: { id: category_previous, x: 16, y: 398, width: 142, height: 54, styles: card, on_short_click: { then: [lambda: 'if (id(category_page) > 0) id(category_page)--;', script.execute: render_lights] }, widgets: [{ label: { text: "${str_previous}", align: CENTER, text_color: 0xFFFFFF, text_font: roboto_14 } }] }
+        - label: { id: category_page_number, text: "1 / 5", align: BOTTOM_MID, y: -44, text_color: 0x8E8E93, text_font: roboto_14 }
+        - obj: { id: category_next, align: TOP_RIGHT, x: -16, y: 398, width: 142, height: 54, styles: card, on_short_click: { then: [lambda: 'if (id(category_page) < 4) id(category_page)++;', script.execute: render_lights] }, widgets: [{ label: { text: "${str_next}", align: CENTER, text_color: 0xFFFFFF, text_font: roboto_14 } }] }
+
+    - id: page_room
+      bg_color: 0x000000
+      widgets:
+        - obj: { x: 12, y: 10, width: 40, height: 40, styles: back, on_press: { lvgl.page.show: page_home }, widgets: [{ label: { text: "<", align: CENTER, text_color: 0x30D158, text_font: roboto_24 } }] }
+        - label: { id: room_title, text: "-", align: TOP_MID, y: 14, text_color: 0xFFFFFF, text_font: roboto_28 }
+        - label: { id: room_temperature, text: "-", align: TOP_MID, y: 52, text_color: 0xFFFFFF, text_font: roboto_24 }
+        - label: { id: room_door, text: "", align: TOP_RIGHT, x: -18, y: 18, text_color: 0x3A3A3C, text_font: roboto_18 }
+        - label: { id: room_presence, text: "", align: TOP_RIGHT, x: -52, y: 18, text_color: 0x3A3A3C, text_font: roboto_18 }
+        - obj:
+            id: room_controls
+            x: 16
+            y: 104
+            width: 448
+            height: 242
+            bg_opa: TRANSP
+            border_width: 0
+            pad_all: 0
+            scrollbar_mode: "OFF"
+            layout: { type: GRID, grid_columns: [FR(1), FR(1), FR(1)], grid_rows: [FR(1), FR(1)], pad_column: 10, pad_row: 10 }
+            widgets:
+              - obj:
+                  id: slot_1
+                  styles: card
+                  pressed: { bg_color: 0x2C2C2E }
+                  grid_cell_column_pos: 0
+                  grid_cell_row_pos: 0
+                  on_short_click: { script.execute: { id: activate_room_slot, slot: 0 } }
+                  on_long_press: { then: [lambda: 'id(light_return_category) = false;', { script.execute: { id: open_light_control, slot: 0 } }] }
+                  widgets:
+                    - label: { id: slot_icon_1, text: "L", align: TOP_MID, y: 14, text_color: 0x3A3A3C, text_font: roboto_24 }
+                    - label: { id: slot_label_1, text: "-", align: BOTTOM_MID, y: -12, text_color: 0xFFFFFF, text_font: roboto_14 }
+              - obj:
+                  id: slot_2
+                  styles: card
+                  pressed: { bg_color: 0x2C2C2E }
+                  grid_cell_column_pos: 1
+                  grid_cell_row_pos: 0
+                  on_short_click: { script.execute: { id: activate_room_slot, slot: 1 } }
+                  on_long_press: { then: [lambda: 'id(light_return_category) = false;', { script.execute: { id: open_light_control, slot: 1 } }] }
+                  widgets:
+                    - label: { id: slot_icon_2, text: "L", align: TOP_MID, y: 14, text_color: 0x3A3A3C, text_font: roboto_24 }
+                    - label: { id: slot_label_2, text: "-", align: BOTTOM_MID, y: -12, text_color: 0xFFFFFF, text_font: roboto_14 }
+              - obj:
+                  id: slot_3
+                  styles: card
+                  pressed: { bg_color: 0x2C2C2E }
+                  grid_cell_column_pos: 2
+                  grid_cell_row_pos: 0
+                  on_short_click: { script.execute: { id: activate_room_slot, slot: 2 } }
+                  on_long_press: { then: [lambda: 'id(light_return_category) = false;', { script.execute: { id: open_light_control, slot: 2 } }] }
+                  widgets:
+                    - label: { id: slot_icon_3, text: "L", align: TOP_MID, y: 14, text_color: 0x3A3A3C, text_font: roboto_24 }
+                    - label: { id: slot_label_3, text: "-", align: BOTTOM_MID, y: -12, text_color: 0xFFFFFF, text_font: roboto_14 }
+              - obj:
+                  id: slot_4
+                  styles: card
+                  pressed: { bg_color: 0x2C2C2E }
+                  grid_cell_column_pos: 0
+                  grid_cell_row_pos: 1
+                  on_short_click: { script.execute: { id: activate_room_slot, slot: 3 } }
+                  on_long_press: { then: [lambda: 'id(light_return_category) = false;', { script.execute: { id: open_light_control, slot: 3 } }] }
+                  widgets:
+                    - label: { id: slot_icon_4, text: "C", align: TOP_MID, y: 14, text_color: 0xFF3B30, text_font: roboto_24 }
+                    - label: { id: slot_label_4, text: "-", align: BOTTOM_MID, y: -12, text_color: 0xFFFFFF, text_font: roboto_14 }
+              - obj:
+                  id: slot_5
+                  styles: card
+                  pressed: { bg_color: 0x2C2C2E }
+                  grid_cell_column_pos: 1
+                  grid_cell_row_pos: 1
+                  on_short_click: { script.execute: { id: activate_room_slot, slot: 4 } }
+                  on_long_press: { then: [lambda: 'id(light_return_category) = false;', { script.execute: { id: open_light_control, slot: 4 } }] }
+                  widgets:
+                    - label: { id: slot_icon_5, text: "S", align: TOP_MID, y: 14, text_color: 0x8E8E93, text_font: roboto_24 }
+                    - label: { id: slot_label_5, text: "-", align: BOTTOM_MID, y: -12, text_color: 0xFFFFFF, text_font: roboto_14 }
+              - obj:
+                  id: slot_6
+                  styles: card
+                  pressed: { bg_color: 0x2C2C2E }
+                  grid_cell_column_pos: 2
+                  grid_cell_row_pos: 1
+                  on_short_click: { script.execute: { id: activate_room_slot, slot: 5 } }
+                  on_long_press: { then: [lambda: 'id(light_return_category) = false;', { script.execute: { id: open_light_control, slot: 5 } }] }
+                  widgets:
+                    - label: { id: slot_icon_6, text: "F", align: TOP_MID, y: 14, text_color: 0x8E8E93, text_font: roboto_24 }
+                    - label: { id: slot_label_6, text: "-", align: BOTTOM_MID, y: -12, text_color: 0xFFFFFF, text_font: roboto_14 }
+        - obj:
+            id: room_status_panel
+            x: 16
+            y: 416
+            width: 448
+            height: 44
+            styles: card
+            widgets:
+              - label: { id: room_status, text: "-", align: CENTER, text_color: 0x8E8E93, text_font: roboto_14, long_mode: DOT, width: 416 }
+        - obj:
+            id: room_media_button
+            x: 16
+            y: 366
+            width: 448
+            height: 44
+            styles: card
+            on_short_click:
+              - homeassistant.service:
+                  service: media_player.media_play_pause
+                  data: { entity_id: !lambda 'return id(room_media_entity);' }
+            on_long_press:
+              - homeassistant.service:
+                  service: media_player.turn_off
+                  data: { entity_id: !lambda 'return id(room_media_entity);' }
+            widgets:
+              - label: { id: room_media_icon, text: "", align: LEFT_MID, x: 10, text_color: 0x3A3A3C, text_font: roboto_18 }
+              - label: { id: room_media_label, text: "${str_media}", align: CENTER, text_color: 0xFFFFFF, text_font: roboto_12 }
+        - obj:
+            id: room_scene_button
+            x: 332
+            y: 416
+            width: 132
+            height: 44
+            styles: card
+            on_short_click:
+              - homeassistant.service:
+                  service: scene.turn_on
+                  data: { entity_id: !lambda 'return id(room_scene_entity);' }
+            widgets:
+              - label: { text: "", align: LEFT_MID, x: 10, text_color: 0xBF5AF2, text_font: roboto_18 }
+              - label: { id: room_scene_label, text: "${str_scene}", align: CENTER, text_color: 0xFFFFFF, text_font: roboto_12 }
+        - obj:
+            id: room_office_panel
+            x: 16
+            y: 416
+            width: 448
+            height: 44
+            bg_opa: TRANSP
+            border_width: 0
+            pad_all: 0
+            widgets:
+              - obj:
+                  x: 0
+                  y: 0
+                  width: 140
+                  height: 44
+                  styles: card
+                  on_short_click: { homeassistant.service: { service: switch.toggle, data: { entity_id: switch.kontor_fan_oscillation } } }
+                  widgets:
+                    - label: { id: office_oscillation_icon, text: "", align: LEFT_MID, x: 10, text_color: 0x3A3A3C, text_font: roboto_18 }
+                    - label: { text: "${str_oscillation}", align: RIGHT_MID, x: -10, text_color: 0xFFFFFF, text_font: roboto_12 }
+              - label: { id: office_speed_value, text: "${str_speed}: -", x: 156, y: 1, text_color: 0x8E8E93, text_font: roboto_12 }
+              - slider:
+                  id: office_speed
+                  x: 158
+                  y: 26
+                  width: 132
+                  height: 7
+                  min_value: 1
+                  max_value: 8
+                  value: 3
+                  indicator: { bg_color: 0x5AC8FA }
+                  knob: { bg_color: 0xFFFFFF, radius: 8, width: 16, height: 16 }
+                  on_release:
+                    - if:
+                        condition: { lambda: 'return !id(office_speed_updating);' }
+                        then:
+                          - homeassistant.service:
+                              service: select.select_option
+                              data:
+                                entity_id: select.kontorsflakt_wind_speed
+                                option: !lambda 'return to_string((int)x);'
+        - obj:
+            id: awning_controls
+            align: BOTTOM_MID
+            y: -46
+            width: 448
+            height: 64
+            bg_opa: TRANSP
+            border_width: 0
+            pad_all: 0
+            layout: { type: FLEX, flex_flow: ROW, pad_column: 10 }
+            widgets:
+              - obj: { width: 142, height: 58, styles: card, on_press: { homeassistant.service: { service: cover.open_cover, data: { entity_id: cover.rfhub_7c2c67b18c28_somfy_rts_fbec30_roller_shutter_0 } } }, widgets: [{ label: { text: "${str_awning_in}", align: CENTER, text_color: 0xFFFFFF, text_font: roboto_14 } }] }
+              - obj: { width: 142, height: 58, styles: card, on_press: { homeassistant.service: { service: cover.stop_cover, data: { entity_id: cover.rfhub_7c2c67b18c28_somfy_rts_fbec30_roller_shutter_0 } } }, widgets: [{ label: { text: "${str_awning_stop}", align: CENTER, text_color: 0xFFFFFF, text_font: roboto_14 } }] }
+              - obj: { width: 142, height: 58, styles: card, on_press: { homeassistant.service: { service: cover.close_cover, data: { entity_id: cover.rfhub_7c2c67b18c28_somfy_rts_fbec30_roller_shutter_0 } } }, widgets: [{ label: { text: "${str_awning_out}", align: CENTER, text_color: 0xFFFFFF, text_font: roboto_14 } }] }
+
+    - id: page_now_playing
+      bg_color: 0x000000
+      widgets:
+        - image:
+            id: now_playing_art
+            align: CENTER
+            src: now_playing_placeholder
+        - label:
+            id: now_playing_title
+            align: BOTTOM_MID
+            y: -40
+            width: 440
+            text: ""
+            text_align: CENTER
+            text_color: 0xFFFFFF
+            text_font: roboto_24
+            long_mode: DOT
+            bg_color: 0x000000
+            bg_opa: 60%
+            pad_all: 4
+        - label:
+            id: now_playing_artist
+            align: BOTTOM_MID
+            y: -10
+            width: 440
+            text: ""
+            text_align: CENTER
+            text_color: 0x8E8E93
+            text_font: roboto_18
+            long_mode: DOT
+            bg_color: 0x000000
+            bg_opa: 60%
+            pad_all: 4
+
+    - id: page_light
+      bg_color: 0x000000
+      widgets:
+        - obj: { x: 12, y: 10, width: 40, height: 40, styles: back, on_press: { script.execute: close_light_control }, widgets: [{ label: { text: "<", align: CENTER, text_color: 0x30D158, text_font: roboto_24 } }] }
+        - label: { id: light_title, text: "-", align: TOP_MID, y: 14, text_color: 0xFFFFFF, text_font: roboto_28 }
+        - label: { id: light_brightness_name, text: "${str_brightness}", x: 48, y: 72, text_color: 0x8E8E93, text_font: roboto_14 }
+        - label: { id: light_brightness_value, text: "-", align: TOP_RIGHT, x: -48, y: 72, text_color: 0xFFFFFF, text_font: roboto_14 }
+        - slider:
+            id: light_brightness
+            x: 50
+            y: 98
+            width: 380
+            height: 10
+            min_value: 0
+            max_value: 255
+            value: 128
+            indicator: { bg_color: 0xFFD60A }
+            knob: { bg_color: 0xFFFFFF, radius: 12, width: 24, height: 24 }
+            on_press:
+              - lambda: |-
+                  id(light_slider_armed) = 1;
+                  id(light_page_ready) = true;
+            on_release:
+              - if:
+                  condition: { lambda: 'return id(light_page_ready) && id(light_slider_armed) == 1 && !id(light_slider_updating);' }
+                  then:
+                    - lvgl.label.update:
+                        id: light_brightness_value
+                        text: !lambda 'return str_sprintf("%d%%", (int) x * 100 / 255);'
+                    - homeassistant.service:
+                        service: light.turn_on
+                        data:
+                          entity_id: !lambda 'return id(selected_light_id);'
+                          brightness: !lambda 'return to_string((int)x);'
+              - lambda: |-
+                  id(light_slider_armed) = 0;
+                  id(light_page_ready) = false;
+        - label: { id: light_color_temp_name, text: "${str_color_temp}", x: 48, y: 138, text_color: 0x8E8E93, text_font: roboto_14 }
+        - label: { id: light_color_temp_value, text: "-", align: TOP_RIGHT, x: -48, y: 138, text_color: 0xFFFFFF, text_font: roboto_14 }
+        - slider:
+            id: light_color_temp
+            x: 50
+            y: 164
+            width: 380
+            height: 10
+            min_value: 2000
+            max_value: 6500
+            value: 3000
+            indicator: { bg_color: 0xFF9500 }
+            knob: { bg_color: 0xFFFFFF, radius: 12, width: 24, height: 24 }
+            on_press:
+              - lambda: 'id(light_slider_armed) = 2; id(light_page_ready) = true;'
+            on_release:
+              - if:
+                  condition: { lambda: 'return id(light_page_ready) && id(light_slider_armed) == 2 && !id(light_slider_updating);' }
+                  then:
+                    - lvgl.label.update: { id: light_color_temp_value, text: !lambda 'return str_sprintf("%dK", (int) x);' }
+                    - homeassistant.service:
+                        service: light.turn_on
+                        data:
+                          entity_id: !lambda 'return id(selected_light_id);'
+                          color_temp_kelvin: !lambda 'return to_string((int)x);'
+              - lambda: 'id(light_slider_armed) = 0; id(light_page_ready) = false;'
+        - label: { id: light_hue_name, text: "${str_hue}", x: 48, y: 204, text_color: 0x8E8E93, text_font: roboto_14 }
+        - label: { id: light_hue_value, text: "-", align: TOP_RIGHT, x: -48, y: 204, text_color: 0xFFFFFF, text_font: roboto_14 }
+        - slider:
+            id: light_hue
+            x: 50
+            y: 230
+            width: 380
+            height: 10
+            min_value: 0
+            max_value: 360
+            value: 0
+            indicator: { bg_color: 0x30D158 }
+            knob: { bg_color: 0xFFFFFF, radius: 12, width: 24, height: 24 }
+            on_press:
+              - lambda: 'id(light_slider_armed) = 3; id(light_page_ready) = true;'
+            on_release:
+              - if:
+                  condition: { lambda: 'return id(light_page_ready) && id(light_slider_armed) == 3 && !id(light_slider_updating);' }
+                  then:
+                    - lvgl.label.update: { id: light_hue_value, text: !lambda 'return str_sprintf("%d°", (int) x);' }
+                    - homeassistant.service:
+                        service: script.set_light_hue
+                        data:
+                          target_light: !lambda 'return id(selected_light_id);'
+                          hue: !lambda 'return to_string((int)x);'
+                          saturation: !lambda 'return to_string((int)lv_slider_get_value(id(light_saturation)));'
+              - lambda: 'id(light_slider_armed) = 0; id(light_page_ready) = false;'
+        - label: { id: light_saturation_name, text: "${str_saturation}", x: 48, y: 270, text_color: 0x8E8E93, text_font: roboto_14 }
+        - label: { id: light_saturation_value, text: "-", align: TOP_RIGHT, x: -48, y: 270, text_color: 0xFFFFFF, text_font: roboto_14 }
+        - slider:
+            id: light_saturation
+            x: 50
+            y: 296
+            width: 380
+            height: 10
+            min_value: 0
+            max_value: 100
+            value: 0
+            indicator: { bg_color: 0xFFFFFF }
+            knob: { bg_color: 0xFFFFFF, radius: 12, width: 24, height: 24 }
+            on_press:
+              - lambda: 'id(light_slider_armed) = 4; id(light_page_ready) = true;'
+            on_release:
+              - if:
+                  condition: { lambda: 'return id(light_page_ready) && id(light_slider_armed) == 4 && !id(light_slider_updating);' }
+                  then:
+                    - lvgl.label.update: { id: light_saturation_value, text: !lambda 'return str_sprintf("%d%%", (int) x);' }
+                    - homeassistant.service:
+                        service: script.set_light_hue
+                        data:
+                          target_light: !lambda 'return id(selected_light_id);'
+                          hue: !lambda 'return to_string((int)lv_slider_get_value(id(light_hue)));'
+                          saturation: !lambda 'return to_string((int)x);'
+              - lambda: 'id(light_slider_armed) = 0; id(light_page_ready) = false;'
+        - obj:
+            align: BOTTOM_MID
+            y: -32
+            width: 448
+            height: 54
+            bg_opa: TRANSP
+            border_width: 0
+            pad_all: 0
+            layout: { type: FLEX, flex_flow: ROW, flex_align_main: CENTER, pad_column: 8 }
+            widgets:
+              - obj:
+                  id: light_max
+                  width: 106
+                  height: 50
+                  bg_color: 0xFFD60A
+                  radius: 12
+                  on_short_click:
+                    then:
+                      - homeassistant.service: { service: light.turn_on, data: { entity_id: !lambda 'return id(selected_light_id);', brightness: "255" } }
+                      - lvgl.slider.update: { id: light_brightness, value: 255 }
+                      - lvgl.label.update: { id: light_brightness_value, text: "100%" }
+                  widgets: [{ label: { text: "${str_max}", align: CENTER, text_color: 0x000000, text_font: roboto_14 } }]
+              - obj:
+                  id: light_night
+                  width: 106
+                  height: 50
+                  styles: card
+                  on_short_click:
+                    then:
+                      - homeassistant.service: { service: light.turn_on, data: { entity_id: !lambda 'return id(selected_light_id);', brightness: "25" } }
+                      - lvgl.slider.update: { id: light_brightness, value: 25 }
+                      - lvgl.label.update: { id: light_brightness_value, text: "10%" }
+                  widgets: [{ label: { text: "${str_night}", align: CENTER, text_color: 0xFFFFFF, text_font: roboto_14 } }]
+              - obj:
+                  id: light_cold
+                  width: 106
+                  height: 50
+                  bg_color: 0xFF9500
+                  radius: 12
+                  on_short_click:
+                    then:
+                      - homeassistant.service: { service: light.turn_on, data: { entity_id: !lambda 'return id(selected_light_id);', color_temp_kelvin: "6500" } }
+                      - lvgl.slider.update: { id: light_color_temp, value: 6500 }
+                      - lvgl.label.update: { id: light_color_temp_value, text: "6500K" }
+                  widgets: [{ label: { text: "${str_cold}", align: CENTER, text_color: 0x000000, text_font: roboto_14 } }]
+              - obj:
+                  width: 106
+                  height: 50
+                  bg_color: 0xFF3B30
+                  radius: 12
+                  on_short_click:
+                    then:
+                      - homeassistant.service: { service: light.turn_off, data: { entity_id: !lambda 'return id(selected_light_id);' } }
+                      - script.execute: close_light_control
+                  widgets: [{ label: { text: "${str_off}", align: CENTER, text_color: 0xFFFFFF, text_font: roboto_14 } }]

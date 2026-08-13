@@ -146,6 +146,7 @@ dependencies {
     implementation("com.google.crypto.tink:tink-android:1.21.0")
     implementation("androidx.constraintlayout:constraintlayout:2.2.1")
     implementation("org.yaml:snakeyaml:2.6")
+    testImplementation(kotlin("test"))
 
     // Firebase BOM pins compatible versions across all Firebase deps. Only
     // Crashlytics is used today; adding Analytics later is a single-line add.

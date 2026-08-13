@@ -2,14 +2,23 @@
 # Applies locale overrides from the hasper config block to substitutions,
 # then writes the result to ~/Downloads/esp-display.yaml for ESPHome flashing.
 #
-# Usage: ./esp-flash-locale.sh [lang]
+# Usage: ./esp-flash-locale.sh [lang] [variant]
 #   lang defaults to "sv"
+#   variant defaults to "esp-display"; "esp-display2" selects the V2 prototype
 
 set -euo pipefail
 
 LANG="${1:-sv}"
-SRC="$(dirname "$0")/app/src/main/assets/esp-display.yaml"
-DST="$HOME/Downloads/esp-display.yaml"
+VARIANT="${2:-esp-display}"
+case "$VARIANT" in
+    esp-display|esp-display2) ;;
+    *)
+        echo "Unknown variant: $VARIANT" >&2
+        exit 1
+        ;;
+esac
+SRC="$(dirname "$0")/app/src/main/assets/$VARIANT.yaml"
+DST="$HOME/Downloads/$VARIANT.yaml"
 
 if [ ! -f "$SRC" ]; then
     echo "Source not found: $SRC" >&2
@@ -53,6 +62,12 @@ for line in lines:
         if m:
             overrides[m.group(1)] = m.group(2)
 
+if not overrides and lang == 'en':
+    with open(dst, 'w') as f:
+        f.writelines(lines)
+    print(f'Using default English strings -> {dst}')
+    sys.exit(0)
+
 if not overrides:
     print(f'No locale overrides found for \"{lang}\"', file=sys.stderr)
     sys.exit(1)
@@ -81,3 +96,18 @@ with open(dst, 'w') as f:
 
 print(f'Applied {len(overrides)} {lang} overrides -> {dst}')
 " "$LANG" "$SRC" "$DST"
+
+# Stable still carries the legacy patch helper; V2 pins the fixed LVGL component.
+if [ "$VARIANT" = "esp-display" ]; then
+    SRCDIR="$(dirname "$SRC")"
+    DSTDIR="$(dirname "$DST")"
+    for f in "$SRCDIR"/patch_lvgl_theme.py; do
+        [ -f "$f" ] && cp "$f" "$DSTDIR/" && echo "Copied $(basename "$f") -> $DSTDIR/"
+    done
+else
+    SRCDIR="$(dirname "$SRC")"
+    DSTDIR="$(dirname "$DST")"
+    for f in "$SRCDIR"/screenshot_component.h; do
+        [ -f "$f" ] && cp "$f" "$DSTDIR/" && echo "Copied $(basename "$f") -> $DSTDIR/"
+    done
+fi
