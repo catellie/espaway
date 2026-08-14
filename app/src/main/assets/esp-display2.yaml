@@ -1124,17 +1124,17 @@ font:
     id: roboto_12
     size: 12
     bpp: 4
-    glyphs: ' !"%()+-.,:/<°·0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyzåäöÅÄÖéÉ'
+    glyphs: ' !"%&''()+-.,:/<°·0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyzåäöÅÄÖéÉ'
   - file: "gfonts://Roboto"
     id: roboto_14
     size: 14
     bpp: 4
-    glyphs: ' !"%()+-.,:/<°·0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyzåäöÅÄÖéÉ'
+    glyphs: ' !"%&''()+-.,:/<°·0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyzåäöÅÄÖéÉ'
   - file: "gfonts://Roboto"
     id: roboto_18
     size: 18
     bpp: 4
-    glyphs: ' !"%()+-.,:/<°0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyzåäöÅÄÖéÉ'
+    glyphs: ' !"%&''()+-.,:/<°0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyzåäöÅÄÖéÉ'
     extras:
       - file: "https://github.com/FortAwesome/Font-Awesome/raw/master/webfonts/fa-solid-900.ttf"
         glyphs: ""
@@ -1144,7 +1144,7 @@ font:
     id: roboto_24
     size: 24
     bpp: 4
-    glyphs: ' !"%()+-.,:/<°·0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyzåäöÅÄÖéÉ'
+    glyphs: ' !"%&''()+-.,:/<°·0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyzåäöÅÄÖéÉ'
     extras:
       - file: "https://github.com/FortAwesome/Font-Awesome/raw/master/webfonts/fa-solid-900.ttf"
         glyphs: ""
@@ -1154,7 +1154,7 @@ font:
     id: roboto_28
     size: 28
     bpp: 4
-    glyphs: ' !"%()+-.,:/<°0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyzåäöÅÄÖéÉ'
+    glyphs: ' !"%&''()+-.,:/<°0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyzåäöÅÄÖéÉ'
 
 script:
   - id: wake_home
@@ -2492,6 +2492,7 @@ script:
           bool media_layout = id(category_kind) == 4;
           for (int slot = 0; slot < 8; slot++) {
             lv_obj_set_style_bg_color(cards[slot], lv_color_hex(0x1C1C1E), LV_PART_MAIN);
+            lv_obj_remove_flag(cards[slot], LV_OBJ_FLAG_SCROLLABLE);
             lv_obj_set_align(cards[slot], LV_ALIGN_TOP_LEFT);
             lv_obj_set_pos(cards[slot], media_layout ? 16 : (slot % 2 == 0 ? 16 : 247),
                            media_layout ? 62 + slot * 41 : 66 + (slot / 2) * 80);
@@ -2502,7 +2503,8 @@ script:
               lv_obj_add_flag(room_labels[slot], LV_OBJ_FLAG_HIDDEN);
               lv_obj_set_align(value_labels[slot], LV_ALIGN_TOP_LEFT);
               lv_obj_set_pos(value_labels[slot], 52, 9);
-              lv_obj_set_width(value_labels[slot], 378);
+              lv_obj_set_size(value_labels[slot], 378, 18);
+              lv_obj_remove_flag(value_labels[slot], LV_OBJ_FLAG_SCROLLABLE);
               lv_label_set_long_mode(value_labels[slot], LV_LABEL_LONG_DOT);
             } else {
               lv_obj_clear_flag(room_labels[slot], LV_OBJ_FLAG_HIDDEN);
