@@ -123,6 +123,7 @@ substitutions:
   str_fan_state: "Fan"
   str_cube: "Cube"
   str_scene: "Scene"
+  str_scenes: "Scenes"
   str_group: "Group"
   str_last: "last"
 
@@ -452,6 +453,7 @@ substitutions:
 #       str_fan_state: "Fläkt"
 #       str_cube: "Kub"
 #       str_scene: "Scen"
+#       str_scenes: "Scener"
 #       str_group: "Grupp"
 #       str_last: "senast"
 #       section_names: { upstairs: "Uppe", ground_floor: "Gatuplan", basement: "Nere", outside: "Ute" }
@@ -777,7 +779,10 @@ globals:
   - { id: api_client_count, type: int, restore_value: no, initial_value: "0" }
   - { id: office_speed_updating, type: bool, restore_value: no, initial_value: "false" }
   - { id: room_media_entity, type: std::string, restore_value: no, initial_value: '""' }
-  - { id: room_scene_entity, type: std::string, restore_value: no, initial_value: '""' }
+  - { id: room_scene_on_entity, type: std::string, restore_value: no, initial_value: '""' }
+  - { id: room_scene_off_entity, type: std::string, restore_value: no, initial_value: '""' }
+  - { id: room_scene_list_entity_1, type: std::string, restore_value: no, initial_value: '""' }
+  - { id: room_scene_list_entity_2, type: std::string, restore_value: no, initial_value: '""' }
 
 sensor:
   - platform: homeassistant
@@ -1129,17 +1134,17 @@ font:
     id: roboto_12
     size: 12
     bpp: 4
-    glyphs: ' !"%&''()+-.,:/<°·0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyzåäöÅÄÖéÉ'
+    glyphs: ' !"%&''()+-.,:/<[]°·0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyzåäöÅÄÖéÉ'
   - file: "gfonts://Roboto"
     id: roboto_14
     size: 14
     bpp: 4
-    glyphs: ' !"%&''()+-.,:/<°·0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyzåäöÅÄÖéÉ'
+    glyphs: ' !"%&''()+-.,:/<[]°·0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyzåäöÅÄÖéÉ'
   - file: "gfonts://Roboto"
     id: roboto_18
     size: 18
     bpp: 4
-    glyphs: ' !"%&''()+-.,:/<°0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyzåäöÅÄÖéÉ'
+    glyphs: ' !"%&''()+-.,:/<[]°·0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyzåäöÅÄÖéÉ'
     extras:
       - file: "https://github.com/FortAwesome/Font-Awesome/raw/master/webfonts/fa-solid-900.ttf"
         glyphs: ""
@@ -1149,7 +1154,7 @@ font:
     id: roboto_24
     size: 24
     bpp: 4
-    glyphs: ' !"%&''()+-.,:/<°·0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyzåäöÅÄÖéÉ'
+    glyphs: ' !"%&''()+-.,:/<[]°·0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyzåäöÅÄÖéÉ'
     extras:
       - file: "https://github.com/FortAwesome/Font-Awesome/raw/master/webfonts/fa-solid-900.ttf"
         glyphs: ""
@@ -1159,7 +1164,7 @@ font:
     id: roboto_28
     size: 28
     bpp: 4
-    glyphs: ' !"%&''()+-.,:/<°0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyzåäöÅÄÖéÉ'
+    glyphs: ' !"%&''()+-.,:/<[]°·0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyzåäöÅÄÖéÉ'
 
 script:
   - id: wake_home
@@ -1462,6 +1467,11 @@ script:
                               (seconds < 3600 ? str_sprintf("%dm", seconds / 60) :
                               (seconds < 86400 ? str_sprintf("%dh", seconds / 3600) : str_sprintf("%dd", seconds / 86400)));
             postbox_summary = std::string(flap_time >= door_time ? "${str_flap}" : "${str_door}") + " · " + age;
+            lv_label_set_text(id(home_postbox_icon), flap_time >= door_time ? "" : "");
+            lv_label_set_text(id(home_postbox_age), age.c_str());
+            lv_obj_clear_flag(id(home_postbox_badge), LV_OBJ_FLAG_HIDDEN);
+          } else {
+            lv_obj_add_flag(id(home_postbox_badge), LV_OBJ_FLAG_HIDDEN);
           }
           lv_label_set_text(id(menu_postbox_summary), postbox_summary.c_str());
 
@@ -1642,45 +1652,95 @@ script:
           if (id(selected_room) == 5) lv_obj_clear_flag(id(room_office_panel), LV_OBJ_FLAG_HIDDEN);
           else lv_obj_add_flag(id(room_office_panel), LV_OBJ_FLAG_HIDDEN);
           id(room_media_entity).clear();
-          id(room_scene_entity).clear();
+          id(room_scene_on_entity).clear();
+          id(room_scene_off_entity).clear();
+          id(room_scene_list_entity_1).clear();
+          id(room_scene_list_entity_2).clear();
           const char *media_name = "${str_media}";
-          const char *scene_name = "${str_scene}";
+          const char *scene_on_name = "";
+          const char *scene_off_name = "";
+          const char *scene_list_name_1 = "";
+          const char *scene_list_name_2 = "";
           switch (id(selected_room)) {
             case 0: id(room_media_entity) = "media_player.clock"; media_name = "Clock"; break;
-            case 2: id(room_media_entity) = "media_player.gastrum"; media_name = "Mini"; id(room_scene_entity) = "scene.bad_nodig"; scene_name = "Bad Nödig"; break;
-            case 3: id(room_media_entity) = "media_player.top_point"; media_name = "Top Point"; id(room_scene_entity) = "scene.hall_av"; scene_name = "Hall av"; break;
+            case 2:
+              id(room_media_entity) = "media_player.gastrum"; media_name = "Mini";
+              id(room_scene_on_entity) = "scene.bad_nodig"; scene_on_name = "Bad Nödig";
+              id(room_scene_off_entity) = "scene.onodig"; scene_off_name = "Onödig";
+              id(room_scene_list_entity_1) = id(room_scene_on_entity); scene_list_name_1 = scene_on_name;
+              id(room_scene_list_entity_2) = id(room_scene_off_entity); scene_list_name_2 = scene_off_name;
+              break;
+            case 3:
+              id(room_media_entity) = "media_player.top_point"; media_name = "Top Point";
+              id(room_scene_off_entity) = "scene.hall_av"; scene_off_name = "Hall av";
+              id(room_scene_list_entity_1) = id(room_scene_off_entity); scene_list_name_1 = scene_off_name;
+              break;
             case 4: id(room_media_entity) = "media_player.entre"; media_name = "Gästrum"; break;
-            case 5: id(room_media_entity) = "media_player.nest"; media_name = "Nest"; id(room_scene_entity) = "scene.jobba_hemma"; scene_name = "Jobba hemma"; break;
+            case 5:
+              id(room_media_entity) = "media_player.nest"; media_name = "Nest";
+              id(room_scene_on_entity) = "scene.jobba_hemma"; scene_on_name = "Jobba hemma";
+              id(room_scene_off_entity) = "scene.ledig"; scene_off_name = "Ledig";
+              id(room_scene_list_entity_1) = id(room_scene_on_entity); scene_list_name_1 = scene_on_name;
+              id(room_scene_list_entity_2) = id(room_scene_off_entity); scene_list_name_2 = scene_off_name;
+              break;
             case 6:
               if (id(media_stereo).state == "playing") { id(room_media_entity) = "media_player.stereo"; media_name = "Stereo"; }
               else if (id(media_kitchen_tablet).state == "playing") { id(room_media_entity) = "media_player.pixel_tablet"; media_name = "Tablet"; }
               else { id(room_media_entity) = "media_player.tvn_i_koket_3"; media_name = "TV"; }
-              id(room_scene_entity) = "scene.slack_koket"; scene_name = "Släck köket"; break;
-            case 7: id(room_scene_entity) = "scene.farstu_av"; scene_name = "Farstu av"; break;
-            case 8: id(room_scene_entity) = "scene.ny_scen"; scene_name = "Gästtoa"; break;
+              id(room_scene_off_entity) = "scene.slack_koket"; scene_off_name = "Släck köket";
+              id(room_scene_list_entity_1) = id(room_scene_off_entity); scene_list_name_1 = scene_off_name;
+              break;
+            case 7:
+              id(room_scene_off_entity) = "scene.farstu_av"; scene_off_name = "Farstu av";
+              id(room_scene_list_entity_1) = id(room_scene_off_entity); scene_list_name_1 = scene_off_name;
+              id(room_scene_list_entity_2) = "scene.lamnar_huset"; scene_list_name_2 = "Lämnar huset";
+              break;
+            case 8:
+              id(room_scene_off_entity) = "scene.ny_scen"; scene_off_name = "Gästtoa";
+              id(room_scene_list_entity_1) = id(room_scene_off_entity); scene_list_name_1 = scene_off_name;
+              break;
             case 9: id(room_media_entity) = "media_player.kok_point"; media_name = "Entre"; break;
             case 10:
               if (id(media_stereo).state == "playing") { id(room_media_entity) = "media_player.stereo"; media_name = "Stereo"; }
               else if (id(media_living_home).state == "playing") { id(room_media_entity) = "media_player.vardagsrum_home"; media_name = "Home"; }
               else { id(room_media_entity) = "media_player.vardagsrum_2"; media_name = "TV"; }
-              id(room_scene_entity) = "scene.filmtime"; scene_name = "Filmtime"; break;
+              id(room_scene_on_entity) = "scene.filmtime"; scene_on_name = "Filmtime";
+              id(room_scene_off_entity) = "scene.vardagsrum_av"; scene_off_name = "Vardagsrum av";
+              id(room_scene_list_entity_1) = id(room_scene_on_entity); scene_list_name_1 = scene_on_name;
+              id(room_scene_list_entity_2) = id(room_scene_off_entity); scene_list_name_2 = scene_off_name;
+              break;
             case 11:
               if (id(media_marantz).state == "playing") { id(room_media_entity) = "media_player.marantz_sr5015"; media_name = "Marantz"; }
               else { id(room_media_entity) = "media_player.kallare"; media_name = "Bio"; }
               break;
-            case 12: id(room_media_entity) = "media_player.kontor_mini"; media_name = "Tvätt"; id(room_scene_entity) = "scene.tvatta"; scene_name = "Tvätta"; break;
+            case 12:
+              id(room_media_entity) = "media_player.kontor_mini"; media_name = "Tvätt";
+              id(room_scene_on_entity) = "scene.tvatta"; scene_on_name = "Tvätta";
+              id(room_scene_off_entity) = "scene.tvatta_inte"; scene_off_name = "Tvätta inte";
+              id(room_scene_list_entity_1) = id(room_scene_on_entity); scene_list_name_1 = scene_on_name;
+              id(room_scene_list_entity_2) = id(room_scene_off_entity); scene_list_name_2 = scene_off_name;
+              break;
             case 14: id(room_media_entity) = "media_player.garage_point"; media_name = "Garage"; break;
           }
           lv_label_set_text(id(room_media_label), media_name);
-          lv_label_set_text(id(room_scene_label), scene_name);
+          lv_label_set_text(id(room_scene_on_label), scene_on_name);
+          lv_label_set_text(id(room_scene_off_label), scene_off_name);
+          lv_label_set_text(id(room_scene_list_label_1), scene_list_name_1);
+          lv_label_set_text(id(room_scene_list_label_2), scene_list_name_2);
+          lv_label_set_text(id(room_scenes_title), (std::string(title) + " · ${str_scenes}").c_str());
           if (!id(room_media_entity).empty()) lv_obj_clear_flag(id(room_media_button), LV_OBJ_FLAG_HIDDEN);
           else lv_obj_add_flag(id(room_media_button), LV_OBJ_FLAG_HIDDEN);
-          if (!id(room_scene_entity).empty()) lv_obj_clear_flag(id(room_scene_button), LV_OBJ_FLAG_HIDDEN);
-          else lv_obj_add_flag(id(room_scene_button), LV_OBJ_FLAG_HIDDEN);
-          int detail_width = id(room_scene_entity).empty() ? 448 : 306;
-          lv_obj_set_width(id(room_status_panel), detail_width);
-          lv_obj_set_width(id(room_status), detail_width - 32);
-          lv_obj_set_width(id(room_office_panel), detail_width);
+          if (!id(room_scene_on_entity).empty()) lv_obj_clear_flag(id(room_scene_on_button), LV_OBJ_FLAG_HIDDEN);
+          else lv_obj_add_flag(id(room_scene_on_button), LV_OBJ_FLAG_HIDDEN);
+          if (!id(room_scene_off_entity).empty()) lv_obj_clear_flag(id(room_scene_off_button), LV_OBJ_FLAG_HIDDEN);
+          else lv_obj_add_flag(id(room_scene_off_button), LV_OBJ_FLAG_HIDDEN);
+          if (!id(room_scene_list_entity_1).empty()) lv_obj_clear_flag(id(room_scene_list_button_1), LV_OBJ_FLAG_HIDDEN);
+          else lv_obj_add_flag(id(room_scene_list_button_1), LV_OBJ_FLAG_HIDDEN);
+          if (!id(room_scene_list_entity_2).empty()) lv_obj_clear_flag(id(room_scene_list_button_2), LV_OBJ_FLAG_HIDDEN);
+          else lv_obj_add_flag(id(room_scene_list_button_2), LV_OBJ_FLAG_HIDDEN);
+          lv_obj_set_width(id(room_status_panel), 448);
+          lv_obj_set_width(id(room_status), 416);
+          lv_obj_set_width(id(room_office_panel), 448);
           if (visible <= 3) {
             lv_obj_set_y(id(room_controls), 122);
             lv_obj_set_height(id(room_controls), 122);
@@ -2746,6 +2806,9 @@ interval:
             id(category_page) = target - 112;
             id(render_category).execute();
             id(main_lvgl).show_page(id(page_category)->index, LV_SCREEN_LOAD_ANIM_NONE, 0);
+          } else if (target == 116 && !id(room_scene_list_entity_1).empty()) {
+            id(category_active) = false;
+            id(main_lvgl).show_page(id(page_scenes)->index, LV_SCREEN_LOAD_ANIM_NONE, 0);
           }
 
   - interval: 5s
@@ -2822,13 +2885,25 @@ lvgl:
         - obj:
             x: 174
             y: 8
-            width: 108
+            width: 54
             height: 36
             styles: card
             on_press: { then: [lambda: 'id(category_kind) = 3; id(category_page) = 0; id(category_active) = true;', script.execute: render_category, lvgl.page.show: page_category] }
             widgets:
               - label: { id: home_energy_power, text: "-", align: TOP_MID, y: 3, text_color: 0xFFD60A, text_font: roboto_12 }
               - label: { id: home_energy_cost, text: "-", align: BOTTOM_MID, y: -3, text_color: 0x8E8E93, text_font: roboto_12 }
+        - obj:
+            id: home_postbox_badge
+            x: 234
+            y: 8
+            width: 58
+            height: 36
+            styles: card
+            hidden: true
+            on_press: { then: [lambda: 'id(category_kind) = 5; id(category_page) = 0; id(category_active) = true;', script.execute: render_category, lvgl.page.show: page_category] }
+            widgets:
+              - label: { id: home_postbox_icon, text: "", x: 6, align: LEFT_MID, text_color: 0xBF5AF2, text_font: roboto_24 }
+              - label: { id: home_postbox_age, text: "-", x: -6, align: RIGHT_MID, text_color: 0x8E8E93, text_font: roboto_12 }
         - obj: { align: TOP_RIGHT, x: -100, y: 8, width: 82, height: 36, styles: card, on_press: { lvgl.page.show: page_menu }, widgets: [{ label: { text: "${str_menu}", align: CENTER, text_color: 0x30D158, text_font: roboto_14 } }] }
         - obj: { align: TOP_RIGHT, x: -10, y: 8, width: 82, height: 36, styles: card, on_press: { script.execute: go_to_sleep }, widgets: [{ label: { text: "${str_sleep}", align: CENTER, text_color: 0x8E8E93, text_font: roboto_14 } }] }
         - obj:
@@ -2998,6 +3073,38 @@ lvgl:
         - obj: { x: 12, y: 10, width: 40, height: 40, styles: back, on_press: { lvgl.page.show: page_home }, widgets: [{ label: { text: "<", align: CENTER, text_color: 0x30D158, text_font: roboto_24 } }] }
         - label: { id: room_title, text: "-", align: TOP_MID, y: 14, text_color: 0xFFFFFF, text_font: roboto_28 }
         - label: { id: room_temperature, text: "-", align: TOP_MID, y: 52, text_color: 0xFFFFFF, text_font: roboto_24 }
+        - obj:
+            id: room_scene_on_button
+            x: 16
+            y: 54
+            width: 128
+            height: 38
+            styles: card
+            hidden: true
+            on_short_click:
+              - homeassistant.service:
+                  service: scene.turn_on
+                  data: { entity_id: !lambda 'return id(room_scene_on_entity);' }
+            on_long_press: { lvgl.page.show: page_scenes }
+            widgets:
+              - label: { text: "", x: 8, align: LEFT_MID, text_color: 0xBF5AF2, text_font: roboto_18 }
+              - label: { id: room_scene_on_label, text: "-", x: 36, align: LEFT_MID, width: 82, long_mode: DOT, text_color: 0xFFFFFF, text_font: roboto_12 }
+        - obj:
+            id: room_scene_off_button
+            x: 336
+            y: 54
+            width: 128
+            height: 38
+            styles: card
+            hidden: true
+            on_short_click:
+              - homeassistant.service:
+                  service: scene.turn_on
+                  data: { entity_id: !lambda 'return id(room_scene_off_entity);' }
+            on_long_press: { lvgl.page.show: page_scenes }
+            widgets:
+              - label: { text: "", x: 8, align: LEFT_MID, text_color: 0x8E8E93, text_font: roboto_18 }
+              - label: { id: room_scene_off_label, text: "-", x: 36, align: LEFT_MID, width: 82, long_mode: DOT, text_color: 0xFFFFFF, text_font: roboto_12 }
         - label: { id: room_door, text: "", align: TOP_RIGHT, x: -18, y: 18, text_color: 0x3A3A3C, text_font: roboto_18 }
         - label: { id: room_presence, text: "", align: TOP_RIGHT, x: -52, y: 18, text_color: 0x3A3A3C, text_font: roboto_18 }
         - obj:
@@ -3104,21 +3211,7 @@ lvgl:
                   data: { entity_id: !lambda 'return id(room_media_entity);' }
             widgets:
               - label: { id: room_media_icon, text: "", align: LEFT_MID, x: 10, text_color: 0x3A3A3C, text_font: roboto_18 }
-              - label: { id: room_media_label, text: "${str_media}", align: CENTER, text_color: 0xFFFFFF, text_font: roboto_12 }
-        - obj:
-            id: room_scene_button
-            x: 332
-            y: 416
-            width: 132
-            height: 44
-            styles: card
-            on_short_click:
-              - homeassistant.service:
-                  service: scene.turn_on
-                  data: { entity_id: !lambda 'return id(room_scene_entity);' }
-            widgets:
-              - label: { text: "", align: LEFT_MID, x: 10, text_color: 0xBF5AF2, text_font: roboto_18 }
-              - label: { id: room_scene_label, text: "${str_scene}", align: CENTER, text_color: 0xFFFFFF, text_font: roboto_12 }
+              - label: { id: room_media_label, text: "${str_media}", align: CENTER, text_color: 0x5AC8FA, text_font: roboto_12 }
         - obj:
             id: room_office_panel
             x: 16
@@ -3174,6 +3267,44 @@ lvgl:
               - obj: { width: 142, height: 58, styles: card, on_press: { homeassistant.service: { service: cover.open_cover, data: { entity_id: cover.rfhub_7c2c67b18c28_somfy_rts_fbec30_roller_shutter_0 } } }, widgets: [{ label: { text: "${str_awning_in}", align: CENTER, text_color: 0xFFFFFF, text_font: roboto_14 } }] }
               - obj: { width: 142, height: 58, styles: card, on_press: { homeassistant.service: { service: cover.stop_cover, data: { entity_id: cover.rfhub_7c2c67b18c28_somfy_rts_fbec30_roller_shutter_0 } } }, widgets: [{ label: { text: "${str_awning_stop}", align: CENTER, text_color: 0xFFFFFF, text_font: roboto_14 } }] }
               - obj: { width: 142, height: 58, styles: card, on_press: { homeassistant.service: { service: cover.close_cover, data: { entity_id: cover.rfhub_7c2c67b18c28_somfy_rts_fbec30_roller_shutter_0 } } }, widgets: [{ label: { text: "${str_awning_out}", align: CENTER, text_color: 0xFFFFFF, text_font: roboto_14 } }] }
+
+    - id: page_scenes
+      bg_color: 0x000000
+      widgets:
+        - obj: { x: 12, y: 10, width: 40, height: 40, styles: back, on_press: { lvgl.page.show: page_room }, widgets: [{ label: { text: "<", align: CENTER, text_color: 0x30D158, text_font: roboto_24 } }] }
+        - label: { id: room_scenes_title, text: "${str_scenes}", align: TOP_MID, y: 14, text_color: 0xFFFFFF, text_font: roboto_28 }
+        - obj:
+            id: room_scene_list_button_1
+            x: 32
+            y: 96
+            width: 416
+            height: 68
+            styles: card
+            hidden: true
+            on_short_click:
+              - homeassistant.service:
+                  service: scene.turn_on
+                  data: { entity_id: !lambda 'return id(room_scene_list_entity_1);' }
+              - lvgl.page.show: page_room
+            widgets:
+              - label: { text: "", x: 20, align: LEFT_MID, text_color: 0xBF5AF2, text_font: roboto_18 }
+              - label: { id: room_scene_list_label_1, text: "-", x: 66, align: LEFT_MID, text_color: 0xFFFFFF, text_font: roboto_18 }
+        - obj:
+            id: room_scene_list_button_2
+            x: 32
+            y: 180
+            width: 416
+            height: 68
+            styles: card
+            hidden: true
+            on_short_click:
+              - homeassistant.service:
+                  service: scene.turn_on
+                  data: { entity_id: !lambda 'return id(room_scene_list_entity_2);' }
+              - lvgl.page.show: page_room
+            widgets:
+              - label: { text: "", x: 20, align: LEFT_MID, text_color: 0xBF5AF2, text_font: roboto_18 }
+              - label: { id: room_scene_list_label_2, text: "-", x: 66, align: LEFT_MID, text_color: 0xFFFFFF, text_font: roboto_18 }
 
     - id: page_now_playing
       bg_color: 0x000000
