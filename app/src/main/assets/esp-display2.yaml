@@ -121,6 +121,9 @@ substitutions:
   str_door: "Door"
   str_toothbrush: "Toothbrush"
   str_fan_state: "Fan"
+  str_fan_light: "Light"
+  str_fan_humidity: "Humidity"
+  str_fan_boost: "Boost"
   str_cube: "Cube"
   str_scene: "Scene"
   str_scenes: "Scenes"
@@ -451,6 +454,9 @@ substitutions:
 #       str_door: "Dörr"
 #       str_toothbrush: "Tandborste"
 #       str_fan_state: "Fläkt"
+#       str_fan_light: "Låg"
+#       str_fan_humidity: "Fukt"
+#       str_fan_boost: "Boost"
 #       str_cube: "Kub"
 #       str_scene: "Scen"
 #       str_scenes: "Scener"
@@ -2342,20 +2348,28 @@ script:
           lv_obj_clear_flag(id(category_next), LV_OBJ_FLAG_HIDDEN);
           lv_obj_clear_flag(id(category_page_number), LV_OBJ_FLAG_HIDDEN);
           const char *rooms[] = {
-            "${str_bedroom}", "${str_bathroom}", "${str_guestroom}", "${str_office}",
-            "${str_kitchen}", "${str_guest_wc}", "${str_entrance}", "${str_living}",
-            "${str_cinema}", "${str_laundry}", "${str_altan}", "${str_garage}",
-            "${str_bedroom}", "${str_home}", "${str_altan}"
+            "${str_bedroom}", "${str_bedroom}",
+            "${str_bathroom}", "${str_bathroom}",
+            "${str_guestroom}", "${str_office}", "${str_kitchen}",
+            "${str_guest_wc}", "${str_guest_wc}",
+            "${str_entrance}", "${str_living}", "${str_cinema}", "${str_laundry}",
+            "${str_altan}", "${str_altan}", "${str_garage}", "${str_home}"
           };
           esphome::sensor::Sensor *temps[] = {
-            id(temp_bedroom), id(temp_bathroom), id(temp_guestroom), id(temp_office),
-            id(temp_kitchen), id(temp_guest_wc), id(temp_entrance), id(temp_living),
-            id(temp_cinema), id(temp_laundry), id(temp_altan), id(temp_garage)
+            id(temp_bedroom), nullptr,
+            id(temp_bathroom), nullptr,
+            id(temp_guestroom), id(temp_office), id(temp_kitchen),
+            id(temp_guest_wc), nullptr,
+            id(temp_entrance), id(temp_living), id(temp_cinema), id(temp_laundry),
+            id(temp_altan), nullptr, id(temp_garage), nullptr
           };
           esphome::sensor::Sensor *hums[] = {
-            id(hum_bedroom), id(hum_bathroom), id(hum_guestroom), id(hum_office),
-            id(hum_kitchen), id(hum_guest_wc), id(hum_entrance), id(hum_living),
-            id(hum_cinema), id(hum_laundry), nullptr, id(hum_garage)
+            id(hum_bedroom), nullptr,
+            id(hum_bathroom), nullptr,
+            id(hum_guestroom), id(hum_office), id(hum_kitchen),
+            id(hum_guest_wc), nullptr,
+            id(hum_entrance), id(hum_living), id(hum_cinema), id(hum_laundry),
+            nullptr, nullptr, id(hum_garage), nullptr
           };
           lv_obj_t *cards[] = {id(category_item_1), id(category_item_2), id(category_item_3), id(category_item_4),
                                id(category_item_5), id(category_item_6), id(category_item_7), id(category_item_8)};
@@ -2365,31 +2379,48 @@ script:
                                       id(category_label_5), id(category_label_6), id(category_label_7), id(category_label_8)};
           lv_obj_t *icons[] = {id(category_icon_1), id(category_icon_2), id(category_icon_3), id(category_icon_4),
                                id(category_icon_5), id(category_icon_6), id(category_icon_7), id(category_icon_8)};
-          int offset = id(category_page) * 8;
+          int offset = id(category_page) == 0 ? 0 : (id(category_page) == 1 ? 7 : 15);
+          int page_items = id(category_page) == 0 ? 7 : (id(category_page) == 1 ? 8 : 2);
           for (int slot = 0; slot < 8; slot++) {
             int item = offset + slot;
-            if (item >= 15) {
+            if (slot >= page_items || item >= 17) {
               lv_obj_add_flag(cards[slot], LV_OBJ_FLAG_HIDDEN);
               continue;
             }
             lv_obj_clear_flag(cards[slot], LV_OBJ_FLAG_HIDDEN);
-            bool outside = item == 10 || item == 11 || item == 14;
+            bool outside = item >= 13 && item <= 15;
             lv_obj_set_style_bg_color(cards[slot], lv_color_hex(outside ? 0x17232D : 0x1C1C1E), LV_PART_MAIN);
             lv_label_set_text(room_labels[slot], rooms[item]);
             std::string value = "-";
-            if (item < 12 && temps[item]->has_state() && !std::isnan(temps[item]->state)) {
-              value = str_sprintf("%.1f°", temps[item]->state);
-              if (hums[item] != nullptr && hums[item]->has_state() && !std::isnan(hums[item]->state))
-                value += str_sprintf(" · %.0f%%", hums[item]->state);
-              if (item == 0 && id(pressure_bedroom).has_state() && !std::isnan(id(pressure_bedroom).state)) {
+            const char *icon = "°";
+            uint32_t icon_color = 0xFF453A;
+            if (temps[item] != nullptr) {
+              if (temps[item]->has_state() && !std::isnan(temps[item]->state)) {
+                value = str_sprintf("%.1f°", temps[item]->state);
                 if (hums[item] != nullptr && hums[item]->has_state() && !std::isnan(hums[item]->state))
-                  value = str_sprintf("%.1f°  %.0f%%  %.0fhPa", temps[item]->state, hums[item]->state, id(pressure_bedroom).state);
-                else
-                  value = str_sprintf("%.1f°  %.0fhPa", temps[item]->state, id(pressure_bedroom).state);
+                  value += str_sprintf(" · %.0f%%", hums[item]->state);
+                if (item == 0 && id(pressure_bedroom).has_state() && !std::isnan(id(pressure_bedroom).state)) {
+                  if (hums[item] != nullptr && hums[item]->has_state() && !std::isnan(hums[item]->state))
+                    value = str_sprintf("%.1f°  %.0f%%  %.0fhPa", temps[item]->state, hums[item]->state, id(pressure_bedroom).state);
+                  else
+                    value = str_sprintf("%.1f°  %.0fhPa", temps[item]->state, id(pressure_bedroom).state);
+                }
               }
-            } else if (item >= 12) {
-              esphome::text_sensor::TextSensor *state = item == 12 ? id(state_bed_cortina) : (item == 13 ? id(state_heating) : id(state_awning));
-              const char *name = item == 12 ? "${str_cortina}" : (item == 13 ? "${str_heating}" : "${str_awning}");
+            } else if (item == 3 || item == 8) {
+              auto *state = item == 3 ? id(state_bathroom_fan) : id(state_guest_wc_fan);
+              auto *rpm = item == 3 ? id(rpm_bathroom) : id(rpm_guest_wc);
+              bool known = state->has_state() && state->state != "unknown" && state->state != "unavailable";
+              std::string mode = known ? state->state : "-";
+              if (mode == "Light ventilation") mode = "${str_fan_light}";
+              else if (mode == "Humidity ventilation") mode = "${str_fan_humidity}";
+              else if (mode == "Boost ventilation") mode = "${str_fan_boost}";
+              value = mode;
+              if (rpm->has_state() && !std::isnan(rpm->state)) value += str_sprintf(" · %.0f RPM", rpm->state);
+              icon = "";
+              icon_color = known ? 0x5AC8FA : 0xFF453A;
+            } else {
+              esphome::text_sensor::TextSensor *state = item == 1 ? id(state_bed_cortina) : (item == 14 ? id(state_awning) : id(state_heating));
+              const char *name = item == 1 ? "${str_cortina}" : (item == 14 ? "${str_awning}" : "${str_heating}");
               std::string translated = "-";
               if (state->has_state()) {
                 translated = state->state;
@@ -2399,15 +2430,17 @@ script:
                 else if (translated == "heat") translated = "${str_heating}";
               }
               value = std::string(name) + " · " + translated;
+              icon = item == 1 ? "" : (item == 14 ? "󱢊" : "");
+              icon_color = item == 1 ? 0x5AC8FA : (item == 14 ? 0x30D158 : 0xFF9F0A);
             }
             lv_label_set_text(value_labels[slot], value.c_str());
-            lv_label_set_text(icons[slot], item == 12 ? "" : (item == 13 ? "" : (item == 14 ? "󱢊" : "°")));
-            lv_obj_set_style_text_color(icons[slot], lv_color_hex(item == 12 ? 0x5AC8FA : (item == 13 ? 0xFF9F0A : (item == 14 ? 0x30D158 : 0xFF453A))), 0);
+            lv_label_set_text(icons[slot], icon);
+            lv_obj_set_style_text_color(icons[slot], lv_color_hex(icon_color), 0);
           }
-          lv_label_set_text(id(category_page_number), str_sprintf("%d / 2", id(category_page) + 1).c_str());
+          lv_label_set_text(id(category_page_number), str_sprintf("%d / 3", id(category_page) + 1).c_str());
           if (id(category_page) == 0) lv_obj_add_state(id(category_previous), LV_STATE_DISABLED);
           else lv_obj_clear_state(id(category_previous), LV_STATE_DISABLED);
-          if (id(category_page) == 1) lv_obj_add_state(id(category_next), LV_STATE_DISABLED);
+          if (id(category_page) == 2) lv_obj_add_state(id(category_next), LV_STATE_DISABLED);
           else lv_obj_clear_state(id(category_next), LV_STATE_DISABLED);
 
   - id: render_media
@@ -2809,6 +2842,12 @@ interval:
           } else if (target == 116 && !id(room_scene_list_entity_1).empty()) {
             id(category_active) = false;
             id(main_lvgl).show_page(id(page_scenes)->index, LV_SCREEN_LOAD_ANIM_NONE, 0);
+          } else if (target == 117) {
+            id(category_active) = true;
+            id(category_kind) = 1;
+            id(category_page) = 2;
+            id(render_category).execute();
+            id(main_lvgl).show_page(id(page_category)->index, LV_SCREEN_LOAD_ANIM_NONE, 0);
           }
 
   - interval: 5s
@@ -3072,7 +3111,7 @@ lvgl:
         - obj: { id: category_item_8, x: 247, y: 306, width: 217, height: 70, styles: card, on_short_click: { script.execute: { id: activate_category_light, slot: 7 } }, on_long_press: { script.execute: { id: open_category_light, slot: 7 } }, widgets: [{ label: { id: category_icon_8, text: "L", x: 14, align: LEFT_MID, text_color: 0x3A3A3C, text_font: roboto_24 } }, { label: { id: category_room_8, text: "-", x: 52, y: 13, text_color: 0x8E8E93, text_font: roboto_12 } }, { label: { id: category_label_8, text: "-", x: 52, y: 36, text_color: 0xFFFFFF, text_font: roboto_14 } }] }
         - obj: { id: category_previous, x: 16, y: 398, width: 142, height: 54, styles: card, on_short_click: { then: [lambda: 'if (id(category_page) > 0) id(category_page)--;', script.execute: render_category] }, widgets: [{ label: { text: "${str_previous}", align: CENTER, text_color: 0xFFFFFF, text_font: roboto_14 } }] }
         - label: { id: category_page_number, text: "1 / 5", align: BOTTOM_MID, y: -44, text_color: 0x8E8E93, text_font: roboto_14 }
-        - obj: { id: category_next, align: TOP_RIGHT, x: -16, y: 398, width: 142, height: 54, styles: card, on_short_click: { then: [lambda: 'int last = (id(category_kind) == 1 || id(category_kind) == 4) ? 1 : (id(category_kind) == 0 ? 4 : 0); if (id(category_page) < last) id(category_page)++;', script.execute: render_category] }, widgets: [{ label: { text: "${str_next}", align: CENTER, text_color: 0xFFFFFF, text_font: roboto_14 } }] }
+        - obj: { id: category_next, align: TOP_RIGHT, x: -16, y: 398, width: 142, height: 54, styles: card, on_short_click: { then: [lambda: 'int last = id(category_kind) == 1 ? 2 : (id(category_kind) == 4 ? 1 : (id(category_kind) == 0 ? 4 : 0)); if (id(category_page) < last) id(category_page)++;', script.execute: render_category] }, widgets: [{ label: { text: "${str_next}", align: CENTER, text_color: 0xFFFFFF, text_font: roboto_14 } }] }
 
     - id: page_room
       bg_color: 0x000000
