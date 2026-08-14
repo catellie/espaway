@@ -91,6 +91,7 @@ class ScreenshotHandler final : public AsyncWebHandler {
            url == "/navigate/room/cinema" || url == "/navigate/room/laundry" ||
            url == "/navigate/room/hobby" || url == "/navigate/room/garage" ||
            url == "/navigate/light/office-ceiling" || url == "/navigate/menu" || url == "/navigate/lights" ||
+           url == "/navigate/lights/2" || url == "/navigate/lights/3" || url == "/navigate/lights/4" ||
            url == "/navigate/lights/last" || url == "/navigate/lights/bedroom-spots" || url == "/navigate/sleep" ||
            url == "/navigate/climate" || url == "/navigate/climate/last" || url == "/navigate/security" ||
            url == "/navigate/energy" || url == "/navigate/media" || url == "/navigate/media/last" ||
@@ -130,6 +131,9 @@ class ScreenshotHandler final : public AsyncWebHandler {
       else if (url == "/navigate/media") target = 110;
       else if (url == "/navigate/media/last") target = 111;
       else if (url == "/navigate/postbox") target = 112;
+      else if (url == "/navigate/lights/2") target = 113;
+      else if (url == "/navigate/lights/3") target = 114;
+      else if (url == "/navigate/lights/4") target = 115;
       navigation_requested.store(target);
       request->send(200, "text/plain", "Navigation queued");
       return;
