@@ -2,7 +2,7 @@ substitutions:
   name: "esp-display"
   friendly_name: "ESP Display V2"
   str_home: "Home"
-  str_menu: "Categories"
+  str_menu: "Devices"
   str_lights: "Lights"
   str_climate: "Climate"
   str_media: "Media"
@@ -92,12 +92,14 @@ substitutions:
   str_sleep: "Sleep"
   str_printer: "Printer"
   str_pressure: "Pressure"
+  str_heating: "Heating"
   str_oscillation: "Oscillation"
   str_speed: "Speed"
   str_fridge: "Fridge"
   str_freezer: "Freezer"
   str_postbox: "Postbox"
   str_active: "active"
+  str_armed: "Armed"
   str_playing: "Playing"
   str_idle: "Idle"
   str_no_media: "Nothing playing"
@@ -327,7 +329,7 @@ substitutions:
 #   locale:
 #     sv:
 #       str_home: "Hem"
-#       str_menu: "Kategorier"
+#       str_menu: "Enheter"
 #       str_lights: "Lampor"
 #       str_climate: "Klimat"
 #       str_media: "Media"
@@ -417,12 +419,14 @@ substitutions:
 #       str_sleep: "Sov"
 #       str_printer: "Skrivare"
 #       str_pressure: "Lufttryck"
+#       str_heating: "Värme"
 #       str_oscillation: "Oscillering"
 #       str_speed: "Hastighet"
 #       str_fridge: "Kyl"
 #       str_freezer: "Frys"
 #       str_postbox: "Postlåda"
 #       str_active: "aktiva"
+#       str_armed: "Larmat"
 #       str_playing: "Spelar"
 #       str_idle: "Vilar"
 #       str_no_media: "Inget spelas"
@@ -876,6 +880,7 @@ sensor:
   - { platform: homeassistant, id: energy_month, entity_id: sensor.kneippen_monthly_cost, internal: true, on_value: { script.execute: refresh_home } }
   - { platform: homeassistant, id: energy_hour, entity_id: sensor.tibber_pulse_kneippen_accumulated_consumption_current_hour, internal: true, on_value: { script.execute: refresh_home } }
   - { platform: homeassistant, id: energy_consumption, entity_id: sensor.tibber_pulse_kneippen_accumulated_consumption, internal: true, on_value: { script.execute: refresh_home } }
+  - { platform: homeassistant, id: energy_cost_today, entity_id: sensor.tibber_pulse_kneippen_accumulated_cost, internal: true, on_value: { script.execute: refresh_home } }
   - { platform: homeassistant, id: energy_l1, entity_id: sensor.tibber_pulse_kneippen_current_l1, internal: true, on_value: { script.execute: refresh_home } }
   - { platform: homeassistant, id: energy_l2, entity_id: sensor.tibber_pulse_kneippen_current_l2, internal: true, on_value: { script.execute: refresh_home } }
   - { platform: homeassistant, id: energy_l3, entity_id: sensor.tibber_pulse_kneippen_current_l3, internal: true, on_value: { script.execute: refresh_home } }
@@ -910,7 +915,11 @@ text_sensor:
     internal: true
     on_value:
       then:
+        - script.execute: refresh_home
         - script.execute: refresh_room_state
+        - if:
+            condition: { lambda: 'return id(category_active) && id(category_kind) == 4;' }
+            then: { script.execute: render_category }
         - if:
             condition: { lambda: 'return !x.empty() && x != "unknown" && x != "unavailable";' }
             then:
@@ -1012,6 +1021,8 @@ text_sensor:
   - { platform: homeassistant, id: state_bed_bed, entity_id: light.sang, internal: true, on_value: { then: [script.execute: refresh_home, script.execute: refresh_room_state] } }
   - { platform: homeassistant, id: state_bed_cozy, entity_id: light.mys, internal: true, on_value: { then: [script.execute: refresh_home, script.execute: refresh_room_state] } }
   - { platform: homeassistant, id: state_bed_cortina, entity_id: climate.ac_cortina_silent_12k_wifi, internal: true, on_value: { script.execute: refresh_room_state } }
+  - { platform: homeassistant, id: state_heating, entity_id: climate.ngenic_tune_kneippgatan_3, internal: true }
+  - { platform: homeassistant, id: state_awning, entity_id: cover.rfhub_7c2c67b18c28_somfy_rts_fbec30_roller_shutter_0, internal: true }
   - { platform: homeassistant, id: state_bed_kneippen, entity_id: switch.outlet_2, internal: true, on_value: { script.execute: refresh_room_state } }
   - { platform: homeassistant, id: state_bed_fan, entity_id: fan.smart_kontakt_5, internal: true, on_value: { script.execute: refresh_room_state } }
   - { platform: homeassistant, id: state_altan_left, entity_id: light.lampa_56_2, internal: true, on_value: { then: [script.execute: refresh_home, script.execute: refresh_room_state] } }
@@ -1091,8 +1102,8 @@ text_sensor:
   - { platform: homeassistant, id: state_toothbrush, entity_id: sensor.io_series_6_7_5fd0_toothbrush_state, internal: true, on_value: { script.execute: refresh_room_state } }
   - { platform: homeassistant, id: state_last_brushing, entity_id: input_datetime.senaste_borstning, internal: true, on_value: { script.execute: refresh_room_state } }
   - { platform: homeassistant, id: state_fridge_door, entity_id: binary_sensor.kylskap_door_open, internal: true, on_value: { script.execute: refresh_room_state } }
-  - { platform: homeassistant, id: state_postbox_flap, entity_id: sensor.postladans_lucka, internal: true, on_value: { script.execute: refresh_room_state } }
-  - { platform: homeassistant, id: state_postbox_door, entity_id: sensor.postladans_dorr, internal: true, on_value: { script.execute: refresh_room_state } }
+  - { platform: homeassistant, id: state_postbox_flap, entity_id: sensor.postladans_lucka, internal: true, on_value: { then: [script.execute: refresh_home, script.execute: refresh_room_state] } }
+  - { platform: homeassistant, id: state_postbox_door, entity_id: sensor.postladans_dorr, internal: true, on_value: { then: [script.execute: refresh_home, script.execute: refresh_room_state] } }
   - { platform: homeassistant, id: state_living_printer, entity_id: switch.rfhub_7c2c67b18c28_telldus_remote_3aac000_switch_4, internal: true, on_value: { script.execute: refresh_room_state } }
   - { platform: homeassistant, id: state_living_cube, entity_id: sensor.0x54ef4410006a373f_side, internal: true, on_value: { script.execute: refresh_room_state } }
 
@@ -1137,6 +1148,8 @@ font:
     extras:
       - file: "https://github.com/FortAwesome/Font-Awesome/raw/master/webfonts/fa-solid-900.ttf"
         glyphs: ""
+      - file: "https://cdn.jsdelivr.net/npm/@mdi/font@7.4.47/fonts/materialdesignicons-webfont.ttf"
+        glyphs: "󱢊"
   - file: "gfonts://Roboto"
     id: roboto_28
     size: 28
@@ -1363,24 +1376,73 @@ script:
             lv_label_set_text(id(menu_climate_summary), str_sprintf("%.0f-%.0f°", min_temp, max_temp).c_str());
           else
             lv_label_set_text(id(menu_climate_summary), "-");
-          lv_label_set_text(id(menu_energy_summary),
-            id(energy_power).has_state() ? str_sprintf("%.0f W", id(energy_power).state).c_str() : "-");
+          std::string energy_summary = id(energy_power).has_state() ? str_sprintf("%.0fW", id(energy_power).state) : "-";
+          if (id(energy_consumption).has_state()) energy_summary += str_sprintf(" · %.1fkWh", id(energy_consumption).state);
+          if (id(energy_cost_today).has_state()) energy_summary += str_sprintf(" · %.0fkr", id(energy_cost_today).state);
+          lv_label_set_text(id(menu_energy_summary), energy_summary.c_str());
 
-          int active_presence = 0;
-          esphome::binary_sensor::BinarySensor *menu_presence[] = {
-            id(presence_bathroom), id(presence_hall), id(presence_guestroom), id(presence_office),
-            id(presence_kitchen), id(presence_guest_wc), id(presence_living_motion), id(presence_living_fp2), id(presence_laundry)
+          int open_contacts = 0;
+          esphome::binary_sensor::BinarySensor *menu_contacts[] = {
+            id(door_altan), id(security_entrance_door), id(security_basement_door), id(security_bedroom_contact)
           };
-          for (auto *presence : menu_presence) {
-            if (presence->has_state() && presence->state) active_presence++;
+          for (auto *contact : menu_contacts) {
+            if (contact->has_state() && contact->state) open_contacts++;
           }
-          lv_label_set_text(id(menu_security_summary), str_sprintf("%d ${str_active}", active_presence).c_str());
+          bool alarm_known = id(security_alarm).has_state() && id(security_alarm).state != "unknown" && id(security_alarm).state != "unavailable";
+          bool armed = alarm_known && id(security_alarm).state != "disarmed";
+          std::string security_summary = alarm_known ? (armed ? "${str_armed}" : "${str_off}") : "-";
+          if (open_contacts > 0) security_summary += str_sprintf(" · %d ${str_open}", open_contacts);
+          lv_label_set_text(id(menu_security_summary), security_summary.c_str());
           lv_obj_set_style_text_color(id(menu_security_summary),
-            lv_color_hex(id(door_altan).has_state() && id(door_altan).state ? 0xFF453A : 0x8E8E93), 0);
+            lv_color_hex(open_contacts > 0 ? 0xFF453A : (armed ? 0x30D158 : 0x8E8E93)), 0);
 
           std::string playing = id(now_playing_summary).has_state() ? id(now_playing_summary).state : "";
-          if (playing.empty() || playing == "unknown" || playing == "unavailable") playing = "${str_no_media}";
+          if (playing.empty() || playing == "unknown" || playing == "unavailable") {
+            playing = "${str_no_media}";
+          } else {
+            const char *place = nullptr;
+            esphome::text_sensor::TextSensor *players[] = {
+              id(media_stereo), id(media_living_tv), id(media_living_home), id(media_kitchen_tv),
+              id(media_office), id(media_bedroom), id(media_bathroom), id(media_hall), id(media_guestroom),
+              id(media_kitchen_tablet), id(media_entrance), id(media_cinema), id(media_basement),
+              id(media_marantz), id(media_laundry), id(media_garage)
+            };
+            const char *places[] = {
+              "Stereo", "${str_living}", "${str_living}", "${str_kitchen}",
+              "${str_office}", "${str_bedroom}", "${str_bathroom}", "${str_hall}", "${str_guestroom}",
+              "${str_kitchen}", "${str_entrance}", "${str_cinema}", "${str_basement}",
+              "${str_cinema}", "${str_laundry}", "${str_garage}"
+            };
+            for (int item = 0; item < 16 && place == nullptr; item++) {
+              if (players[item]->has_state() && (players[item]->state == "playing" || players[item]->state == "buffering"))
+                place = places[item];
+            }
+            if (place == nullptr && id(media_huset).has_state() &&
+                (id(media_huset).state == "playing" || id(media_huset).state == "buffering")) place = "Huset";
+            if (place != nullptr) playing = std::string(place) + " · " + playing;
+          }
           lv_label_set_text(id(menu_media_summary), playing.c_str());
+
+          auto parsed_time = [](const std::string &ts) -> time_t {
+            struct tm parsed = {};
+            if (sscanf(ts.c_str(), "%d-%d-%dT%d:%d:%d", &parsed.tm_year, &parsed.tm_mon, &parsed.tm_mday,
+                       &parsed.tm_hour, &parsed.tm_min, &parsed.tm_sec) < 6) return -1;
+            parsed.tm_year -= 1900; parsed.tm_mon -= 1; parsed.tm_isdst = -1;
+            return mktime(&parsed);
+          };
+          time_t flap_time = id(state_postbox_flap).has_state() ? parsed_time(id(state_postbox_flap).state) : -1;
+          time_t door_time = id(state_postbox_door).has_state() ? parsed_time(id(state_postbox_door).state) : -1;
+          time_t latest = std::max(flap_time, door_time);
+          std::string postbox_summary = "-";
+          auto now = id(ha_time).now();
+          if (latest >= 0 && now.is_valid()) {
+            int seconds = std::max(0, (int) (now.timestamp - latest));
+            std::string age = seconds < 60 ? str_sprintf("%ds", seconds) :
+                              (seconds < 3600 ? str_sprintf("%dm", seconds / 60) :
+                              (seconds < 86400 ? str_sprintf("%dh", seconds / 3600) : str_sprintf("%dd", seconds / 86400)));
+            postbox_summary = std::string(flap_time >= door_time ? "${str_flap}" : "${str_door}") + " · " + age;
+          }
+          lv_label_set_text(id(menu_postbox_summary), postbox_summary.c_str());
 
           auto media_on = [](auto *state) {
             return state->has_state() && (state->state == "playing" || state->state == "on");
@@ -2062,6 +2124,9 @@ script:
     then:
       - lambda: |-
           lv_label_set_text(id(category_title), "${str_lights}");
+          lv_obj_clear_flag(id(category_previous), LV_OBJ_FLAG_HIDDEN);
+          lv_obj_clear_flag(id(category_next), LV_OBJ_FLAG_HIDDEN);
+          lv_obj_clear_flag(id(category_page_number), LV_OBJ_FLAG_HIDDEN);
           const char *names[] = {
             "${str_ceiling_spots}", "${str_bed}", "${str_cozy}",
             "${str_left}", "${str_back_door}", "${str_right}",
@@ -2118,6 +2183,8 @@ script:
               continue;
             }
             lv_obj_clear_flag(cards[slot], LV_OBJ_FLAG_HIDDEN);
+            bool outside = (item >= 3 && item <= 5) || item == 37;
+            lv_obj_set_style_bg_color(cards[slot], lv_color_hex(outside ? 0x17232D : 0x1C1C1E), LV_PART_MAIN);
             if (strcmp(lv_label_get_text(labels[slot]), names[item]) != 0) lv_label_set_text(labels[slot], names[item]);
             if (strcmp(lv_label_get_text(room_labels[slot]), rooms[item]) != 0) lv_label_set_text(room_labels[slot], rooms[item]);
             auto *state = states[item];
@@ -2138,10 +2205,14 @@ script:
     then:
       - lambda: |-
           lv_label_set_text(id(category_title), "${str_climate}");
+          lv_obj_clear_flag(id(category_previous), LV_OBJ_FLAG_HIDDEN);
+          lv_obj_clear_flag(id(category_next), LV_OBJ_FLAG_HIDDEN);
+          lv_obj_clear_flag(id(category_page_number), LV_OBJ_FLAG_HIDDEN);
           const char *rooms[] = {
             "${str_bedroom}", "${str_bathroom}", "${str_guestroom}", "${str_office}",
             "${str_kitchen}", "${str_guest_wc}", "${str_entrance}", "${str_living}",
-            "${str_cinema}", "${str_laundry}", "${str_altan}", "${str_garage}"
+            "${str_cinema}", "${str_laundry}", "${str_altan}", "${str_garage}",
+            "${str_bedroom}", "${str_home}", "${str_altan}"
           };
           esphome::sensor::Sensor *temps[] = {
             id(temp_bedroom), id(temp_bathroom), id(temp_guestroom), id(temp_office),
@@ -2164,21 +2235,41 @@ script:
           int offset = id(category_page) * 8;
           for (int slot = 0; slot < 8; slot++) {
             int item = offset + slot;
-            if (item >= 12) {
+            if (item >= 15) {
               lv_obj_add_flag(cards[slot], LV_OBJ_FLAG_HIDDEN);
               continue;
             }
             lv_obj_clear_flag(cards[slot], LV_OBJ_FLAG_HIDDEN);
+            bool outside = item == 10 || item == 11 || item == 14;
+            lv_obj_set_style_bg_color(cards[slot], lv_color_hex(outside ? 0x17232D : 0x1C1C1E), LV_PART_MAIN);
             lv_label_set_text(room_labels[slot], rooms[item]);
             std::string value = "-";
-            if (temps[item]->has_state() && !std::isnan(temps[item]->state)) {
+            if (item < 12 && temps[item]->has_state() && !std::isnan(temps[item]->state)) {
               value = str_sprintf("%.1f°", temps[item]->state);
               if (hums[item] != nullptr && hums[item]->has_state() && !std::isnan(hums[item]->state))
                 value += str_sprintf(" · %.0f%%", hums[item]->state);
+              if (item == 0 && id(pressure_bedroom).has_state() && !std::isnan(id(pressure_bedroom).state)) {
+                if (hums[item] != nullptr && hums[item]->has_state() && !std::isnan(hums[item]->state))
+                  value = str_sprintf("%.1f°  %.0f%%  %.0fhPa", temps[item]->state, hums[item]->state, id(pressure_bedroom).state);
+                else
+                  value = str_sprintf("%.1f°  %.0fhPa", temps[item]->state, id(pressure_bedroom).state);
+              }
+            } else if (item >= 12) {
+              esphome::text_sensor::TextSensor *state = item == 12 ? id(state_bed_cortina) : (item == 13 ? id(state_heating) : id(state_awning));
+              const char *name = item == 12 ? "${str_cortina}" : (item == 13 ? "${str_heating}" : "${str_awning}");
+              std::string translated = "-";
+              if (state->has_state()) {
+                translated = state->state;
+                if (translated == "off") translated = "${str_off}";
+                else if (translated == "open") translated = "${str_open}";
+                else if (translated == "closed") translated = "${str_closed}";
+                else if (translated == "heat") translated = "${str_heating}";
+              }
+              value = std::string(name) + " · " + translated;
             }
             lv_label_set_text(value_labels[slot], value.c_str());
-            lv_label_set_text(icons[slot], "°");
-            lv_obj_set_style_text_color(icons[slot], lv_color_hex(0xFF453A), 0);
+            lv_label_set_text(icons[slot], item == 12 ? "" : (item == 13 ? "" : (item == 14 ? "󱢊" : "°")));
+            lv_obj_set_style_text_color(icons[slot], lv_color_hex(item == 12 ? 0x5AC8FA : (item == 13 ? 0xFF9F0A : (item == 14 ? 0x30D158 : 0xFF453A))), 0);
           }
           lv_label_set_text(id(category_page_number), str_sprintf("%d / 2", id(category_page) + 1).c_str());
           if (id(category_page) == 0) lv_obj_add_state(id(category_previous), LV_STATE_DISABLED);
@@ -2191,6 +2282,9 @@ script:
     then:
       - lambda: |-
           lv_label_set_text(id(category_title), "${str_media}");
+          lv_obj_clear_flag(id(category_previous), LV_OBJ_FLAG_HIDDEN);
+          lv_obj_clear_flag(id(category_next), LV_OBJ_FLAG_HIDDEN);
+          lv_obj_clear_flag(id(category_page_number), LV_OBJ_FLAG_HIDDEN);
           const char *rooms[] = {
             "${str_bedroom}", "${str_bathroom}", "${str_hall}", "${str_guestroom}",
             "${str_office}", "${str_kitchen}", "${str_kitchen}", "${str_entrance}",
@@ -2219,12 +2313,16 @@ script:
           for (int slot = 0; slot < 8; slot++) {
             int item = offset + slot;
             lv_obj_clear_flag(cards[slot], LV_OBJ_FLAG_HIDDEN);
-            lv_label_set_text(room_labels[slot], rooms[item]);
+            lv_obj_set_style_bg_color(cards[slot], lv_color_hex(item == 15 ? 0x17232D : 0x1C1C1E), LV_PART_MAIN);
             std::string state = states[item]->has_state() ? states[item]->state : "unknown";
             bool bad = state == "unknown" || state == "unavailable";
             bool playing = state == "playing" || state == "buffering";
             const char *status = bad ? "-" : (playing ? "${str_playing}" : (state == "idle" ? "${str_idle}" : "${str_off}"));
-            lv_label_set_text(value_labels[slot], (std::string(names[item]) + " · " + status).c_str());
+            std::string detail = status;
+            if (playing && id(now_playing_summary).has_state() && !id(now_playing_summary).state.empty() &&
+                id(now_playing_summary).state != "unknown" && id(now_playing_summary).state != "unavailable")
+              detail = id(now_playing_summary).state;
+            lv_label_set_text(value_labels[slot], (std::string(rooms[item]) + " · " + names[item] + ": " + detail).c_str());
             lv_label_set_text(icons[slot], playing ? "" : "");
             lv_obj_set_style_text_color(icons[slot], lv_color_hex(bad ? 0xFF453A : (playing ? 0x5AC8FA : 0x8E8E93)), 0);
           }
@@ -2239,6 +2337,9 @@ script:
     then:
       - lambda: |-
           lv_label_set_text(id(category_title), "${str_postbox}");
+          lv_obj_add_flag(id(category_previous), LV_OBJ_FLAG_HIDDEN);
+          lv_obj_add_flag(id(category_next), LV_OBJ_FLAG_HIDDEN);
+          lv_obj_add_flag(id(category_page_number), LV_OBJ_FLAG_HIDDEN);
           auto relative = [&](const std::string &ts) -> std::string {
             if (ts.empty() || ts == "unknown" || ts == "unavailable") return "?";
             struct tm parsed = {};
@@ -2277,13 +2378,16 @@ script:
     then:
       - lambda: |-
           lv_label_set_text(id(category_title), "${str_security}");
+          lv_obj_add_flag(id(category_previous), LV_OBJ_FLAG_HIDDEN);
+          lv_obj_add_flag(id(category_next), LV_OBJ_FLAG_HIDDEN);
+          lv_obj_add_flag(id(category_page_number), LV_OBJ_FLAG_HIDDEN);
           const char *rooms[] = {
             "${str_alarm}", "${str_altan}", "${str_entrance}", "${str_basement}",
-            "${str_bedroom}", "${str_upstairs}", "${str_living}"
+            "${str_hobby}", "${str_upstairs}", "${str_living}"
           };
           const char *names[] = {
             "${str_alarm}", "${str_door}", "${str_door}", "${str_door}",
-            "${str_contact}", "${str_smoke}", "${str_smoke}"
+            "${str_door}", "${str_smoke}", "${str_smoke}"
           };
           esphome::binary_sensor::BinarySensor *states[] = {
             nullptr, id(door_altan), id(security_entrance_door), id(security_basement_door),
@@ -2303,14 +2407,15 @@ script:
               continue;
             }
             lv_obj_clear_flag(cards[item], LV_OBJ_FLAG_HIDDEN);
+            lv_obj_set_style_bg_color(cards[item], lv_color_hex(item == 1 ? 0x17232D : 0x1C1C1E), LV_PART_MAIN);
             lv_label_set_text(room_labels[item], rooms[item]);
             bool active = false;
             bool known = false;
             std::string value;
             if (item == 0) {
               known = id(security_alarm).has_state() && id(security_alarm).state != "unknown" && id(security_alarm).state != "unavailable";
-              active = known && id(security_alarm).state != "disarmed";
-              value = known ? (active ? id(security_alarm).state : "${str_clear}") : "-";
+              active = known && id(security_alarm).state == "triggered";
+              value = known ? (id(security_alarm).state == "disarmed" ? "${str_off}" : (active ? "${str_alarm}" : "${str_armed}")) : "-";
             } else {
               known = states[item]->has_state();
               active = known && states[item]->state;
@@ -2320,7 +2425,9 @@ script:
             }
             lv_label_set_text(icons[item], item == 0 ? "" : (item >= 5 ? "" : (active ? "" : "")));
             lv_label_set_text(value_labels[item], value.c_str());
-            lv_obj_set_style_text_color(icons[item], lv_color_hex(!known ? 0x8E8E93 : (active ? 0xFF453A : 0x30D158)), 0);
+            uint32_t color = !known ? 0x8E8E93 : (active ? 0xFF453A : 0x30D158);
+            if (item == 0 && known && id(security_alarm).state == "disarmed") color = 0x8E8E93;
+            lv_obj_set_style_text_color(icons[item], lv_color_hex(color), 0);
           }
           lv_label_set_text(id(category_page_number), "1 / 1");
           lv_obj_add_state(id(category_previous), LV_STATE_DISABLED);
@@ -2331,6 +2438,9 @@ script:
     then:
       - lambda: |-
           lv_label_set_text(id(category_title), "${str_energy}");
+          lv_obj_add_flag(id(category_previous), LV_OBJ_FLAG_HIDDEN);
+          lv_obj_add_flag(id(category_next), LV_OBJ_FLAG_HIDDEN);
+          lv_obj_add_flag(id(category_page_number), LV_OBJ_FLAG_HIDDEN);
           const char *names[] = {
             "${str_power}", "${str_average}", "${str_maximum}", "${str_price}",
             "${str_month}", "${str_hour}", "${str_consumption}", "${str_phases}"
@@ -2371,6 +2481,39 @@ script:
     mode: restart
     then:
       - lambda: |-
+          lv_obj_t *cards[] = {id(category_item_1), id(category_item_2), id(category_item_3), id(category_item_4),
+                               id(category_item_5), id(category_item_6), id(category_item_7), id(category_item_8)};
+          lv_obj_t *room_labels[] = {id(category_room_1), id(category_room_2), id(category_room_3), id(category_room_4),
+                                     id(category_room_5), id(category_room_6), id(category_room_7), id(category_room_8)};
+          lv_obj_t *value_labels[] = {id(category_label_1), id(category_label_2), id(category_label_3), id(category_label_4),
+                                      id(category_label_5), id(category_label_6), id(category_label_7), id(category_label_8)};
+          lv_obj_t *icons[] = {id(category_icon_1), id(category_icon_2), id(category_icon_3), id(category_icon_4),
+                               id(category_icon_5), id(category_icon_6), id(category_icon_7), id(category_icon_8)};
+          bool media_layout = id(category_kind) == 4;
+          for (int slot = 0; slot < 8; slot++) {
+            lv_obj_set_style_bg_color(cards[slot], lv_color_hex(0x1C1C1E), LV_PART_MAIN);
+            lv_obj_set_align(cards[slot], LV_ALIGN_TOP_LEFT);
+            lv_obj_set_pos(cards[slot], media_layout ? 16 : (slot % 2 == 0 ? 16 : 247),
+                           media_layout ? 62 + slot * 41 : 66 + (slot / 2) * 80);
+            lv_obj_set_size(cards[slot], media_layout ? 448 : 217, media_layout ? 36 : 70);
+            lv_obj_set_align(icons[slot], LV_ALIGN_TOP_LEFT);
+            lv_obj_set_pos(icons[slot], 14, media_layout ? 6 : 23);
+            if (media_layout) {
+              lv_obj_add_flag(room_labels[slot], LV_OBJ_FLAG_HIDDEN);
+              lv_obj_set_align(value_labels[slot], LV_ALIGN_TOP_LEFT);
+              lv_obj_set_pos(value_labels[slot], 52, 9);
+              lv_obj_set_width(value_labels[slot], 378);
+              lv_label_set_long_mode(value_labels[slot], LV_LABEL_LONG_DOT);
+            } else {
+              lv_obj_clear_flag(room_labels[slot], LV_OBJ_FLAG_HIDDEN);
+              lv_obj_set_align(room_labels[slot], LV_ALIGN_TOP_LEFT);
+              lv_obj_set_pos(room_labels[slot], 52, 13);
+              lv_obj_set_align(value_labels[slot], LV_ALIGN_TOP_LEFT);
+              lv_obj_set_pos(value_labels[slot], 52, 36);
+              lv_obj_set_width(value_labels[slot], 150);
+              lv_label_set_long_mode(value_labels[slot], LV_LABEL_LONG_DOT);
+            }
+          }
           if (id(category_kind) == 1) id(render_climate).execute();
           else if (id(category_kind) == 2) id(render_security).execute();
           else if (id(category_kind) == 3) id(render_energy).execute();
@@ -2711,7 +2854,7 @@ lvgl:
             widgets:
               - label: { text: "", x: 18, align: LEFT_MID, text_color: 0xBF5AF2, text_font: roboto_24 }
               - label: { text: "${str_postbox}", x: 60, align: LEFT_MID, text_color: 0xFFFFFF, text_font: roboto_18 }
-              - label: { text: "${str_flap} / ${str_door}", x: -18, align: RIGHT_MID, text_color: 0x8E8E93, text_font: roboto_14 }
+              - label: { id: menu_postbox_summary, text: "-", x: -18, align: RIGHT_MID, text_color: 0x8E8E93, text_font: roboto_14 }
 
     - id: page_category
       bg_color: 0x000000
