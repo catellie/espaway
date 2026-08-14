@@ -1140,17 +1140,17 @@ font:
     id: roboto_12
     size: 12
     bpp: 4
-    glyphs: ' !"%&''()+-.,:/<[]°·0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyzåäöÅÄÖéÉ'
+    glyphs: ' !"%&''()+-.,:/<[]°·–—0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyzåäöÅÄÖéÉ'
   - file: "gfonts://Roboto"
     id: roboto_14
     size: 14
     bpp: 4
-    glyphs: ' !"%&''()+-.,:/<[]°·0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyzåäöÅÄÖéÉ'
+    glyphs: ' !"%&''()+-.,:/<[]°·–—0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyzåäöÅÄÖéÉ'
   - file: "gfonts://Roboto"
     id: roboto_18
     size: 18
     bpp: 4
-    glyphs: ' !"%&''()+-.,:/<[]°·0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyzåäöÅÄÖéÉ'
+    glyphs: ' !"%&''()+-.,:/<[]°·–—0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyzåäöÅÄÖéÉ'
     extras:
       - file: "https://github.com/FortAwesome/Font-Awesome/raw/master/webfonts/fa-solid-900.ttf"
         glyphs: ""
@@ -1160,7 +1160,7 @@ font:
     id: roboto_24
     size: 24
     bpp: 4
-    glyphs: ' !"%&''()+-.,:/<[]°·0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyzåäöÅÄÖéÉ'
+    glyphs: ' !"%&''()+-.,:/<[]°·–—0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyzåäöÅÄÖéÉ'
     extras:
       - file: "https://github.com/FortAwesome/Font-Awesome/raw/master/webfonts/fa-solid-900.ttf"
         glyphs: ""
@@ -1170,7 +1170,7 @@ font:
     id: roboto_28
     size: 28
     bpp: 4
-    glyphs: ' !"%&''()+-.,:/<[]°·0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyzåäöÅÄÖéÉ'
+    glyphs: ' !"%&''()+-.,:/<[]°·–—0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyzåäöÅÄÖéÉ'
 
 script:
   - id: wake_home
