@@ -105,6 +105,14 @@ substitutions:
   str_clear: "Clear"
   str_smoke: "Smoke"
   str_contact: "Contact"
+  str_power: "Power"
+  str_average: "Average"
+  str_maximum: "Maximum"
+  str_price: "Price"
+  str_month: "Month"
+  str_hour: "This hour"
+  str_consumption: "Consumption"
+  str_phases: "Phases"
   str_flap: "Flap"
   str_door: "Door"
   str_toothbrush: "Toothbrush"
@@ -420,6 +428,14 @@ substitutions:
 #       str_clear: "Klart"
 #       str_smoke: "Rök"
 #       str_contact: "Kontakt"
+#       str_power: "Effekt"
+#       str_average: "Medel"
+#       str_maximum: "Max"
+#       str_price: "Pris"
+#       str_month: "Månad"
+#       str_hour: "Denna timme"
+#       str_consumption: "Förbrukning"
+#       str_phases: "Faser"
 #       str_flap: "Lucka"
 #       str_door: "Dörr"
 #       str_toothbrush: "Tandborste"
@@ -849,6 +865,16 @@ sensor:
   - { platform: homeassistant, id: hum_cinema, entity_id: sensor.wifi_temperature_humidity_sensor_luftfuktighet, internal: true, on_value: { then: [script.execute: refresh_home, script.execute: refresh_room_state] } }
   - { platform: homeassistant, id: hum_laundry, entity_id: sensor.temperature_humidity_sensor_0146_humidity, internal: true, on_value: { then: [script.execute: refresh_home, script.execute: refresh_room_state] } }
   - { platform: homeassistant, id: hum_garage, entity_id: sensor.garage_humidity, internal: true, on_value: { then: [script.execute: refresh_home, script.execute: refresh_room_state] } }
+  - { platform: homeassistant, id: energy_power, entity_id: sensor.tibber_pulse_kneippen_power, internal: true, on_value: { script.execute: refresh_home } }
+  - { platform: homeassistant, id: energy_average, entity_id: sensor.tibber_pulse_kneippen_average_power, internal: true, on_value: { script.execute: refresh_home } }
+  - { platform: homeassistant, id: energy_maximum, entity_id: sensor.tibber_pulse_kneippen_max_power, internal: true, on_value: { script.execute: refresh_home } }
+  - { platform: homeassistant, id: energy_price, entity_id: sensor.kneippen_electricity_price, internal: true, on_value: { script.execute: refresh_home } }
+  - { platform: homeassistant, id: energy_month, entity_id: sensor.kneippen_monthly_cost, internal: true, on_value: { script.execute: refresh_home } }
+  - { platform: homeassistant, id: energy_hour, entity_id: sensor.tibber_pulse_kneippen_accumulated_consumption_current_hour, internal: true, on_value: { script.execute: refresh_home } }
+  - { platform: homeassistant, id: energy_consumption, entity_id: sensor.tibber_pulse_kneippen_accumulated_consumption, internal: true, on_value: { script.execute: refresh_home } }
+  - { platform: homeassistant, id: energy_l1, entity_id: sensor.tibber_pulse_kneippen_current_l1, internal: true, on_value: { script.execute: refresh_home } }
+  - { platform: homeassistant, id: energy_l2, entity_id: sensor.tibber_pulse_kneippen_current_l2, internal: true, on_value: { script.execute: refresh_home } }
+  - { platform: homeassistant, id: energy_l3, entity_id: sensor.tibber_pulse_kneippen_current_l3, internal: true, on_value: { script.execute: refresh_home } }
 
 binary_sensor:
   - platform: homeassistant
@@ -1333,6 +1359,8 @@ script:
             lv_label_set_text(id(menu_climate_summary), str_sprintf("%.0f-%.0f°", min_temp, max_temp).c_str());
           else
             lv_label_set_text(id(menu_climate_summary), "-");
+          lv_label_set_text(id(menu_energy_summary),
+            id(energy_power).has_state() ? str_sprintf("%.0f W", id(energy_power).state).c_str() : "-");
 
           int active_presence = 0;
           esphome::binary_sensor::BinarySensor *menu_presence[] = {
@@ -2208,12 +2236,54 @@ script:
           lv_obj_add_state(id(category_previous), LV_STATE_DISABLED);
           lv_obj_add_state(id(category_next), LV_STATE_DISABLED);
 
+  - id: render_energy
+    mode: restart
+    then:
+      - lambda: |-
+          lv_label_set_text(id(category_title), "${str_energy}");
+          const char *names[] = {
+            "${str_power}", "${str_average}", "${str_maximum}", "${str_price}",
+            "${str_month}", "${str_hour}", "${str_consumption}", "${str_phases}"
+          };
+          lv_obj_t *cards[] = {id(category_item_1), id(category_item_2), id(category_item_3), id(category_item_4),
+                               id(category_item_5), id(category_item_6), id(category_item_7), id(category_item_8)};
+          lv_obj_t *room_labels[] = {id(category_room_1), id(category_room_2), id(category_room_3), id(category_room_4),
+                                     id(category_room_5), id(category_room_6), id(category_room_7), id(category_room_8)};
+          lv_obj_t *value_labels[] = {id(category_label_1), id(category_label_2), id(category_label_3), id(category_label_4),
+                                      id(category_label_5), id(category_label_6), id(category_label_7), id(category_label_8)};
+          lv_obj_t *icons[] = {id(category_icon_1), id(category_icon_2), id(category_icon_3), id(category_icon_4),
+                               id(category_icon_5), id(category_icon_6), id(category_icon_7), id(category_icon_8)};
+          for (int item = 0; item < 8; item++) {
+            lv_obj_clear_flag(cards[item], LV_OBJ_FLAG_HIDDEN);
+            lv_label_set_text(room_labels[item], names[item]);
+            lv_label_set_text(icons[item], item == 7 ? "A" : (item >= 3 && item <= 4 ? "kr" : "W"));
+            lv_obj_set_style_text_color(icons[item], lv_color_hex(0xFFD60A), 0);
+          }
+          auto reading = [](esphome::sensor::Sensor *sensor, const char *format) -> std::string {
+            return sensor->has_state() && !std::isnan(sensor->state) ? str_sprintf(format, sensor->state) : std::string("-");
+          };
+          lv_label_set_text(value_labels[0], reading(id(energy_power), "%.0f W").c_str());
+          lv_label_set_text(value_labels[1], reading(id(energy_average), "%.0f W").c_str());
+          lv_label_set_text(value_labels[2], reading(id(energy_maximum), "%.0f W").c_str());
+          lv_label_set_text(value_labels[3], reading(id(energy_price), "%.2f kr/kWh").c_str());
+          lv_label_set_text(value_labels[4], reading(id(energy_month), "%.0f kr").c_str());
+          lv_label_set_text(value_labels[5], reading(id(energy_hour), "%.2f kWh").c_str());
+          lv_label_set_text(value_labels[6], reading(id(energy_consumption), "%.2f kWh").c_str());
+          std::string phases = "-";
+          if (id(energy_l1).has_state() && id(energy_l2).has_state() && id(energy_l3).has_state())
+            phases = str_sprintf("%.1f / %.1f / %.1f A", id(energy_l1).state, id(energy_l2).state, id(energy_l3).state);
+          lv_label_set_text(value_labels[7], phases.c_str());
+          lv_label_set_text(id(category_page_number), "1 / 1");
+          lv_obj_add_state(id(category_previous), LV_STATE_DISABLED);
+          lv_obj_add_state(id(category_next), LV_STATE_DISABLED);
+
   - id: render_category
     mode: restart
     then:
       - lambda: |-
           if (id(category_kind) == 1) id(render_climate).execute();
           else if (id(category_kind) == 2) id(render_security).execute();
+          else if (id(category_kind) == 3) id(render_energy).execute();
           else id(render_lights).execute();
 
   - id: activate_category_light
@@ -2335,6 +2405,12 @@ interval:
           } else if (target == 108) {
             id(category_active) = true;
             id(category_kind) = 2;
+            id(category_page) = 0;
+            id(render_category).execute();
+            id(main_lvgl).show_page(id(page_category)->index, LV_SCREEN_LOAD_ANIM_NONE, 0);
+          } else if (target == 109) {
+            id(category_active) = true;
+            id(category_kind) = 3;
             id(category_page) = 0;
             id(render_category).execute();
             id(main_lvgl).show_page(id(page_category)->index, LV_SCREEN_LOAD_ANIM_NONE, 0);
@@ -2462,9 +2538,9 @@ lvgl:
         - label: { text: "${str_menu}", align: TOP_MID, y: 14, text_color: 0xFFFFFF, text_font: roboto_28 }
         - obj:
             x: 16
-            y: 68
+            y: 60
             width: 448
-            height: 70
+            height: 60
             styles: card
             pressed: { bg_color: 0x2C2C2E }
             on_press: { then: [lambda: 'id(category_kind) = 0; id(category_page) = 0; id(category_active) = true;', script.execute: render_category, lvgl.page.show: page_category] }
@@ -2474,9 +2550,9 @@ lvgl:
               - label: { id: menu_lights_summary, text: "-", x: -18, align: RIGHT_MID, text_color: 0x8E8E93, text_font: roboto_14 }
         - obj:
             x: 16
-            y: 146
+            y: 126
             width: 448
-            height: 70
+            height: 60
             styles: card
             pressed: { bg_color: 0x2C2C2E }
             on_press: { then: [lambda: 'id(category_kind) = 1; id(category_page) = 0; id(category_active) = true;', script.execute: render_category, lvgl.page.show: page_category] }
@@ -2486,9 +2562,9 @@ lvgl:
               - label: { id: menu_climate_summary, text: "-", x: -18, align: RIGHT_MID, text_color: 0x8E8E93, text_font: roboto_14 }
         - obj:
             x: 16
-            y: 224
+            y: 192
             width: 448
-            height: 70
+            height: 60
             styles: card
             pressed: { bg_color: 0x2C2C2E }
             on_press:
@@ -2506,9 +2582,9 @@ lvgl:
               - label: { id: menu_media_summary, text: "${str_no_media}", x: -18, align: RIGHT_MID, width: 280, long_mode: DOT, text_align: RIGHT, text_color: 0x8E8E93, text_font: roboto_12 }
         - obj:
             x: 16
-            y: 302
+            y: 258
             width: 448
-            height: 70
+            height: 60
             styles: card
             pressed: { bg_color: 0x2C2C2E }
             on_press: { then: [lambda: 'id(category_kind) = 2; id(category_page) = 0; id(category_active) = true;', script.execute: render_category, lvgl.page.show: page_category] }
@@ -2518,9 +2594,21 @@ lvgl:
               - label: { id: menu_security_summary, text: "-", x: -18, align: RIGHT_MID, text_color: 0x8E8E93, text_font: roboto_14 }
         - obj:
             x: 16
-            y: 380
+            y: 324
             width: 448
-            height: 70
+            height: 60
+            styles: card
+            pressed: { bg_color: 0x2C2C2E }
+            on_press: { then: [lambda: 'id(category_kind) = 3; id(category_page) = 0; id(category_active) = true;', script.execute: render_category, lvgl.page.show: page_category] }
+            widgets:
+              - label: { text: "E", x: 18, align: LEFT_MID, text_color: 0xFFD60A, text_font: roboto_24 }
+              - label: { text: "${str_energy}", x: 60, align: LEFT_MID, text_color: 0xFFFFFF, text_font: roboto_18 }
+              - label: { id: menu_energy_summary, text: "-", x: -18, align: RIGHT_MID, text_color: 0x8E8E93, text_font: roboto_14 }
+        - obj:
+            x: 16
+            y: 390
+            width: 448
+            height: 60
             styles: card
             pressed: { bg_color: 0x2C2C2E }
             on_press: { then: [lambda: 'id(selected_room)=7;', script.execute: render_room, lvgl.page.show: page_room] }
