@@ -26,6 +26,7 @@ The live prototype exists as `app/src/main/assets/esp-display2.yaml` and current
 - Markis open, stop and close actions through the generic cover type
 - staged startup hydration, connection progress/failure indication, safe mode and heap telemetry
 - HTTP screenshot capture plus non-mutating navigation endpoints for overview, rooms and a known light editor
+- a compact live-status menu plus reusable paged Lampor, Klimat and Säkerhet category views
 - an isolated build directory and an exact LVGL component pin containing the theme fix
 
 ESPAway detects schema version 2 and renders the same registry directly. Its legacy YAML/LVGL parser remains the fallback for existing schema version 1 layouts. Unit tests cover profiles, translated names, cover actions, malformed controls, duplicate rooms and legacy fallback.
