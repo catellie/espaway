@@ -917,11 +917,11 @@ binary_sensor:
   - { platform: homeassistant, id: presence_living_motion, entity_id: binary_sensor.vardagsrum, internal: true, on_state: { then: [script.execute: refresh_home, script.execute: refresh_room_state] } }
   - { platform: homeassistant, id: presence_living_fp2, entity_id: binary_sensor.presence_sensor_fp2_d574_presence_sensor_1, internal: true, on_state: { then: [script.execute: refresh_home, script.execute: refresh_room_state] } }
   - { platform: homeassistant, id: presence_laundry, entity_id: binary_sensor.presence_tvattstuga_lt, internal: true, on_state: { then: [script.execute: refresh_home, script.execute: refresh_room_state] } }
-  - { platform: homeassistant, id: security_entrance_door, entity_id: binary_sensor.entredorr, internal: true, on_state: { script.execute: refresh_home } }
-  - { platform: homeassistant, id: security_basement_door, entity_id: binary_sensor.kallardorr, internal: true, on_state: { script.execute: refresh_home } }
-  - { platform: homeassistant, id: security_bedroom_contact, entity_id: binary_sensor.sensor_3_contact, internal: true, on_state: { script.execute: refresh_home } }
-  - { platform: homeassistant, id: security_upstairs_smoke, entity_id: binary_sensor.overvaning_rokdetektor, internal: true, on_state: { script.execute: refresh_home } }
-  - { platform: homeassistant, id: security_living_smoke, entity_id: binary_sensor.vardagsrum_rokdetektor, internal: true, on_state: { script.execute: refresh_home } }
+  - { platform: homeassistant, id: security_entrance_door, entity_id: binary_sensor.entredorr, internal: true, on_state: { then: [script.execute: refresh_home, script.execute: refresh_room_state] } }
+  - { platform: homeassistant, id: security_basement_door, entity_id: binary_sensor.kallardorr, internal: true, on_state: { then: [script.execute: refresh_home, script.execute: refresh_room_state] } }
+  - { platform: homeassistant, id: security_bedroom_contact, entity_id: binary_sensor.sensor_3_contact, internal: true, on_state: { then: [script.execute: refresh_home, script.execute: refresh_room_state] } }
+  - { platform: homeassistant, id: security_upstairs_smoke, entity_id: binary_sensor.overvaning_rokdetektor, internal: true, on_state: { then: [script.execute: refresh_home, script.execute: refresh_room_state] } }
+  - { platform: homeassistant, id: security_living_smoke, entity_id: binary_sensor.vardagsrum_rokdetektor, internal: true, on_state: { then: [script.execute: refresh_home, script.execute: refresh_room_state] } }
 
 text_sensor:
   - { platform: homeassistant, id: security_alarm, entity_id: alarm_control_panel.partition1, internal: true, on_value: { script.execute: refresh_home } }
@@ -1153,7 +1153,7 @@ font:
     glyphs: ' !"%&''()+-.,:/<[]°·0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyzåäöÅÄÖéÉ'
     extras:
       - file: "https://github.com/FortAwesome/Font-Awesome/raw/master/webfonts/fa-solid-900.ttf"
-        glyphs: ""
+        glyphs: ""
       - file: "https://cdn.jsdelivr.net/npm/@mdi/font@7.4.47/fonts/materialdesignicons-webfont.ttf"
         glyphs: "󰿒󰓍󱈹󰾐󰜪󱁤󱢊󱁭"
   - file: "gfonts://Roboto"
@@ -1575,12 +1575,12 @@ script:
               title = "${str_kitchen}";
               labels[0] = "${str_kitchen_counter}"; labels[1] = "${str_kitchen_window}";
               labels[2] = "${str_stove}"; labels[3] = "${str_dining_table}"; labels[4] = "${str_relay}";
-              visible = 5;
+              visible = 5; door = true;
               break;
             case 7:
               title = "${str_foyer}";
               labels[0] = "${str_ceiling}"; labels[1] = "${str_outside_light}";
-              visible = 2;
+              visible = 2; door = true;
               break;
             case 8:
               title = "${str_guest_wc}";
@@ -1615,14 +1615,14 @@ script:
             case 13:
               title = "${str_hobby}";
               labels[0] = "${str_hobby_ceiling}";
-              visible = 1;
+              visible = 1; door = true;
               break;
             case 14:
               title = "${str_garage}";
               labels[0] = "${str_garage_door}"; labels[1] = "${str_outdoor_socket}";
               labels[2] = "${str_pax}"; labels[3] = "${str_wifi}";
               icons[1] = ""; icons[2] = ""; icons[3] = "";
-              visible = 4;
+              visible = 4; door = true;
               break;
           }
           lv_label_set_text(id(room_title), title);
@@ -1651,6 +1651,9 @@ script:
                               id(selected_room) == 10 || id(selected_room) == 12;
           if (has_presence) lv_obj_clear_flag(id(room_presence), LV_OBJ_FLAG_HIDDEN);
           else lv_obj_add_flag(id(room_presence), LV_OBJ_FLAG_HIDDEN);
+          bool has_smoke = id(selected_room) == 3 || id(selected_room) == 10;
+          if (has_smoke) lv_obj_clear_flag(id(room_smoke), LV_OBJ_FLAG_HIDDEN);
+          else lv_obj_add_flag(id(room_smoke), LV_OBJ_FLAG_HIDDEN);
           bool has_status = id(selected_room) == 0 || id(selected_room) == 2 || id(selected_room) == 6 ||
                             id(selected_room) == 7 || id(selected_room) == 8 || id(selected_room) == 10;
           if (has_status) lv_obj_clear_flag(id(room_status_panel), LV_OBJ_FLAG_HIDDEN);
@@ -1816,10 +1819,24 @@ script:
             else if (id(selected_room) == 14 && id(hum_garage).has_state())
               value += str_sprintf(" · %.0f%%", id(hum_garage).state);
             return value;
-      - lvgl.widget.update:
-          id: room_door
-          text_color: !lambda 'return id(selected_room) == 1 && id(door_altan).state ? lv_color_hex(0xFF3B30) : lv_color_hex(0x3A3A3C);'
       - lambda: |-
+          bool door_known = false;
+          bool door_open = false;
+          esphome::binary_sensor::BinarySensor *door_state = nullptr;
+          if (id(selected_room) == 1) door_state = id(door_altan);
+          else if (id(selected_room) == 7) door_state = id(security_entrance_door);
+          else if (id(selected_room) == 13) door_state = id(security_bedroom_contact);
+          else if (id(selected_room) == 14) door_state = id(security_basement_door);
+          if (door_state != nullptr) {
+            door_known = door_state->has_state();
+            door_open = door_known && door_state->state;
+          } else if (id(selected_room) == 6) {
+            door_known = id(state_fridge_door).has_state() && id(state_fridge_door).state != "unknown" && id(state_fridge_door).state != "unavailable";
+            door_open = door_known && (id(state_fridge_door).state == "on" || id(state_fridge_door).state == "open");
+          }
+          lv_label_set_text(id(room_door), door_open ? "" : "");
+          lv_obj_set_style_text_color(id(room_door), lv_color_hex(!door_known || door_open ? 0xFF453A : 0x3A3A3C), 0);
+
           auto state_color = [](text_sensor::TextSensor *state, uint32_t active) {
             if (state == nullptr || !state->has_state()) return lv_color_hex(0x3A3A3C);
             if (state->state == "unknown" || state->state == "unavailable") return lv_color_hex(0xFF3B30);
@@ -1869,6 +1886,10 @@ script:
             case 12: presence = id(presence_laundry).state; break;
           }
           lv_obj_set_style_text_color(id(room_presence), lv_color_hex(presence ? 0xFFD60A : 0x3A3A3C), 0);
+          esphome::binary_sensor::BinarySensor *smoke = id(selected_room) == 3 ? id(security_upstairs_smoke) :
+                                                               (id(selected_room) == 10 ? id(security_living_smoke) : nullptr);
+          if (smoke != nullptr)
+            lv_obj_set_style_text_color(id(room_smoke), lv_color_hex(!smoke->has_state() || smoke->state ? 0xFF453A : 0x30D158), 0);
 
           std::string status;
           lv_color_t status_color = lv_color_hex(0x8E8E93);
@@ -3153,6 +3174,7 @@ lvgl:
               - label: { id: room_scene_off_label, text: "-", x: 36, align: LEFT_MID, width: 82, long_mode: DOT, text_color: 0xFFFFFF, text_font: roboto_12 }
         - label: { id: room_door, text: "", align: TOP_RIGHT, x: -18, y: 18, text_color: 0x3A3A3C, text_font: roboto_18 }
         - label: { id: room_presence, text: "", align: TOP_RIGHT, x: -52, y: 18, text_color: 0x3A3A3C, text_font: roboto_18 }
+        - label: { id: room_smoke, text: "", align: TOP_RIGHT, x: -86, y: 18, text_color: 0x3A3A3C, text_font: roboto_18, hidden: true }
         - obj:
             id: room_controls
             x: 16
