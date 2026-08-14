@@ -533,6 +533,7 @@ esphome:
           lv_obj_remove_flag(id(room_grid), LV_OBJ_FLAG_SCROLLABLE);
           lv_obj_remove_flag(id(page_home)->obj, LV_OBJ_FLAG_SCROLLABLE);
           lv_obj_remove_flag(id(page_menu)->obj, LV_OBJ_FLAG_SCROLLABLE);
+          lv_obj_remove_flag(id(page_category)->obj, LV_OBJ_FLAG_SCROLLABLE);
           lv_obj_remove_flag(id(page_room)->obj, LV_OBJ_FLAG_SCROLLABLE);
           lv_obj_remove_flag(id(page_now_playing)->obj, LV_OBJ_FLAG_SCROLLABLE);
           lv_obj_remove_flag(id(page_light)->obj, LV_OBJ_FLAG_SCROLLABLE);
@@ -3119,6 +3120,26 @@ lvgl:
 
     - id: page_category
       bg_color: 0x000000
+      on_swipe_left:
+        then:
+          - lambda: |-
+              int last = id(category_kind) == 1 ? 2 : (id(category_kind) == 4 ? 1 : (id(category_kind) == 0 ? 4 : 0));
+              if (id(category_page) < last) id(category_page)++;
+          - script.execute: render_category
+      on_swipe_right:
+        then:
+          - lambda: 'if (id(category_page) > 0) id(category_page)--;'
+          - script.execute: render_category
+      on_swipe_up:
+        then:
+          - lambda: |-
+              int last = id(category_kind) == 1 ? 2 : (id(category_kind) == 4 ? 1 : (id(category_kind) == 0 ? 4 : 0));
+              if (id(category_page) < last) id(category_page)++;
+          - script.execute: render_category
+      on_swipe_down:
+        then:
+          - lambda: 'if (id(category_page) > 0) id(category_page)--;'
+          - script.execute: render_category
       widgets:
         - obj: { x: 12, y: 10, width: 40, height: 40, styles: back, on_press: { then: [lambda: 'id(category_active) = false;', lvgl.page.show: page_menu] }, widgets: [{ label: { text: "<", align: CENTER, text_color: 0x30D158, text_font: roboto_24 } }] }
         - label: { id: category_title, text: "${str_lights}", align: TOP_MID, y: 14, text_color: 0xFFFFFF, text_font: roboto_28 }
