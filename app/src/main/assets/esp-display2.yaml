@@ -2819,6 +2819,13 @@ interval:
 
   - interval: 1s
     then:
+      - lambda: |-
+          auto now = id(ha_time).now();
+          static int shown_minute = -1;
+          if (now.is_valid() && now.minute != shown_minute) {
+            shown_minute = now.minute;
+            lv_label_set_text(id(home_sleep_time), str_sprintf("%02d:%02d", now.hour, now.minute).c_str());
+          }
       - if:
           condition: { lambda: 'return id(category_active);' }
           then: { script.execute: render_category }
@@ -2905,7 +2912,7 @@ lvgl:
               - label: { id: home_postbox_icon, text: "", x: 7, align: LEFT_MID, text_color: 0xC8B89A, text_font: roboto_18 }
               - label: { id: home_postbox_age, text: "-", x: -6, align: RIGHT_MID, text_color: 0x8E8E93, text_font: roboto_12 }
         - obj: { align: TOP_RIGHT, x: -100, y: 8, width: 82, height: 36, styles: card, on_press: { lvgl.page.show: page_menu }, widgets: [{ label: { text: "${str_menu}", align: CENTER, text_color: 0x30D158, text_font: roboto_14 } }] }
-        - obj: { align: TOP_RIGHT, x: -10, y: 8, width: 82, height: 36, styles: card, on_press: { script.execute: go_to_sleep }, widgets: [{ label: { text: "${str_sleep}", align: CENTER, text_color: 0x8E8E93, text_font: roboto_14 } }] }
+        - obj: { align: TOP_RIGHT, x: -10, y: 8, width: 82, height: 36, styles: card, on_press: { script.execute: go_to_sleep }, widgets: [{ label: { id: home_sleep_time, text: "--:--", align: CENTER, text_color: 0x8E8E93, text_font: roboto_18 } }] }
         - obj:
             id: room_grid
             x: 0
@@ -2970,7 +2977,7 @@ lvgl:
                   on_press: { then: [lambda: 'id(category_kind) = 4; id(category_page) = 0; id(category_active) = true;', script.execute: render_category, lvgl.page.show: page_category] }
                   widgets:
                     - label: { text: "", x: 16, align: LEFT_MID, text_color: 0x5AC8FA, text_font: roboto_24 }
-                    - label: { id: home_media_summary, text: "-", x: 54, align: LEFT_MID, width: 370, long_mode: DOT, text_color: 0xFFFFFF, text_font: roboto_14 }
+                    - label: { id: home_media_summary, text: "-", x: 54, align: LEFT_MID, width: 370, long_mode: DOT, text_color: 0x5AC8FA, text_font: roboto_14 }
 
     - id: page_menu
       bg_color: 0x000000
