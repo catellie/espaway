@@ -1147,7 +1147,7 @@ font:
     glyphs: ' !"%&''()+-.,:/<[]°·0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyzåäöÅÄÖéÉ'
     extras:
       - file: "https://github.com/FortAwesome/Font-Awesome/raw/master/webfonts/fa-solid-900.ttf"
-        glyphs: ""
+        glyphs: ""
       - file: "https://cdn.jsdelivr.net/npm/@mdi/font@7.4.47/fonts/materialdesignicons-webfont.ttf"
         glyphs: "󰿒󰓍󱈹󰾐󰜪󱁤󱢊󱁭"
   - file: "gfonts://Roboto"
@@ -1467,7 +1467,7 @@ script:
                               (seconds < 3600 ? str_sprintf("%dm", seconds / 60) :
                               (seconds < 86400 ? str_sprintf("%dh", seconds / 3600) : str_sprintf("%dd", seconds / 86400)));
             postbox_summary = std::string(flap_time >= door_time ? "${str_flap}" : "${str_door}") + " · " + age;
-            lv_label_set_text(id(home_postbox_icon), flap_time >= door_time ? "" : "");
+            lv_label_set_text(id(home_postbox_icon), flap_time >= door_time ? "" : "");
             lv_label_set_text(id(home_postbox_age), age.c_str());
             lv_obj_clear_flag(id(home_postbox_badge), LV_OBJ_FLAG_HIDDEN);
           } else {
@@ -2902,7 +2902,7 @@ lvgl:
             hidden: true
             on_press: { then: [lambda: 'id(category_kind) = 5; id(category_page) = 0; id(category_active) = true;', script.execute: render_category, lvgl.page.show: page_category] }
             widgets:
-              - label: { id: home_postbox_icon, text: "", x: 6, align: LEFT_MID, text_color: 0xBF5AF2, text_font: roboto_24 }
+              - label: { id: home_postbox_icon, text: "", x: 7, align: LEFT_MID, text_color: 0xC8B89A, text_font: roboto_18 }
               - label: { id: home_postbox_age, text: "-", x: -6, align: RIGHT_MID, text_color: 0x8E8E93, text_font: roboto_12 }
         - obj: { align: TOP_RIGHT, x: -100, y: 8, width: 82, height: 36, styles: card, on_press: { lvgl.page.show: page_menu }, widgets: [{ label: { text: "${str_menu}", align: CENTER, text_color: 0x30D158, text_font: roboto_14 } }] }
         - obj: { align: TOP_RIGHT, x: -10, y: 8, width: 82, height: 36, styles: card, on_press: { script.execute: go_to_sleep }, widgets: [{ label: { text: "${str_sleep}", align: CENTER, text_color: 0x8E8E93, text_font: roboto_14 } }] }
