@@ -124,6 +124,7 @@ substitutions:
   str_cube: "Cube"
   str_scene: "Scene"
   str_group: "Group"
+  str_last: "last"
 
 # Parsed by ESPAway. ESPHome ignores this comment block.
 # hasper:
@@ -452,6 +453,7 @@ substitutions:
 #       str_cube: "Kub"
 #       str_scene: "Scen"
 #       str_group: "Grupp"
+#       str_last: "senast"
 #       section_names: { upstairs: "Uppe", ground_floor: "Gatuplan", basement: "Nere", outside: "Ute" }
 #       room_names: { bedroom: "Sovrum", bathroom: "Badrum", hall: "Hall", guestroom: "Gäst", office: "Kontor", kitchen: "Kök", foyer: "Farstu", guest_wc: "Gästtoa", entrance: "Entre", living: "Vardag", cinema: "Bio", laundry: "Tvätt", hobby: "Hobby", altan: "Altan", garage: "Garage" }
 #       control_names:
@@ -641,6 +643,7 @@ captive_portal:
 time:
   - platform: homeassistant
     id: ha_time
+    timezone: Europe/Stockholm
 
 spi:
   clk_pin: GPIO48
@@ -1816,7 +1819,31 @@ script:
               bool bad = !id(state_bathroom_fan).has_state() || id(state_bathroom_fan).state == "unknown" || id(state_bathroom_fan).state == "unavailable";
               status = bad ? "${str_fan_state}: unavailable" : "${str_fan_state}: " + id(state_bathroom_fan).state;
               if (id(rpm_bathroom).has_state() && !std::isnan(id(rpm_bathroom).state)) status += str_sprintf(" · %.0f RPM", id(rpm_bathroom).state);
-              if (id(state_toothbrush).has_state()) status += " · ${str_toothbrush}: " + id(state_toothbrush).state;
+              if (id(state_toothbrush).has_state()) {
+                status += " · ${str_toothbrush}: " + id(state_toothbrush).state;
+                if (id(state_last_brushing).has_state()) {
+                  const std::string &ts = id(state_last_brushing).state;
+                  struct tm parsed = {};
+                  char separator = 0;
+                  int fields = sscanf(ts.c_str(), "%d-%d-%d%c%d:%d:%d", &parsed.tm_year, &parsed.tm_mon, &parsed.tm_mday,
+                                      &separator, &parsed.tm_hour, &parsed.tm_min, &parsed.tm_sec);
+                  auto now = id(ha_time).now();
+                  if (fields == 7 && (separator == ' ' || separator == 'T') && now.is_valid()) {
+                    parsed.tm_year -= 1900;
+                    parsed.tm_mon -= 1;
+                    parsed.tm_isdst = -1;
+                    time_t then = mktime(&parsed);
+                    int seconds = then < 0 ? -301 : static_cast<int>(now.timestamp - then);
+                    if (seconds >= -300) {
+                      seconds = std::max(0, seconds);
+                      std::string age = seconds < 60 ? str_sprintf("%ds", seconds) :
+                                        (seconds < 3600 ? str_sprintf("%dm", seconds / 60) :
+                                        (seconds < 86400 ? str_sprintf("%dh", seconds / 3600) : str_sprintf("%dd", seconds / 86400)));
+                      status += " · ${str_last} " + age;
+                    }
+                  }
+                }
+              }
               status_color = lv_color_hex(bad ? 0xFF3B30 : 0x8E8E93);
               break;
             }
