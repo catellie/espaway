@@ -789,6 +789,7 @@ globals:
   - { id: api_client_count, type: int, restore_value: no, initial_value: "0" }
   - { id: office_speed_updating, type: bool, restore_value: no, initial_value: "false" }
   - { id: room_media_entity, type: std::string, restore_value: no, initial_value: '""' }
+  - { id: room_secondary_media_entity, type: std::string, restore_value: no, initial_value: '""' }
   - { id: room_scene_on_entity, type: std::string, restore_value: no, initial_value: '""' }
   - { id: room_scene_off_entity, type: std::string, restore_value: no, initial_value: '""' }
   - { id: room_scene_list_entity_1, type: std::string, restore_value: no, initial_value: '""' }
@@ -1167,7 +1168,7 @@ font:
     glyphs: ' !"%&''()+-.,:/<?[]°·–—0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyzåäöÅÄÖéÉ'
     extras:
       - file: "https://github.com/FortAwesome/Font-Awesome/raw/master/webfonts/fa-solid-900.ttf"
-        glyphs: ""
+        glyphs: ""
       - file: "https://cdn.jsdelivr.net/npm/@mdi/font@7.4.47/fonts/materialdesignicons-webfont.ttf"
         glyphs: "󱢊󰞏󱝇󰤝󰤞󰋦󱇡󱐞󰣝󱣝󰝈󱁑󱩠󱞟󱄇󱨯󱀠󱉓"
   - file: "gfonts://Roboto"
@@ -1580,8 +1581,9 @@ script:
             case 6:
               title = "${str_kitchen}";
               labels[0] = "${str_kitchen_counter}"; labels[1] = "${str_kitchen_window}";
-              labels[2] = "${str_stove}"; labels[3] = "${str_dining_table}"; labels[4] = "${str_relay}";
-              visible = 5; door = true;
+              labels[2] = "${str_stove}"; labels[3] = "${str_dining_table}"; labels[4] = "${str_relay}"; labels[5] = "${str_fridge}";
+              icons[5] = "";
+              visible = 6;
               break;
             case 7:
               title = "${str_foyer}";
@@ -1602,15 +1604,16 @@ script:
               break;
             case 10:
               title = "${str_living}";
-              labels[0] = "${str_ceiling_right}"; labels[1] = "${str_ceiling_left}";
-              labels[2] = "${str_hive}"; labels[3] = "${str_corner}"; labels[4] = "${str_printer}"; labels[5] = "${str_cube}";
-              icons[3] = ""; icons[4] = ""; icons[5] = "";
+              labels[0] = "${str_ceiling_left}"; labels[1] = "${str_hive}";
+              labels[2] = "${str_ceiling_right}"; labels[3] = "${str_corner}"; labels[4] = "${str_printer}"; labels[5] = "${str_cube}";
+              icons[3] = "󱝇"; icons[4] = ""; icons[5] = "";
               visible = 6;
               break;
             case 11:
               title = "${str_cinema}";
               labels[0] = "${str_cinema_stairs}"; labels[1] = "${str_screen_left}"; labels[2] = "${str_screen_right}";
               labels[3] = "${str_ceiling_spots_short}"; labels[4] = "${str_up_table}"; labels[5] = "${str_sofa_bed}";
+              icons[5] = "󱝇";
               visible = 6;
               break;
             case 12:
@@ -1667,6 +1670,7 @@ script:
           if (id(selected_room) == 5) lv_obj_clear_flag(id(room_office_panel), LV_OBJ_FLAG_HIDDEN);
           else lv_obj_add_flag(id(room_office_panel), LV_OBJ_FLAG_HIDDEN);
           id(room_media_entity).clear();
+          id(room_secondary_media_entity).clear();
           id(room_scene_on_entity).clear();
           id(room_scene_off_entity).clear();
           id(room_scene_list_entity_1).clear();
@@ -1699,9 +1703,8 @@ script:
               id(room_scene_list_entity_2) = id(room_scene_off_entity); scene_list_name_2 = scene_off_name;
               break;
             case 6:
-              if (id(media_stereo).state == "playing") { id(room_media_entity) = "media_player.stereo"; media_name = "Stereo"; }
-              else if (id(media_kitchen_tablet).state == "playing") { id(room_media_entity) = "media_player.pixel_tablet"; media_name = "Tablet"; }
-              else { id(room_media_entity) = "media_player.tvn_i_koket_3"; media_name = "TV"; }
+              id(room_media_entity) = "media_player.tvn_i_koket_3"; media_name = "TV";
+              id(room_secondary_media_entity) = "media_player.pixel_tablet";
               id(room_scene_off_entity) = "scene.slack_koket"; scene_off_name = "Släck köket";
               id(room_scene_list_entity_1) = id(room_scene_off_entity); scene_list_name_1 = scene_off_name;
               break;
@@ -1716,9 +1719,8 @@ script:
               break;
             case 9: id(room_media_entity) = "media_player.kok_point"; media_name = "Entre"; break;
             case 10:
-              if (id(media_stereo).state == "playing") { id(room_media_entity) = "media_player.stereo"; media_name = "Stereo"; }
-              else if (id(media_living_home).state == "playing") { id(room_media_entity) = "media_player.vardagsrum_home"; media_name = "Home"; }
-              else { id(room_media_entity) = "media_player.vardagsrum_2"; media_name = "TV"; }
+              id(room_media_entity) = "media_player.vardagsrum_2"; media_name = "TV";
+              id(room_secondary_media_entity) = "media_player.stereo";
               id(room_scene_on_entity) = "scene.filmtime"; scene_on_name = "Filmtime";
               id(room_scene_off_entity) = "scene.vardagsrum_av"; scene_off_name = "Vardagsrum av";
               id(room_scene_list_entity_1) = id(room_scene_on_entity); scene_list_name_1 = scene_on_name;
@@ -1745,6 +1747,7 @@ script:
           lv_label_set_text(id(room_scenes_title), (std::string(title) + " · ${str_scenes}").c_str());
           if (!id(room_media_entity).empty()) lv_obj_clear_flag(id(room_media_button), LV_OBJ_FLAG_HIDDEN);
           else lv_obj_add_flag(id(room_media_button), LV_OBJ_FLAG_HIDDEN);
+          lv_label_set_text(id(room_media_icon), id(selected_room) == 6 || id(selected_room) == 10 ? "" : "");
           if (!id(room_scene_on_entity).empty()) lv_obj_clear_flag(id(room_scene_on_button), LV_OBJ_FLAG_HIDDEN);
           else lv_obj_add_flag(id(room_scene_on_button), LV_OBJ_FLAG_HIDDEN);
           if (!id(room_scene_off_entity).empty()) lv_obj_clear_flag(id(room_scene_off_button), LV_OBJ_FLAG_HIDDEN);
@@ -1754,7 +1757,19 @@ script:
           if (!id(room_scene_list_entity_2).empty()) lv_obj_clear_flag(id(room_scene_list_button_2), LV_OBJ_FLAG_HIDDEN);
           else lv_obj_add_flag(id(room_scene_list_button_2), LV_OBJ_FLAG_HIDDEN);
           lv_obj_set_width(id(room_status_panel), 448);
-          lv_obj_set_width(id(room_status), 416);
+          if (!id(room_secondary_media_entity).empty()) {
+            lv_obj_clear_flag(id(room_status_icon), LV_OBJ_FLAG_HIDDEN);
+            lv_obj_set_align(id(room_status), LV_ALIGN_LEFT_MID);
+            lv_obj_set_x(id(room_status), 38);
+            lv_obj_set_width(id(room_status), 390);
+            lv_obj_set_style_text_align(id(room_status), LV_TEXT_ALIGN_LEFT, 0);
+          } else {
+            lv_obj_add_flag(id(room_status_icon), LV_OBJ_FLAG_HIDDEN);
+            lv_obj_set_align(id(room_status), LV_ALIGN_CENTER);
+            lv_obj_set_x(id(room_status), 0);
+            lv_obj_set_width(id(room_status), 416);
+            lv_obj_set_style_text_align(id(room_status), LV_TEXT_ALIGN_CENTER, 0);
+          }
           lv_obj_set_width(id(room_office_panel), 448);
           if (visible <= 3) {
             lv_obj_set_y(id(room_controls), 122);
@@ -1865,7 +1880,7 @@ script:
             case 7: states[0] = id(state_foyer_ceiling); states[1] = id(state_foyer_outside); break;
             case 8: states[0] = id(state_guest_wc_light); states[1] = id(state_guest_wc_boost); active[1] = 0x5AC8FA; break;
             case 9: states[0] = id(state_entrance_spot); states[1] = id(state_entrance_human); states[2] = id(state_entrance_socket); active[2] = 0x5AC8FA; break;
-            case 10: states[0] = id(state_living_right); states[1] = id(state_living_left); states[2] = id(state_living_hive); states[3] = id(state_living_corner); states[4] = id(state_living_printer); active[3] = active[4] = 0x5AC8FA; break;
+            case 10: states[0] = id(state_living_left); states[1] = id(state_living_hive); states[2] = id(state_living_right); states[3] = id(state_living_corner); states[4] = id(state_living_printer); active[4] = 0x5AC8FA; break;
             case 11: states[0] = id(state_cinema_stairs); states[1] = id(state_cinema_left); states[2] = id(state_cinema_right); states[3] = id(state_cinema_ceiling); states[4] = id(state_cinema_table); states[5] = id(state_cinema_sofa); break;
             case 12: states[0] = id(state_laundry_shower); states[1] = id(state_laundry_board); states[2] = id(state_laundry_counter); break;
             case 13: states[0] = id(state_hobby_ceiling); break;
@@ -1879,6 +1894,27 @@ script:
             } else {
               lv_obj_set_style_text_color(icons[i], state_color(states[i], active[i]), 0);
             }
+          }
+          if (id(selected_room) == 6) {
+            bool known = id(state_fridge_door).has_state() && id(state_fridge_door).state != "unknown" && id(state_fridge_door).state != "unavailable";
+            bool open = known && (id(state_fridge_door).state == "on" || id(state_fridge_door).state == "open");
+            lv_label_set_text(id(slot_icon_6), open ? "" : "");
+            lv_obj_set_style_text_color(id(slot_icon_6), lv_color_hex(!known || open ? 0xFF453A : 0x3A3A3C), 0);
+            std::string fridge;
+            if (id(temp_fridge).has_state() && !std::isnan(id(temp_fridge).state)) fridge = str_sprintf("${str_fridge} %.0f°", id(temp_fridge).state);
+            if (id(temp_freezer).has_state() && !std::isnan(id(temp_freezer).state)) {
+              if (!fridge.empty()) fridge += " · ";
+              fridge += str_sprintf("${str_freezer} %.0f°", id(temp_freezer).state);
+            }
+            lv_label_set_text(id(slot_label_6), fridge.empty() ? "${str_fridge}" : fridge.c_str());
+          } else if (id(selected_room) == 10) {
+            bool known = id(state_living_cube).has_state() && id(state_living_cube).state != "unknown" && id(state_living_cube).state != "unavailable";
+            int side = known ? atoi(id(state_living_cube).state.c_str()) : 0;
+            const char *cube_icons[] = {"", "", "", "", "", "", ""};
+            const char *cube_rooms[] = {"${str_cube}", "${str_living}", "${str_kitchen}", "${str_foyer}", "${str_entrance}", "${str_hall}", "${str_altan}"};
+            lv_label_set_text(id(slot_icon_6), side >= 1 && side <= 6 ? cube_icons[side] : cube_icons[0]);
+            lv_label_set_text(id(slot_label_6), side >= 1 && side <= 6 ? cube_rooms[side] : "${str_cube}");
+            lv_obj_set_style_text_color(id(slot_icon_6), lv_color_hex(known ? 0x8E8E93 : 0xFF453A), 0);
           }
           bool presence = false;
           switch (id(selected_room)) {
@@ -1940,11 +1976,27 @@ script:
               status_color = lv_color_hex(bad ? 0xFF3B30 : 0x8E8E93);
               break;
             }
-            case 6:
-              if (id(temp_fridge).has_state()) status = str_sprintf("${str_fridge} %.0f°", id(temp_fridge).state);
-              if (id(temp_freezer).has_state()) status += str_sprintf(" · ${str_freezer} %.0f°", id(temp_freezer).state);
-              if (id(state_fridge_door).has_state() && id(state_fridge_door).state == "on") { status += " · ${str_door}: OPEN"; status_color = lv_color_hex(0xFF3B30); }
+            case 6: {
+              bool tablet_playing = id(media_kitchen_tablet).has_state() && id(media_kitchen_tablet).state == "playing";
+              bool stereo_playing = id(media_stereo).has_state() && id(media_stereo).state == "playing";
+              bool error = !id(media_kitchen_tablet).has_state() || !id(media_stereo).has_state() ||
+                           id(media_kitchen_tablet).state == "unknown" || id(media_kitchen_tablet).state == "unavailable" ||
+                           id(media_stereo).state == "unknown" || id(media_stereo).state == "unavailable";
+              if (stereo_playing || tablet_playing) {
+                bool stereo = stereo_playing;
+                id(room_secondary_media_entity) = stereo ? "media_player.stereo" : "media_player.pixel_tablet";
+                status = std::string(stereo ? "Stereo" : "Tablet") + " · ";
+                if (id(now_playing_summary).has_state() && !id(now_playing_summary).state.empty() &&
+                    id(now_playing_summary).state != "unknown" && id(now_playing_summary).state != "unavailable") status += id(now_playing_summary).state;
+                else status += "playing";
+              } else {
+                id(room_secondary_media_entity) = "media_player.pixel_tablet";
+                status = "Tablet · " + std::string(id(media_kitchen_tablet).has_state() ? id(media_kitchen_tablet).state : "unknown") +
+                         " · Stereo · " + std::string(id(media_stereo).has_state() ? id(media_stereo).state : "unknown");
+              }
+              status_color = lv_color_hex(error ? 0xFF453A : ((tablet_playing || stereo_playing) ? 0x5AC8FA : 0x8E8E93));
               break;
+            }
             case 7:
               {
                 auto relative = [&](const std::string &ts) -> std::string {
@@ -1973,16 +2025,34 @@ script:
               status_color = lv_color_hex(bad ? 0xFF3B30 : 0x8E8E93);
               break;
             }
-            case 10:
-              if (id(state_living_cube).has_state()) {
-                int side = atoi(id(state_living_cube).state.c_str());
-                const char *rooms[] = {"-", "${str_living}", "${str_kitchen}", "${str_foyer}", "${str_office}", "${str_hall}"};
-                status = "${str_cube}: "; status += side >= 1 && side <= 5 ? rooms[side] : id(state_living_cube).state;
+            case 10: {
+              bool home_playing = id(media_living_home).has_state() && id(media_living_home).state == "playing";
+              bool stereo_playing = id(media_stereo).has_state() && id(media_stereo).state == "playing";
+              bool error = !id(media_living_home).has_state() || !id(media_stereo).has_state() ||
+                           id(media_living_home).state == "unknown" || id(media_living_home).state == "unavailable" ||
+                           id(media_stereo).state == "unknown" || id(media_stereo).state == "unavailable";
+              if (stereo_playing || home_playing) {
+                bool stereo = stereo_playing;
+                id(room_secondary_media_entity) = stereo ? "media_player.stereo" : "media_player.vardagsrum_home";
+                status = std::string(stereo ? "Stereo" : "Home") + " · ";
+                if (id(now_playing_summary).has_state() && !id(now_playing_summary).state.empty() &&
+                    id(now_playing_summary).state != "unknown" && id(now_playing_summary).state != "unavailable") status += id(now_playing_summary).state;
+                else status += "playing";
+              } else {
+                id(room_secondary_media_entity) = "media_player.stereo";
+                status = "Home · " + std::string(id(media_living_home).has_state() ? id(media_living_home).state : "unknown") +
+                         " · Stereo · " + std::string(id(media_stereo).has_state() ? id(media_stereo).state : "unknown");
               }
+              status_color = lv_color_hex(error ? 0xFF453A : ((home_playing || stereo_playing) ? 0x5AC8FA : 0x8E8E93));
               break;
+            }
           }
           lv_label_set_text(id(room_status), status.empty() ? "-" : status.c_str());
           lv_obj_set_style_text_color(id(room_status), status_color, 0);
+          if (!id(room_secondary_media_entity).empty()) {
+            lv_obj_clear_flag(id(room_status_icon), LV_OBJ_FLAG_HIDDEN);
+            lv_obj_set_style_text_color(id(room_status_icon), status_color, 0);
+          }
           if (id(selected_room) == 5) {
             bool osc_bad = !id(state_office_oscillation).has_state() || id(state_office_oscillation).state == "unknown" || id(state_office_oscillation).state == "unavailable";
             bool osc_on = !osc_bad && id(state_office_oscillation).state == "on";
@@ -2068,8 +2138,8 @@ script:
             const char *names[] = {"${str_spots}", "${str_human}"};
             id(selected_light_id) = entities[slot]; id(selected_light_name) = names[slot];
           } else if (id(selected_room) == 10 && slot < 3) {
-            const char *entities[] = {"light.hoger_2", "light.vanster_2", "light.ljuskalla_48_4"};
-            const char *names[] = {"${str_ceiling_right}", "${str_ceiling_left}", "${str_hive}"};
+            const char *entities[] = {"light.vanster_2", "light.ljuskalla_48_4", "light.hoger_2"};
+            const char *names[] = {"${str_ceiling_left}", "${str_hive}", "${str_ceiling_right}"};
             id(selected_light_id) = entities[slot]; id(selected_light_name) = names[slot];
           } else if (id(selected_room) == 11) {
             const char *entities[] = {"light.trappan_2", "light.vanster", "light.hoger", "light.lampa_51", "light.lampa_57", "light.baddsoffa"};
@@ -2221,9 +2291,9 @@ script:
               else if (slot == 2) { entity = "switch.garaget_inne"; action = "switch.toggle"; }
               break;
             case 10:
-              if (slot == 0) entity = "light.hoger_2";
-              else if (slot == 1) entity = "light.vanster_2";
-              else if (slot == 2) entity = "light.ljuskalla_48_4";
+              if (slot == 0) entity = "light.vanster_2";
+              else if (slot == 1) entity = "light.ljuskalla_48_4";
+              else if (slot == 2) entity = "light.hoger_2";
               else if (slot == 3) { entity = "switch.corner"; action = "switch.toggle"; }
               else if (slot == 4) { entity = "switch.rfhub_7c2c67b18c28_telldus_remote_3aac000_switch_4"; action = "switch.toggle"; }
               break;
@@ -3302,7 +3372,22 @@ lvgl:
             width: 448
             height: 44
             styles: card
+            on_short_click:
+              - if:
+                  condition: { lambda: 'return !id(room_secondary_media_entity).empty();' }
+                  then:
+                    - homeassistant.service:
+                        service: media_player.media_play_pause
+                        data: { entity_id: !lambda 'return id(room_secondary_media_entity);' }
+            on_long_press:
+              - if:
+                  condition: { lambda: 'return !id(room_secondary_media_entity).empty();' }
+                  then:
+                    - homeassistant.service:
+                        service: media_player.turn_off
+                        data: { entity_id: !lambda 'return id(room_secondary_media_entity);' }
             widgets:
+              - label: { id: room_status_icon, text: "", align: LEFT_MID, x: 10, text_color: 0x3A3A3C, text_font: roboto_18, hidden: true }
               - label: { id: room_status, text: "-", align: CENTER, text_color: 0x8E8E93, text_font: roboto_14, long_mode: DOT, width: 416 }
         - obj:
             id: room_media_button
