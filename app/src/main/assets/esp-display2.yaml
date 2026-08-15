@@ -1545,92 +1545,97 @@ script:
               title = "${str_bedroom}";
               labels[0] = "${str_ceiling_spots}"; labels[1] = "${str_bed}"; labels[2] = "${str_cozy}";
               labels[3] = "${str_cortina}"; labels[4] = "${str_kneippen}"; labels[5] = "${str_fan}";
+              icons[0] = "󱇡"; icons[1] = ""; icons[2] = "󰞏";
               icons[3] = ""; icons[4] = ""; icons[5] = "";
               visible = 6;
               break;
             case 1:
               title = "${str_altan}";
               labels[0] = "${str_left}"; labels[1] = "${str_back_door}"; labels[2] = "${str_right}";
+              icons[0] = "󱨯"; icons[1] = ""; icons[2] = "󱨯";
               visible = 3; awning = true; door = true;
               break;
             case 2:
               title = "${str_bathroom}";
               labels[0] = "${str_ceiling}"; labels[1] = "${str_cabinet}"; labels[2] = "${str_boost}";
-              icons[2] = "";
+              icons[0] = "󰤝"; icons[1] = "󱞟"; icons[2] = "";
               visible = 3;
               break;
             case 3:
               title = "${str_hall}";
               labels[0] = "${str_square}"; labels[1] = "${str_triple}"; labels[2] = "${str_landing}";
               labels[3] = "${str_stairs}"; labels[4] = "${str_wifi}";
-              icons[4] = "";
+              icons[0] = "󰤝"; icons[1] = "󱇡"; icons[2] = "󰣝"; icons[3] = ""; icons[4] = "";
               visible = 5;
               break;
             case 4:
               title = "${str_guestroom}";
               labels[0] = "${str_guest_ceiling}"; labels[1] = "${str_camera}";
-              icons[1] = "";
+              icons[0] = "󱇡"; icons[1] = "";
               visible = 2;
               break;
             case 5:
               title = "${str_office}";
               labels[0] = "${str_ceiling}"; labels[1] = "${str_geekmagic}"; labels[2] = "${str_fan}";
-              icons[1] = ""; icons[2] = "";
+              icons[0] = "󱐞"; icons[1] = ""; icons[2] = "";
               visible = 3;
               break;
             case 6:
               title = "${str_kitchen}";
               labels[0] = "${str_kitchen_counter}"; labels[1] = "${str_kitchen_window}";
               labels[2] = "${str_stove}"; labels[3] = "${str_dining_table}"; labels[4] = "${str_relay}"; labels[5] = "${str_fridge}";
-              icons[5] = "";
+              icons[0] = ""; icons[1] = "󱣝"; icons[2] = "󰤝"; icons[3] = "󱇡"; icons[4] = "󱄇"; icons[5] = "";
               visible = 6;
               break;
             case 7:
               title = "${str_foyer}";
               labels[0] = "${str_ceiling}"; labels[1] = "${str_outside_light}";
+              icons[0] = "󱉓"; icons[1] = "󱀠";
               visible = 2; door = true;
               break;
             case 8:
               title = "${str_guest_wc}";
               labels[0] = "${str_toilet_light}"; labels[1] = "${str_boost}";
-              icons[1] = "";
+              icons[0] = "󰝈"; icons[1] = "";
               visible = 2;
               break;
             case 9:
               title = "${str_entrance}";
               labels[0] = "${str_spots}"; labels[1] = "${str_human}"; labels[2] = "${str_entrance_socket}";
-              icons[2] = "";
+              icons[0] = "󱇡"; icons[1] = "󰋦"; icons[2] = "";
               visible = 3;
               break;
             case 10:
               title = "${str_living}";
               labels[0] = "${str_ceiling_left}"; labels[1] = "${str_hive}";
               labels[2] = "${str_ceiling_right}"; labels[3] = "${str_corner}"; labels[4] = "${str_printer}"; labels[5] = "${str_cube}";
-              icons[3] = "󱝇"; icons[4] = ""; icons[5] = "";
+              icons[0] = "󱐞"; icons[1] = "󱩠"; icons[2] = "󱐞"; icons[3] = "󱝇"; icons[4] = ""; icons[5] = "";
               visible = 6;
               break;
             case 11:
               title = "${str_cinema}";
               labels[0] = "${str_cinema_stairs}"; labels[1] = "${str_screen_left}"; labels[2] = "${str_screen_right}";
               labels[3] = "${str_ceiling_spots_short}"; labels[4] = "${str_up_table}"; labels[5] = "${str_sofa_bed}";
-              icons[5] = "󱝇";
+              icons[0] = "󰝈"; icons[1] = "󰤞"; icons[2] = "󰤞"; icons[3] = "󱇡"; icons[4] = ""; icons[5] = "󱝇";
               visible = 6;
               break;
             case 12:
               title = "${str_laundry}";
               labels[0] = "${str_shower}"; labels[1] = "${str_ironing_board}"; labels[2] = "${str_counter}";
+              icons[0] = "󱞟"; icons[1] = "󱐞"; icons[2] = "󱐞";
               visible = 3;
               break;
             case 13:
               title = "${str_hobby}";
               labels[0] = "${str_hobby_ceiling}";
+              icons[0] = "󱐞";
               visible = 1; door = true;
               break;
             case 14:
               title = "${str_garage}";
               labels[0] = "${str_garage_door}"; labels[1] = "${str_outdoor_socket}";
               labels[2] = "${str_pax}"; labels[3] = "${str_wifi}";
-              icons[1] = ""; icons[2] = ""; icons[3] = "";
+              icons[0] = "󱁑"; icons[1] = ""; icons[2] = ""; icons[3] = "";
               visible = 4; door = true;
               break;
           }
