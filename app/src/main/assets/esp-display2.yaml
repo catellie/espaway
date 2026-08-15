@@ -670,7 +670,7 @@ touchscreen:
     id: touch
     i2c_id: i2c_bus
     on_touch:
-      - lambda: id(last_touch_ms) = millis();
+      - lambda: 'id(last_touch_ms) = millis(); id(category_swipe_handled) = false;'
       - if:
           condition:
             lambda: return id(screen_off);
@@ -680,6 +680,8 @@ touchscreen:
             - lvgl.resume:
             - lvgl.page.show: page_home
             - light.turn_on: { id: backlight, brightness: 100% }
+    on_release:
+      - lambda: 'id(category_swipe_handled) = false;'
 
 output:
   - platform: ledc
@@ -766,6 +768,7 @@ globals:
   - { id: category_page, type: int, restore_value: no, initial_value: "0" }
   - { id: category_kind, type: int, restore_value: no, initial_value: "0" }
   - { id: category_active, type: bool, restore_value: no, initial_value: "false" }
+  - { id: category_swipe_handled, type: bool, restore_value: no, initial_value: "false" }
   - { id: light_return_category, type: bool, restore_value: no, initial_value: "false" }
   - { id: selected_light_id, type: std::string, restore_value: no, initial_value: '""' }
   - { id: selected_light_name, type: std::string, restore_value: no, initial_value: '""' }
@@ -1141,17 +1144,17 @@ font:
     id: roboto_12
     size: 12
     bpp: 4
-    glyphs: ' !"%&''()+-.,:/<[]°·–—0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyzåäöÅÄÖéÉ'
+    glyphs: ' !"%&''()+-.,:/<?[]°·–—0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyzåäöÅÄÖéÉ'
   - file: "gfonts://Roboto"
     id: roboto_14
     size: 14
     bpp: 4
-    glyphs: ' !"%&''()+-.,:/<[]°·–—0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyzåäöÅÄÖéÉ'
+    glyphs: ' !"%&''()+-.,:/<?[]°·–—0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyzåäöÅÄÖéÉ'
   - file: "gfonts://Roboto"
     id: roboto_18
     size: 18
     bpp: 4
-    glyphs: ' !"%&''()+-.,:/<[]°·–—0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyzåäöÅÄÖéÉ'
+    glyphs: ' !"%&''()+-.,:/<?[]°·–—0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyzåäöÅÄÖéÉ'
     extras:
       - file: "https://github.com/FortAwesome/Font-Awesome/raw/master/webfonts/fa-solid-900.ttf"
         glyphs: ""
@@ -1161,17 +1164,17 @@ font:
     id: roboto_24
     size: 24
     bpp: 4
-    glyphs: ' !"%&''()+-.,:/<[]°·–—0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyzåäöÅÄÖéÉ'
+    glyphs: ' !"%&''()+-.,:/<?[]°·–—0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyzåäöÅÄÖéÉ'
     extras:
       - file: "https://github.com/FortAwesome/Font-Awesome/raw/master/webfonts/fa-solid-900.ttf"
-        glyphs: ""
+        glyphs: ""
       - file: "https://cdn.jsdelivr.net/npm/@mdi/font@7.4.47/fonts/materialdesignicons-webfont.ttf"
         glyphs: "󱢊󰞏󱝇󰤝󰤞󰋦󱇡󱐞󰣝󱣝󰝈󱁑󱩠󱞟󱄇󱨯󱀠󱉓"
   - file: "gfonts://Roboto"
     id: roboto_28
     size: 28
     bpp: 4
-    glyphs: ' !"%&''()+-.,:/<[]°·–—0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyzåäöÅÄÖéÉ'
+    glyphs: ' !"%&''()+-.,:/<?[]°·–—0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyzåäöÅÄÖéÉ'
 
 script:
   - id: wake_home
@@ -1474,7 +1477,9 @@ script:
                               (seconds < 3600 ? str_sprintf("%dm", seconds / 60) :
                               (seconds < 86400 ? str_sprintf("%dh", seconds / 3600) : str_sprintf("%dd", seconds / 86400)));
             postbox_summary = std::string(flap_time >= door_time ? "${str_flap}" : "${str_door}") + " · " + age;
-            lv_label_set_text(id(home_postbox_icon), flap_time >= door_time ? "" : "");
+            const char *postbox_icon = flap_time >= door_time ? "" : "";
+            lv_label_set_text(id(home_postbox_icon), postbox_icon);
+            lv_label_set_text(id(menu_postbox_icon), postbox_icon);
             lv_label_set_text(id(home_postbox_age), age.c_str());
             lv_obj_clear_flag(id(home_postbox_badge), LV_OBJ_FLAG_HIDDEN);
           } else {
@@ -2558,9 +2563,9 @@ script:
           lv_label_set_text(id(category_label_1), (std::string("${str_flap}: ") + (id(state_postbox_flap).has_state() ? relative(id(state_postbox_flap).state) : "?")).c_str());
           lv_label_set_text(id(category_label_2), (std::string("${str_door}: ") + (id(state_postbox_door).has_state() ? relative(id(state_postbox_door).state) : "?")).c_str());
           lv_label_set_text(id(category_icon_1), "");
-          lv_label_set_text(id(category_icon_2), "");
-          lv_obj_set_style_text_color(id(category_icon_1), lv_color_hex(0xBF5AF2), 0);
-          lv_obj_set_style_text_color(id(category_icon_2), lv_color_hex(0xBF5AF2), 0);
+          lv_label_set_text(id(category_icon_2), "");
+          lv_obj_set_style_text_color(id(category_icon_1), lv_color_hex(0xC8B89A), 0);
+          lv_obj_set_style_text_color(id(category_icon_2), lv_color_hex(0xC8B89A), 0);
           lv_label_set_text(id(category_page_number), "1 / 1");
           lv_obj_add_state(id(category_previous), LV_STATE_DISABLED);
           lv_obj_add_state(id(category_next), LV_STATE_DISABLED);
@@ -2718,16 +2723,18 @@ script:
   - id: activate_category_light
     parameters: { slot: int }
     then:
-      - lambda: |-
-          if (id(category_kind) != 0) return;
-          const int rooms[] = {0,0,0, 1,1,1, 2,2, 3,3,3,3, 4, 5, 6,6,6,6,6, 7,7, 8, 9,9, 10,10,10, 11,11,11,11,11,11, 12,12,12, 13, 14};
-          const int slots[] = {0,1,2, 0,1,2, 0,1, 0,1,2,3, 0, 0, 0,1,2,3,4, 0,1, 0, 0,1, 0,1,2, 0,1,2,3,4,5, 0,1,2, 0, 0};
-          const int item = id(category_page) * 8 + slot;
-          if (item < 0 || item >= 38) return;
-          id(selected_room) = rooms[item];
-          id(activate_room_slot).execute(slots[item]);
-      - delay: 300ms
-      - script.execute: render_lights
+      - if:
+          condition: { lambda: 'return id(category_kind) == 0;' }
+          then:
+            - lambda: |-
+                const int rooms[] = {0,0,0, 1,1,1, 2,2, 3,3,3,3, 4, 5, 6,6,6,6,6, 7,7, 8, 9,9, 10,10,10, 11,11,11,11,11,11, 12,12,12, 13, 14};
+                const int slots[] = {0,1,2, 0,1,2, 0,1, 0,1,2,3, 0, 0, 0,1,2,3,4, 0,1, 0, 0,1, 0,1,2, 0,1,2,3,4,5, 0,1,2, 0, 0};
+                const int item = id(category_page) * 8 + slot;
+                if (item < 0 || item >= 38) return;
+                id(selected_room) = rooms[item];
+                id(activate_room_slot).execute(slots[item]);
+            - delay: 300ms
+            - script.execute: render_lights
 
   - id: open_category_light
     parameters: { slot: int }
@@ -3114,7 +3121,7 @@ lvgl:
             pressed: { bg_color: 0x2C2C2E }
             on_press: { then: [lambda: 'id(category_kind) = 5; id(category_page) = 0; id(category_active) = true;', script.execute: render_category, lvgl.page.show: page_category] }
             widgets:
-              - label: { text: "", x: 18, align: LEFT_MID, text_color: 0xBF5AF2, text_font: roboto_24 }
+              - label: { id: menu_postbox_icon, text: "", x: 18, align: LEFT_MID, text_color: 0xC8B89A, text_font: roboto_24 }
               - label: { text: "${str_postbox}", x: 60, align: LEFT_MID, text_color: 0xFFFFFF, text_font: roboto_18 }
               - label: { id: menu_postbox_summary, text: "-", x: -18, align: RIGHT_MID, text_color: 0x8E8E93, text_font: roboto_14 }
 
@@ -3122,24 +3129,38 @@ lvgl:
       bg_color: 0x000000
       on_swipe_left:
         then:
-          - lambda: |-
-              int last = id(category_kind) == 1 ? 2 : (id(category_kind) == 4 ? 1 : (id(category_kind) == 0 ? 4 : 0));
-              if (id(category_page) < last) id(category_page)++;
-          - script.execute: render_category
+          - if:
+              condition:
+                lambda: |-
+                  int last = id(category_kind) == 1 ? 2 : (id(category_kind) == 4 ? 1 : (id(category_kind) == 0 ? 4 : 0));
+                  return !id(category_swipe_handled) && id(category_page) < last;
+              then:
+                - lambda: 'id(category_swipe_handled) = true; id(category_page)++;'
+                - script.execute: render_category
       on_swipe_right:
         then:
-          - lambda: 'if (id(category_page) > 0) id(category_page)--;'
-          - script.execute: render_category
+          - if:
+              condition: { lambda: 'return !id(category_swipe_handled) && id(category_page) > 0;' }
+              then:
+                - lambda: 'id(category_swipe_handled) = true; id(category_page)--;'
+                - script.execute: render_category
       on_swipe_up:
         then:
-          - lambda: |-
-              int last = id(category_kind) == 1 ? 2 : (id(category_kind) == 4 ? 1 : (id(category_kind) == 0 ? 4 : 0));
-              if (id(category_page) < last) id(category_page)++;
-          - script.execute: render_category
+          - if:
+              condition:
+                lambda: |-
+                  int last = id(category_kind) == 1 ? 2 : (id(category_kind) == 4 ? 1 : (id(category_kind) == 0 ? 4 : 0));
+                  return !id(category_swipe_handled) && id(category_page) < last;
+              then:
+                - lambda: 'id(category_swipe_handled) = true; id(category_page)++;'
+                - script.execute: render_category
       on_swipe_down:
         then:
-          - lambda: 'if (id(category_page) > 0) id(category_page)--;'
-          - script.execute: render_category
+          - if:
+              condition: { lambda: 'return !id(category_swipe_handled) && id(category_page) > 0;' }
+              then:
+                - lambda: 'id(category_swipe_handled) = true; id(category_page)--;'
+                - script.execute: render_category
       widgets:
         - obj: { x: 12, y: 10, width: 40, height: 40, styles: back, on_press: { then: [lambda: 'id(category_active) = false;', lvgl.page.show: page_menu] }, widgets: [{ label: { text: "<", align: CENTER, text_color: 0x30D158, text_font: roboto_24 } }] }
         - label: { id: category_title, text: "${str_lights}", align: TOP_MID, y: 14, text_color: 0xFFFFFF, text_font: roboto_28 }
