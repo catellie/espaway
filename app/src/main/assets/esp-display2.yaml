@@ -1545,14 +1545,14 @@ script:
               title = "${str_bedroom}";
               labels[0] = "${str_ceiling_spots}"; labels[1] = "${str_bed}"; labels[2] = "${str_cozy}";
               labels[3] = "${str_cortina}"; labels[4] = "${str_kneippen}"; labels[5] = "${str_fan}";
-              icons[0] = "󱇡"; icons[1] = ""; icons[2] = "󰞏";
+              icons[0] = "󱇡"; icons[1] = "󱁑"; icons[2] = "󰞏";
               icons[3] = ""; icons[4] = ""; icons[5] = "";
               visible = 6;
               break;
             case 1:
               title = "${str_altan}";
               labels[0] = "${str_left}"; labels[1] = "${str_back_door}"; labels[2] = "${str_right}";
-              icons[0] = "󱨯"; icons[1] = ""; icons[2] = "󱨯";
+              icons[0] = "󱨯"; icons[1] = "󱁑"; icons[2] = "󱨯";
               visible = 3; awning = true; door = true;
               break;
             case 2:
@@ -1565,7 +1565,7 @@ script:
               title = "${str_hall}";
               labels[0] = "${str_square}"; labels[1] = "${str_triple}"; labels[2] = "${str_landing}";
               labels[3] = "${str_stairs}"; labels[4] = "${str_wifi}";
-              icons[0] = "󰤝"; icons[1] = "󱇡"; icons[2] = "󰣝"; icons[3] = ""; icons[4] = "";
+              icons[0] = "󰤝"; icons[1] = "󱇡"; icons[2] = "󰣝"; icons[3] = "󱁑"; icons[4] = "";
               visible = 5;
               break;
             case 4:
@@ -1584,7 +1584,7 @@ script:
               title = "${str_kitchen}";
               labels[0] = "${str_kitchen_counter}"; labels[1] = "${str_kitchen_window}";
               labels[2] = "${str_stove}"; labels[3] = "${str_dining_table}"; labels[4] = "${str_relay}"; labels[5] = "${str_fridge}";
-              icons[0] = ""; icons[1] = "󱣝"; icons[2] = "󰤝"; icons[3] = "󱇡"; icons[4] = "󱄇"; icons[5] = "";
+              icons[0] = "󱁑"; icons[1] = "󱣝"; icons[2] = "󰤝"; icons[3] = "󱇡"; icons[4] = "󱄇"; icons[5] = "";
               visible = 6;
               break;
             case 7:
@@ -1635,7 +1635,7 @@ script:
               title = "${str_garage}";
               labels[0] = "${str_garage_door}"; labels[1] = "${str_outdoor_socket}";
               labels[2] = "${str_pax}"; labels[3] = "${str_wifi}";
-              icons[0] = "󱁑"; icons[1] = ""; icons[2] = ""; icons[3] = "";
+              icons[0] = "󱁑"; icons[1] = "󱄇"; icons[2] = ""; icons[3] = "";
               visible = 4; door = true;
               break;
           }
@@ -2367,12 +2367,12 @@ script:
             "${str_laundry}", "${str_laundry}", "${str_laundry}", "${str_hobby}", "${str_garage}"
           };
           const char *light_icons[] = {
-            "󱇡", "", "󰞏",
-            "󱨯", "", "󱨯",
+            "󱇡", "󱁑", "󰞏",
+            "󱨯", "󱁑", "󱨯",
             "󰤝", "󱞟",
-            "󰤝", "󱇡", "󰣝", "",
+            "󰤝", "󱇡", "󰣝", "󱁑",
             "󱇡", "󱐞",
-            "", "󱣝", "󰤝", "󱇡", "󱄇",
+            "󱁑", "󱣝", "󰤝", "󱇡", "󱄇",
             "󱉓", "󱀠", "󰝈",
             "󱇡", "󰋦",
             "󱐞", "󱐞", "󱩠",
