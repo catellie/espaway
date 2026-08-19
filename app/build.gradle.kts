@@ -138,18 +138,18 @@ dependencies {
     implementation("androidx.appcompat:appcompat:1.7.1")
     implementation("androidx.lifecycle:lifecycle-viewmodel-ktx:2.10.0")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.10.0")
-    implementation("com.google.android.material:material:1.13.0")
+    implementation("com.google.android.material:material:1.14.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
     implementation("com.squareup.okhttp3:okhttp:5.3.2")
-    implementation("org.json:json:20251224")
+    implementation("org.json:json:20260814")
     implementation("androidx.security:security-crypto:1.1.0")
-    implementation("com.google.crypto.tink:tink-android:1.21.0")
-    implementation("androidx.constraintlayout:constraintlayout:2.2.1")
+    implementation("com.google.crypto.tink:tink-android:1.23.0")
+    implementation("androidx.constraintlayout:constraintlayout:2.2.2")
     implementation("org.yaml:snakeyaml:2.6")
     testImplementation(kotlin("test"))
 
     // Firebase BOM pins compatible versions across all Firebase deps. Only
     // Crashlytics is used today; adding Analytics later is a single-line add.
-    implementation(platform("com.google.firebase:firebase-bom:34.12.0"))
+    implementation(platform("com.google.firebase:firebase-bom:34.17.0"))
     implementation("com.google.firebase:firebase-crashlytics")
 }
