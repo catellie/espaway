@@ -91,6 +91,12 @@ class PanelViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun onAppForegrounded() {
+        if (_connectionMode.value == ConnectionMode.HA_WEBSOCKET) {
+            wsClient.onAppForegrounded()
+        }
+    }
+
     fun connectEsp() {
         val host = settings.espHost
         val key = settings.espEncryptionKey

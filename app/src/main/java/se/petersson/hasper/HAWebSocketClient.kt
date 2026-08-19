@@ -19,6 +19,7 @@ class HAWebSocketClient(
         private const val TAG = "ESPAway-WS"
         private const val INITIAL_BACKOFF_MS = 1000L
         private const val MAX_BACKOFF_MS = 30000L
+        private const val FOREGROUND_HEALTH_TIMEOUT_MS = 5000L
     }
 
     data class EntityState(
@@ -51,10 +52,13 @@ class HAWebSocketClient(
     val events: SharedFlow<EntityState> = _events
 
     private val msgId = AtomicInteger(1)
+    private val connectionGeneration = AtomicInteger(0)
+    private val statesRevision = AtomicInteger(0)
     private var webSocket: WebSocket? = null
     private var host: String = ""
     private var token: String = ""
     private var reconnectJob: Job? = null
+    private var foregroundHealthJob: Job? = null
     private var shouldReconnect = true
     // Persists across reconnect attempts so backoff actually compounds when
     // failures keep happening (e.g. phone offline). Reset to INITIAL_BACKOFF_MS
@@ -76,8 +80,11 @@ class HAWebSocketClient(
     fun disconnect() {
         shouldReconnect = false
         reconnectJob?.cancel()
-        webSocket?.close(1000, "App closing")
+        foregroundHealthJob?.cancel()
+        connectionGeneration.incrementAndGet()
+        val socket = webSocket
         webSocket = null
+        socket?.close(1000, "App closing")
         _connectionState.value = ConnectionState.Disconnected
         _statesLoaded.value = false
     }
@@ -116,11 +123,42 @@ class HAWebSocketClient(
      */
     fun onNetworkAvailable() {
         if (!shouldReconnect || host.isBlank() || token.isBlank()) return
-        if (_connectionState.value is ConnectionState.Connected) return
+        if (_connectionState.value is ConnectionState.Connected ||
+            _connectionState.value is ConnectionState.Connecting ||
+            _connectionState.value is ConnectionState.Authenticating
+        ) return
         Log.i(TAG, "Network available — cancelling backoff and reconnecting now")
         reconnectJob?.cancel()
         reconnectBackoff = INITIAL_BACKOFF_MS
         doConnect()
+    }
+
+    fun onAppForegrounded() {
+        if (!shouldReconnect || host.isBlank() || token.isBlank()) return
+        reconnectBackoff = INITIAL_BACKOFF_MS
+        reconnectJob?.cancel()
+        foregroundHealthJob?.cancel()
+
+        when (_connectionState.value) {
+            is ConnectionState.Connected -> {
+                val revision = statesRevision.get()
+                _statesLoaded.value = false
+                if (!fetchAllStates()) {
+                    Log.i(TAG, "Foreground state refresh could not be sent — reconnecting")
+                    doConnect()
+                    return
+                }
+                Log.i(TAG, "Foreground state refresh requested")
+                scheduleForegroundHealthCheck(revision)
+            }
+            is ConnectionState.Connecting,
+            is ConnectionState.Authenticating -> scheduleForegroundHealthCheck(statesRevision.get())
+            is ConnectionState.Disconnected,
+            is ConnectionState.Error -> {
+                Log.i(TAG, "Foregrounded while offline — reconnecting now")
+                doConnect()
+            }
+        }
     }
 
     /**
@@ -132,8 +170,11 @@ class HAWebSocketClient(
     fun onNetworkLost() {
         Log.i(TAG, "Network lost — halting reconnect loop")
         reconnectJob?.cancel()
-        webSocket?.cancel()
+        foregroundHealthJob?.cancel()
+        connectionGeneration.incrementAndGet()
+        val socket = webSocket
         webSocket = null
+        socket?.cancel()
         _connectionState.value = ConnectionState.Error("No network")
         _statesLoaded.value = false
     }
@@ -150,8 +191,14 @@ class HAWebSocketClient(
     }
 
     private fun doConnect() {
+        reconnectJob?.cancel()
+        foregroundHealthJob?.cancel()
         _connectionState.value = ConnectionState.Connecting
         _statesLoaded.value = false
+
+        val generation = connectionGeneration.incrementAndGet()
+        webSocket?.cancel()
+        webSocket = null
 
         val scheme = if (host.startsWith("https")) "wss" else "ws"
         val cleanHost = host.removePrefix("https://").removePrefix("http://").trimEnd('/')
@@ -160,7 +207,18 @@ class HAWebSocketClient(
         Log.i(TAG, "Connecting to $url")
 
         val request = Request.Builder().url(url).build()
-        webSocket = client.newWebSocket(request, Listener())
+        webSocket = client.newWebSocket(request, Listener(generation))
+    }
+
+    private fun scheduleForegroundHealthCheck(revision: Int) {
+        foregroundHealthJob = scope.launch {
+            delay(FOREGROUND_HEALTH_TIMEOUT_MS)
+            if (shouldReconnect && statesRevision.get() == revision) {
+                Log.w(TAG, "No fresh HA state response after foregrounding — reconnecting")
+                foregroundHealthJob = null
+                doConnect()
+            }
+        }
     }
 
     private fun scheduleReconnect() {
@@ -175,6 +233,7 @@ class HAWebSocketClient(
             // reset this back to INITIAL_BACKOFF_MS in handleMessage.
             reconnectBackoff = (reconnectBackoff * 2).coerceAtMost(MAX_BACKOFF_MS)
             if (shouldReconnect && isActive) {
+                reconnectJob = null
                 doConnect()
             }
         }
@@ -218,13 +277,13 @@ class HAWebSocketClient(
         webSocket?.send(msg.toString())
     }
 
-    private fun fetchAllStates() {
+    private fun fetchAllStates(): Boolean {
         val id = msgId.getAndIncrement()
         val msg = JSONObject().apply {
             put("id", id)
             put("type", "get_states")
         }
-        webSocket?.send(msg.toString())
+        return webSocket?.send(msg.toString()) == true
     }
 
     private fun handleResult(json: JSONObject) {
@@ -245,6 +304,8 @@ class HAWebSocketClient(
                 )
             }
             _entityStates.value = states
+            statesRevision.incrementAndGet()
+            foregroundHealthJob?.cancel()
             _statesLoaded.value = true
             Log.i(TAG, "Loaded ${states.size} entity states")
         }
@@ -286,21 +347,27 @@ class HAWebSocketClient(
         return map
     }
 
-    private inner class Listener : WebSocketListener() {
+    private inner class Listener(private val generation: Int) : WebSocketListener() {
+        private fun isCurrent() = generation == connectionGeneration.get()
+
         override fun onOpen(webSocket: WebSocket, response: Response) {
+            if (!isCurrent()) return
             Log.i(TAG, "WebSocket opened")
         }
 
         override fun onMessage(webSocket: WebSocket, text: String) {
+            if (!isCurrent()) return
             handleMessage(text)
         }
 
         override fun onClosing(webSocket: WebSocket, code: Int, reason: String) {
+            if (!isCurrent()) return
             Log.i(TAG, "WebSocket closing: $code $reason")
             webSocket.close(1000, null)
         }
 
         override fun onClosed(webSocket: WebSocket, code: Int, reason: String) {
+            if (!isCurrent()) return
             Log.i(TAG, "WebSocket closed: $code $reason")
             this@HAWebSocketClient.webSocket = null
             _connectionState.value = ConnectionState.Disconnected
@@ -309,6 +376,7 @@ class HAWebSocketClient(
         }
 
         override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
+            if (!isCurrent()) return
             Log.e(TAG, "WebSocket failure: ${t.message}")
             this@HAWebSocketClient.webSocket = null
             _connectionState.value = ConnectionState.Error(t.message ?: "Connection failed")

@@ -56,6 +56,7 @@ class MainActivity : AppCompatActivity() {
     private var historyJob: Job? = null
     private var displayLambdaParser: DisplayLambdaParser? = null
     private var activeHistoryParser: DisplayLambdaParser? = null
+    private var hasPaused = false
     private val historyRunnable = object : Runnable {
         override fun run() {
             refreshDisplayHistory()
@@ -467,6 +468,10 @@ class MainActivity : AppCompatActivity() {
             }
             clockRunnable.run()
             startDisplayHistory()
+            if (hasPaused && !viewModel.isDemoMode) {
+                viewModel.onAppForegrounded()
+            }
+            hasPaused = false
         }
     }
 
@@ -487,6 +492,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onPause() {
         super.onPause()
+        hasPaused = true
         clockHandler.removeCallbacks(clockRunnable)
         stopDisplayHistory()
         if (::binding.isInitialized) {
