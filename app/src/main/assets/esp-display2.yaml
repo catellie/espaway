@@ -113,6 +113,7 @@ substitutions:
   str_average: "Average"
   str_maximum: "Maximum"
   str_price: "Price"
+  str_cost: "Cost"
   str_month: "Month"
   str_hour: "This hour"
   str_consumption: "Consumption"
@@ -125,6 +126,9 @@ substitutions:
   str_fan_humidity: "Humidity"
   str_fan_boost: "Boost"
   str_cube: "Cube"
+  str_neighbourhood_tire: "Latest tyre"
+  str_neighbourhood_tire_count: "Tyres / hour"
+  str_no_tire_history: "No saved tyre readings"
   str_scene: "Scene"
   str_scenes: "Scenes"
   str_group: "Group"
@@ -133,6 +137,7 @@ substitutions:
 # Parsed by ESPAway. ESPHome ignores this comment block.
 # hasper:
 #   schema_version: 2
+#   language: sv
 #   profile: comfortable
 #   profiles:
 #     comfortable: { width: 480, content_height: 480, margin: 12, columns: 2, tile_height: 72, font_scale: 1.0 }
@@ -181,6 +186,7 @@ substitutions:
 #     counter: "Counter"
 #     hobby_ceiling: "Ceiling"
 #     garage_door: "Garage door"
+#     garage_contact: "Garage door contact"
 #     outdoor_socket: "Outdoor socket"
 #     pax: "Pax"
 #     wifi: "Wi-Fi"
@@ -188,20 +194,58 @@ substitutions:
 #     back_door: "Back door"
 #     patio_right: "Right"
 #     awning: "Awning"
+#     bathroom_ceiling: "Ceiling"
+#     bathroom_cabinet: "Cabinet"
+#     printer: "Printer"
+#     pressure: "Pressure"
+#     toothbrush: "Toothbrush"
+#     fridge: "Fridge"
+#     fridge_door: "Door"
+#     postbox_status: "Postbox"
+#     oscillation: "Oscillation"
+#     speed: "Speed"
+#     cube: "Cube"
 #   cover_actions: { open: "IN", stop: "STOP", close: "OUT" }
+#   display_strings: { home: "Home", menu: "Devices", alarm_armed: "Armed", alarm_disarmed: "Off", nothing_playing: "Nothing playing", paused: "paused", power: "Power", cost: "Cost", flap: "Flap", door: "Door", group: "Group" }
+#   cube_mapping:
+#     1: { room: "Vardag", page: page_room_living }
+#     2: { room: "Kök", page: page_room_kitchen }
+#     3: { room: "Farstu", page: page_room_foyer }
+#     4: { room: "Entre", page: page_room_entrance }
+#     5: { room: "Hall", page: page_room_hall }
+#     6: { room: "Altan", page: page_room_altan }
+#   postbox_labels: { lucka: "Lucka", dorr: "Dörr" }
+#   overview:
+#     alarm: alarm_control_panel.partition1
+#     energy_power: sensor.tibber_pulse_kneippen_power
+#     energy_average: sensor.tibber_pulse_kneippen_average_power
+#     energy_maximum: sensor.tibber_pulse_kneippen_max_power
+#     energy_price: sensor.kneippen_electricity_price
+#     energy_month: sensor.kneippen_monthly_cost
+#     energy_hour: sensor.tibber_pulse_kneippen_accumulated_consumption_current_hour
+#     energy_consumption: sensor.tibber_pulse_kneippen_accumulated_consumption
+#     energy_cost: sensor.tibber_pulse_kneippen_accumulated_cost
+#     energy_phases: [sensor.tibber_pulse_kneippen_current_l1, sensor.tibber_pulse_kneippen_current_l2, sensor.tibber_pulse_kneippen_current_l3]
+#     heating: climate.ngenic_tune_kneippgatan_3
+#     postbox: [sensor.postladans_lucka, sensor.postladans_dorr]
+#     media: [media_player.stereo, media_player.vardagsrum_2, media_player.vardagsrum_home, media_player.tvn_i_koket_3, media_player.nest, media_player.clock, media_player.gastrum, media_player.top_point, media_player.entre, media_player.pixel_tablet, media_player.kok_point, media_player.bio, media_player.kallare, media_player.marantz_sr5015, media_player.kontor_mini, media_player.garage_point]
 #   rooms:
 #     - key: bedroom
 #       section: upstairs
-#       icon: ""
+#       icon: "󰿒"
 #       temperature: sensor.8003_temperature
 #       humidity: sensor.8003_humidity
 #       controls:
-#         - { key: ceiling_spots, type: light, entity: light.takspottar }
-#         - { key: bed, type: light, entity: light.sang }
-#         - { key: cozy, type: light, entity: light.mys }
-#         - { key: cortina, type: climate, entity: climate.ac_cortina_silent_12k_wifi }
-#         - { key: kneippen, type: switch, entity: switch.outlet_2 }
-#         - { key: fan, type: fan, entity: fan.smart_kontakt_5 }
+#         - { key: ceiling_spots, type: light, icon: "󱇡", entity: light.takspottar, group: true }
+#         - { key: bed, type: light, icon: "󱁑", entity: light.sang }
+#         - { key: cozy, type: light, icon: "󰞏", entity: light.mys }
+#         - { key: cortina, type: climate, icon: "", entity: climate.ac_cortina_silent_12k_wifi }
+#         - { key: kneippen, type: switch, icon: "󱄇", entity: switch.outlet_2 }
+#         - { key: fan, type: fan, icon: "", entity: fan.smart_kontakt_5 }
+#       media:
+#         - { key: bedroom_media, name: "Clock", type: media, icon: "", entity: media_player.clock }
+#       specials:
+#         - { key: pressure, icon: "", entities: [sensor.8003_pressure, sensor.nexus_th_temp, sensor.nexus_th_hum, sensor.bresser_3ch_temp], type_hints: [pressure, temperature, humidity, temperature], format: "bedroom_environment" }
 #     - key: bathroom
 #       section: upstairs
 #       icon: ""
@@ -209,26 +253,43 @@ substitutions:
 #       humidity: sensor.0xa4c1380780f4cd70_humidity
 #       presence: binary_sensor.presence_badrum_lt
 #       controls:
-#         - { key: bathroom_ceiling, type: light, entity: light.ljuskalla_48_5 }
-#         - { key: bathroom_cabinet, type: light, entity: light.lampa_56 }
+#         - { key: bathroom_ceiling, type: light, icon: "󰤝", entity: light.ljuskalla_48_5 }
+#         - { key: bathroom_cabinet, type: light, icon: "󱞟", entity: light.lampa_56 }
+#         - { key: boost, type: switch, icon: "", entity: switch.bad_boostmode }
+#       media:
+#         - { key: bathroom_media, name: "Mini", type: media, icon: "", entity: media_player.gastrum }
+#       specials:
+#         - { key: fan, icon: "", entities: [sensor.bad_state, sensor.bad_rpm], type_hints: [pax_state, rpm] }
+#         - { key: toothbrush, icon: "", entities: [sensor.io_series_6_7_5fd0_toothbrush_state, input_datetime.senaste_borstning], type_hints: [toothbrush, timestamp] }
+#       scenes:
+#         - { key: bathroom_need, name: "Bad Nödig", entity: scene.bad_nodig, role: "on" }
+#         - { key: bathroom_off, name: "Onödig", entity: scene.onodig, role: "off" }
 #     - key: hall
 #       section: upstairs
-#       icon: ""
+#       icon: "󰓍"
 #       presence: binary_sensor.overvaning
+#       smoke: [binary_sensor.overvaning_rokdetektor]
 #       controls:
-#         - { key: square, type: light, entity: light.kvadrat }
-#         - { key: triple, type: light, entity: light.trippel }
-#         - { key: landing, type: light, entity: light.lightbulb }
-#         - { key: stairs, type: light, entity: light.trappa_upp }
+#         - { key: square, type: light, icon: "󰤝", entity: light.kvadrat, group: true }
+#         - { key: triple, type: light, icon: "󱇡", entity: light.trippel, group: true }
+#         - { key: landing, type: light, icon: "󰣝", entity: light.lightbulb }
+#         - { key: stairs, type: light, icon: "󱁑", entity: light.trappa_upp }
+#         - { key: wifi, type: switch, icon: "", entity: switch.rfhub_7c2c67b18c28_telldus_remote_3aac000_switch_3 }
+#       media:
+#         - { key: hall_media, name: "Top Point", type: media, icon: "", entity: media_player.top_point }
+#       scenes:
+#         - { key: hall_off, name: "Hall av", entity: scene.hall_av, role: "off" }
 #     - key: guestroom
 #       section: upstairs
-#       icon: ""
+#       icon: "󱁭"
 #       temperature: sensor.0xa4c138e7e6ba806c_temperature
 #       humidity: sensor.0xa4c138e7e6ba806c_humidity
 #       presence: binary_sensor.sensor_2
 #       controls:
-#         - { key: guest_ceiling, type: light, entity: light.gasttak }
-#         - { key: camera, type: switch, entity: switch.cam }
+#         - { key: guest_ceiling, type: light, icon: "󱇡", entity: light.gasttak, group: true }
+#         - { key: camera, type: switch, icon: "", entity: switch.cam }
+#       media:
+#         - { key: guest_media, name: "Entre", type: media, icon: "", entity: media_player.entre }
 #     - key: office
 #       section: upstairs
 #       icon: "󱈹"
@@ -236,9 +297,17 @@ substitutions:
 #       humidity: sensor.luftsensor_humidity_sensor
 #       presence: binary_sensor.presence_kontor_lt
 #       controls:
-#         - { key: office_ceiling, type: light, entity: light.tak }
-#         - { key: geekmagic, type: switch, entity: switch.geekmagic_s3_backlight }
-#         - { key: fan, type: fan, entity: fan.cleverio_af_f100 }
+#         - { key: office_ceiling, type: light, icon: "󱐞", entity: light.tak, group: true }
+#         - { key: geekmagic, type: switch, icon: "", entity: switch.geekmagic_s3_backlight }
+#         - { key: fan, type: fan, icon: "", entity: fan.cleverio_af_f100 }
+#       media:
+#         - { key: office_media, name: "Nest", type: media, icon: "", entity: media_player.nest }
+#       specials:
+#         - { key: oscillation, icon: "󱲑", entities: [switch.kontor_fan_oscillation], format: "%s", action_entity: switch.kontor_fan_oscillation, action_service: toggle }
+#         - { key: speed, icon: "󰓅", entities: [select.kontorsflakt_wind_speed], format: "%s" }
+#       scenes:
+#         - { key: work_home, name: "Jobba hemma", entity: scene.jobba_hemma, role: "on" }
+#         - { key: off_work, name: "Ledig", entity: scene.ledig, role: "off" }
 #     - key: kitchen
 #       section: ground_floor
 #       icon: ""
@@ -246,17 +315,31 @@ substitutions:
 #       humidity: sensor.0xa4c13825cb069ba6_humidity
 #       presence: binary_sensor.presence_kok_lt
 #       controls:
-#         - { key: kitchen_counter, type: light, entity: light.koksbank }
-#         - { key: kitchen_window, type: light, entity: light.koksfonster }
-#         - { key: stove, type: light, entity: light.over_spisen }
-#         - { key: dining_table, type: light, entity: light.bord }
-#         - { key: relay, type: light, entity: light.rela }
+#         - { key: kitchen_counter, type: light, icon: "󱁑", entity: light.koksbank }
+#         - { key: kitchen_window, type: light, icon: "󱣝", entity: light.koksfonster }
+#         - { key: stove, type: light, icon: "󰤝", entity: light.over_spisen }
+#         - { key: dining_table, type: light, icon: "󱇡", entity: light.bord, group: true }
+#         - { key: relay, type: light, icon: "󱄇", entity: light.rela }
+#       media:
+#         - { key: kitchen_tv, name: "TV", type: media, icon: "", entity: media_player.tvn_i_koket_3 }
+#         - { key: kitchen_tablet, name: "Pixel Tablet", type: media, icon: "", entity: media_player.pixel_tablet }
+#         - { key: kitchen_stereo, name: "Stereo", type: media, icon: "", entity: media_player.stereo }
+#       specials:
+#         - { key: fridge, icon: "", entities: [sensor.kylskap_fridge_temp, sensor.kylskap_freezer_temp], type_hints: [temperature, temperature] }
+#         - { key: fridge_door, icon: "", entities: [binary_sensor.kylskap_door_open], type_hints: [door] }
+#       scenes:
+#         - { key: kitchen_off, name: "Släck köket", entity: scene.slack_koket, role: "off" }
 #     - key: foyer
 #       section: ground_floor
 #       icon: ""
+#       doors: [binary_sensor.entredorr]
 #       controls:
-#         - { key: office_ceiling, type: light, entity: light.farstu_tak }
-#         - { key: outside_light, type: light, entity: light.lampa_55_2 }
+#         - { key: office_ceiling, type: light, icon: "󱉓", entity: light.farstu_tak, group: true }
+#         - { key: outside_light, type: light, icon: "󱀠", entity: light.lampa_55_2 }
+#       specials:
+#         - { key: postbox_status, icon: "", entities: [sensor.postladans_lucka, sensor.postladans_dorr], type_hints: [timestamp, timestamp] }
+#       scenes:
+#         - { key: foyer_off, name: "Farstu av", entity: scene.farstu_av, role: "off" }
 #     - key: guest_wc
 #       section: ground_floor
 #       icon: ""
@@ -264,39 +347,61 @@ substitutions:
 #       humidity: sensor.0xa4c1389b7e6e91c1_humidity
 #       presence: binary_sensor.0xa4c138d524e158c8_presence
 #       controls:
-#         - { key: toilet_light, type: light, entity: light.ljuskalla_48_6 }
-#         - { key: boost, type: switch, entity: switch.toa_boostmode }
+#         - { key: toilet_light, type: light, icon: "󰝈", entity: light.ljuskalla_48_6 }
+#         - { key: boost, type: switch, icon: "", entity: switch.toa_boostmode }
+#       specials:
+#         - { key: fan, icon: "", entities: [sensor.toa_state, sensor.toa_rpm], type_hints: [pax_state, rpm] }
+#       scenes:
+#         - { key: guest_wc_off, name: "Gästtoa", entity: scene.ny_scen, role: "off" }
 #     - key: entrance
 #       section: ground_floor
 #       icon: "󰾐"
 #       temperature: sensor.ngenic_sensor_entre_temperature
 #       humidity: sensor.ngenic_sensor_entre_humidity
 #       controls:
-#         - { key: spots, type: light, entity: light.spot }
-#         - { key: human, type: light, entity: light.human }
-#         - { key: entrance_socket, type: switch, entity: switch.garaget_inne }
+#         - { key: spots, type: light, icon: "󱇡", entity: light.spot, group: true }
+#         - { key: human, type: light, icon: "󰋦", entity: light.human }
+#         - { key: entrance_socket, type: switch, icon: "󱄇", entity: switch.garaget_inne }
+#       media:
+#         - { key: entrance_media, name: "Kök Point", type: media, icon: "", entity: media_player.kok_point }
 #     - key: living
 #       section: ground_floor
 #       icon: ""
 #       temperature: sensor.0xa4c13826043355f7_temperature
 #       humidity: sensor.0xa4c13826043355f7_humidity
+#       presence: binary_sensor.vardagsrum
+#       smoke: [binary_sensor.vardagsrum_rokdetektor]
 #       controls:
-#         - { key: ceiling_right, type: light, entity: light.hoger_2 }
-#         - { key: ceiling_left, type: light, entity: light.vanster_2 }
-#         - { key: hive, type: light, entity: light.ljuskalla_48_4 }
-#         - { key: corner, type: switch, entity: switch.corner }
+#         - { key: ceiling_left, type: light, icon: "󱐞", entity: light.vanster_2, group: true }
+#         - { key: hive, type: light, icon: "󱩠", entity: light.ljuskalla_48_4 }
+#         - { key: ceiling_right, type: light, icon: "󱐞", entity: light.hoger_2, group: true }
+#         - { key: corner, type: switch, icon: "󱝇", entity: switch.corner }
+#         - { key: printer, type: switch, icon: "", entity: switch.rfhub_7c2c67b18c28_telldus_remote_3aac000_switch_4 }
+#       media:
+#         - { key: living_tv, name: "TV", type: media, icon: "", entity: media_player.vardagsrum_2 }
+#         - { key: living_home, name: "Home", type: media, icon: "", entity: media_player.vardagsrum_home }
+#         - { key: living_stereo, name: "Stereo", type: media, icon: "", entity: media_player.stereo }
+#       specials:
+#         - { key: cube, icon: "󰆧", entities: [sensor.0x54ef4410006a373f_side], format: "cube_room" }
+#       scenes:
+#         - { key: film, name: "Filmtime", entity: scene.filmtime, role: "on" }
+#         - { key: living_off, name: "Vardagsrum av", entity: scene.vardagsrum_av, role: "off" }
 #     - key: cinema
 #       section: basement
 #       icon: ""
 #       temperature: sensor.wifi_temperature_humidity_sensor_temperatur
 #       humidity: sensor.wifi_temperature_humidity_sensor_luftfuktighet
 #       controls:
-#         - { key: cinema_stairs, type: light, entity: light.trappan_2 }
-#         - { key: screen_left, type: light, entity: light.vanster }
-#         - { key: screen_right, type: light, entity: light.hoger }
-#         - { key: ceiling_spots_short, type: light, entity: light.lampa_51 }
-#         - { key: up_table, type: light, entity: light.lampa_57 }
-#         - { key: sofa_bed, type: light, entity: light.baddsoffa }
+#         - { key: cinema_stairs, type: light, icon: "󰝈", entity: light.trappan_2 }
+#         - { key: screen_left, type: light, icon: "󰤞", entity: light.vanster }
+#         - { key: screen_right, type: light, icon: "󰤞", entity: light.hoger }
+#         - { key: ceiling_spots_short, type: light, icon: "󱇡", entity: light.lampa_51 }
+#         - { key: up_table, type: light, icon: "", entity: light.lampa_57 }
+#         - { key: sofa_bed, type: light, icon: "󱝇", entity: light.baddsoffa }
+#       media:
+#         - { key: cinema_media, name: "Bio", type: media, icon: "", entity: media_player.bio }
+#         - { key: cinema_basement, name: "Källare", type: media, icon: "", entity: media_player.kallare }
+#         - { key: marantz, name: "Marantz", type: media, icon: "", entity: media_player.marantz_sr5015 }
 #     - key: laundry
 #       section: basement
 #       icon: "󰜪"
@@ -304,34 +409,47 @@ substitutions:
 #       humidity: sensor.temperature_humidity_sensor_0146_humidity
 #       presence: binary_sensor.presence_tvattstuga_lt
 #       controls:
-#         - { key: shower, type: light, entity: light.lampa_55 }
-#         - { key: ironing_board, type: light, entity: light.ljuskalla_48_2 }
-#         - { key: counter, type: light, entity: light.lampa_54 }
+#         - { key: shower, type: light, icon: "󱞟", entity: light.lampa_55 }
+#         - { key: ironing_board, type: light, icon: "󱐞", entity: light.ljuskalla_48_2 }
+#         - { key: counter, type: light, icon: "󱐞", entity: light.lampa_54 }
+#       media:
+#         - { key: laundry_media, name: "Kontor Mini", type: media, icon: "", entity: media_player.kontor_mini }
+#       scenes:
+#         - { key: laundry_on, name: "Tvätta", entity: scene.tvatta, role: "on" }
+#         - { key: laundry_off, name: "Tvätta inte", entity: scene.tvatta_inte, role: "off" }
 #     - key: hobby
 #       section: basement
 #       icon: "󱁤"
+#       doors: [binary_sensor.sensor_3_contact]
 #       controls:
-#         - { key: hobby_ceiling, type: light, entity: light.lampa_54_2 }
+#         - { key: hobby_ceiling, type: light, icon: "󱐞", entity: light.lampa_54_2 }
 #     - key: altan
 #       section: outside
-#       icon: ""
+#       icon: "󱢊"
 #       temperature: sensor.ngenic_controller_temperature
 #       doors: [binary_sensor.altandorr]
 #       controls:
-#         - { key: patio_left, type: light, entity: light.lampa_56_2 }
-#         - { key: back_door, type: light, entity: light.bakdorr }
-#         - { key: patio_right, type: light, entity: light.lampa_55_3 }
-#         - { key: awning, type: cover, entity: cover.rfhub_7c2c67b18c28_somfy_rts_fbec30_roller_shutter_0 }
+#         - { key: patio_left, type: light, icon: "󱨯", entity: light.lampa_56_2 }
+#         - { key: back_door, type: light, icon: "󱁑", entity: light.bakdorr }
+#         - { key: patio_right, type: light, icon: "󱨯", entity: light.lampa_55_3 }
+#         - { key: awning, type: cover, icon: "󱢊", entity: cover.rfhub_7c2c67b18c28_somfy_rts_fbec30_roller_shutter_0 }
 #     - key: garage
 #       section: outside
 #       icon: ""
 #       temperature: sensor.garage_t_h
 #       humidity: sensor.garage_humidity
+#       doors: [binary_sensor.kallardorr]
 #       controls:
-#         - { key: garage_door, type: light, entity: light.garagedorr }
-#         - { key: outdoor_socket, type: switch, entity: switch.sh_op01_outdoor_smart_plug_wb_uttag_1 }
-#         - { key: pax, type: switch, entity: switch.rfhub_7c2c67b18c28_telldus_remote_3aac000_switch_5 }
-#         - { key: wifi, type: switch, entity: switch.rfhub_7c2c67b18c28_telldus_remote_3aac000_switch_2 }
+#         - { key: garage_door, type: light, icon: "󱁑", entity: light.garagedorr }
+#         - { key: outdoor_socket, type: switch, icon: "󱄇", entity: switch.sh_op01_outdoor_smart_plug_wb_uttag_1 }
+#         - { key: pax, type: switch, icon: "", entity: switch.rfhub_7c2c67b18c28_telldus_remote_3aac000_switch_5 }
+#         - { key: wifi, type: switch, icon: "", entity: switch.rfhub_7c2c67b18c28_telldus_remote_3aac000_switch_2 }
+#       media:
+#         - { key: garage_media, name: "Garage Point", type: media, icon: "", entity: media_player.garage_point }
+#       specials:
+#         - { key: neighbourhood_tire, icon: "󰱍", entities: [sensor.kvarterets_senaste_dack], format: "%s", history_entity: sensor.kvarterets_senaste_dackhandelser }
+#         - { key: garage_contact, icon: "󰊢", entities: [binary_sensor.10021217b7_2], type_hints: [garage_door] }
+#         - { key: neighbourhood_tire_count, icon: "󱢖", entities: [sensor.kvarterets_dack_senaste_timmen], format: "%s" }
 #   locale:
 #     sv:
 #       str_home: "Hem"
@@ -339,6 +457,7 @@ substitutions:
 #       str_lights: "Lampor"
 #       str_climate: "Klimat"
 #       str_media: "Media"
+#       display_strings: { paused: "pausad", group: "Grupp" }
 #       str_security: "Säkerhet"
 #       str_energy: "Energi"
 #       str_previous: "Föregående"
@@ -446,6 +565,7 @@ substitutions:
 #       str_average: "Medel"
 #       str_maximum: "Max"
 #       str_price: "Pris"
+#       str_cost: "Kostnad"
 #       str_month: "Månad"
 #       str_hour: "Denna timme"
 #       str_consumption: "Förbrukning"
@@ -458,6 +578,9 @@ substitutions:
 #       str_fan_humidity: "Fukt"
 #       str_fan_boost: "Boost"
 #       str_cube: "Kub"
+#       str_neighbourhood_tire: "Senaste däck"
+#       str_neighbourhood_tire_count: "Däck / timme"
+#       str_no_tire_history: "Inga sparade däck"
 #       str_scene: "Scen"
 #       str_scenes: "Scener"
 #       str_group: "Grupp"
@@ -471,6 +594,8 @@ substitutions:
 #         cortina: "Cortina"
 #         kneippen: "Kneippen"
 #         fan: "Fläkt"
+#         neighbourhood_tire: "Senaste däck"
+#         neighbourhood_tire_count: "Däck / timme"
 #         bathroom_ceiling: "Tak"
 #         bathroom_cabinet: "Skåp"
 #         square: "Kvadrat"
@@ -507,6 +632,7 @@ substitutions:
 #         counter: "Bänk"
 #         hobby_ceiling: "Tak"
 #         garage_door: "Garagedörr"
+#         garage_contact: "Garagedörr kontakt"
 #         outdoor_socket: "Utomhus"
 #         pax: "Pax"
 #         wifi: "Wi-Fi"
@@ -924,6 +1050,7 @@ binary_sensor:
   - { platform: homeassistant, id: presence_laundry, entity_id: binary_sensor.presence_tvattstuga_lt, internal: true, on_state: { then: [script.execute: refresh_home, script.execute: refresh_room_state] } }
   - { platform: homeassistant, id: security_entrance_door, entity_id: binary_sensor.entredorr, internal: true, on_state: { then: [script.execute: refresh_home, script.execute: refresh_room_state] } }
   - { platform: homeassistant, id: security_basement_door, entity_id: binary_sensor.kallardorr, internal: true, on_state: { then: [script.execute: refresh_home, script.execute: refresh_room_state] } }
+  - { platform: homeassistant, id: security_garage_door, entity_id: binary_sensor.10021217b7_2, internal: true, on_state: { script.execute: refresh_room_state } }
   - { platform: homeassistant, id: security_bedroom_contact, entity_id: binary_sensor.sensor_3_contact, internal: true, on_state: { then: [script.execute: refresh_home, script.execute: refresh_room_state] } }
   - { platform: homeassistant, id: security_upstairs_smoke, entity_id: binary_sensor.overvaning_rokdetektor, internal: true, on_state: { then: [script.execute: refresh_home, script.execute: refresh_room_state] } }
   - { platform: homeassistant, id: security_living_smoke, entity_id: binary_sensor.vardagsrum_rokdetektor, internal: true, on_state: { then: [script.execute: refresh_home, script.execute: refresh_room_state] } }
@@ -1026,6 +1153,14 @@ text_sensor:
   - { platform: homeassistant, id: media_marantz, entity_id: media_player.marantz_sr5015, internal: true, on_value: { then: [script.execute: refresh_home, script.execute: refresh_room_state] } }
   - { platform: homeassistant, id: media_laundry, entity_id: media_player.kontor_mini, internal: true, on_value: { then: [script.execute: refresh_home, script.execute: refresh_room_state] } }
   - { platform: homeassistant, id: media_garage, entity_id: media_player.garage_point, internal: true, on_value: { then: [script.execute: refresh_home, script.execute: refresh_room_state] } }
+  - { platform: homeassistant, id: state_neighbourhood_tire, entity_id: sensor.kvarterets_senaste_dack, internal: true, on_value: { script.execute: refresh_room_state } }
+  - { platform: homeassistant, id: state_neighbourhood_tire_count, entity_id: sensor.kvarterets_dack_senaste_timmen, internal: true, on_value: { script.execute: refresh_room_state } }
+  - platform: homeassistant
+    id: state_neighbourhood_tire_history
+    entity_id: sensor.kvarterets_senaste_dackhandelser
+    internal: true
+    on_value:
+      - lvgl.label.update: { id: room_tire_history, text: !lambda 'return x.empty() ? "${str_no_tire_history}" : x;' }
   - platform: homeassistant
     id: media_huset
     entity_id: media_player.huset
@@ -1160,7 +1295,7 @@ font:
       - file: "https://github.com/FortAwesome/Font-Awesome/raw/master/webfonts/fa-solid-900.ttf"
         glyphs: ""
       - file: "https://cdn.jsdelivr.net/npm/@mdi/font@7.4.47/fonts/materialdesignicons-webfont.ttf"
-        glyphs: "󰿒󰓍󱈹󰾐󰜪󱁤󱢊󱁭"
+        glyphs: "󰿒󰓍󱈹󰾐󰜪󱁤󱢊󱁭󱋓󰅐"
   - file: "gfonts://Roboto"
     id: roboto_24
     size: 24
@@ -1170,7 +1305,7 @@ font:
       - file: "https://github.com/FortAwesome/Font-Awesome/raw/master/webfonts/fa-solid-900.ttf"
         glyphs: ""
       - file: "https://cdn.jsdelivr.net/npm/@mdi/font@7.4.47/fonts/materialdesignicons-webfont.ttf"
-        glyphs: "󱢊󰞏󱝇󰤝󰤞󰋦󱇡󱐞󰣝󱣝󰝈󱁑󱩠󱞟󱄇󱨯󱀠󱉓"
+        glyphs: "󱢊󰞏󱝇󰤝󰤞󰋦󱇡󱐞󰣝󱣝󰝈󱁑󱩠󱞟󱄇󱨯󱀠󱉓󱋓"
   - file: "gfonts://Roboto"
     id: roboto_28
     size: 28
@@ -1291,14 +1426,11 @@ script:
     then:
       - lambda: |-
           if (id(ota_in_progress)) return;
-          auto reading = [](auto *temp, auto *hum) -> std::string {
-            if (!temp->has_state()) return "-";
-            auto value = str_sprintf("%.0f°", temp->state);
-            if (hum->has_state()) value += str_sprintf(" · %.0f%%", hum->state);
-            return value;
-          };
           auto temperature = [](auto *temp) -> std::string {
             return temp->has_state() ? str_sprintf("%.0f°", temp->state) : std::string("-");
+          };
+          auto humidity = [](auto *hum) -> std::string {
+            return hum->has_state() ? str_sprintf("%.0f%%", hum->state) : std::string("-");
           };
           auto aggregate = [](std::initializer_list<esphome::text_sensor::TextSensor *> states) {
             int known = 0;
@@ -1312,9 +1444,12 @@ script:
             }
             return known ? static_cast<float>(active) / known : 0.0f;
           };
-          auto set = [&](lv_obj_t *label, lv_obj_t *icon, const std::string &value, float light_fraction) {
-            if (strcmp(lv_label_get_text(label), value.c_str()) != 0)
-              lv_label_set_text(label, value.c_str());
+          auto set = [&](lv_obj_t *temp_label, lv_obj_t *hum_label, lv_obj_t *icon,
+                         const std::string &temp_value, const std::string &hum_value, float light_fraction) {
+            if (strcmp(lv_label_get_text(temp_label), temp_value.c_str()) != 0)
+              lv_label_set_text(temp_label, temp_value.c_str());
+            if (strcmp(lv_label_get_text(hum_label), hum_value.c_str()) != 0)
+              lv_label_set_text(hum_label, hum_value.c_str());
             lv_color_t color;
             if (light_fraction < 0.0f) {
               color = lv_color_hex(0xFF453A);
@@ -1328,31 +1463,31 @@ script:
             if (!lv_color_eq(lv_obj_get_style_text_color(icon, LV_PART_MAIN), color))
               lv_obj_set_style_text_color(icon, color, 0);
           };
-          set(id(home_env_bedroom), id(home_icon_bedroom), reading(id(temp_bedroom), id(hum_bedroom)),
+          set(id(home_temp_bedroom), id(home_hum_bedroom), id(home_icon_bedroom), temperature(id(temp_bedroom)), humidity(id(hum_bedroom)),
               aggregate({id(state_bed_spots), id(state_bed_bed), id(state_bed_cozy)}));
-          set(id(home_env_bathroom), id(home_icon_bathroom), reading(id(temp_bathroom), id(hum_bathroom)),
+          set(id(home_temp_bathroom), id(home_hum_bathroom), id(home_icon_bathroom), temperature(id(temp_bathroom)), humidity(id(hum_bathroom)),
               aggregate({id(state_bath_ceiling), id(state_bath_cabinet)}));
-          set(id(home_env_hall), id(home_icon_hall), "",
+          set(id(home_temp_hall), id(home_hum_hall), id(home_icon_hall), "", "",
               aggregate({id(state_hall_square), id(state_hall_triple), id(state_hall_landing), id(state_hall_stairs)}));
-          set(id(home_env_guestroom), id(home_icon_guestroom), reading(id(temp_guestroom), id(hum_guestroom)), aggregate({id(state_guest_ceiling)}));
-          set(id(home_env_office), id(home_icon_office), reading(id(temp_office), id(hum_office)), aggregate({id(state_office_ceiling)}));
-          set(id(home_env_kitchen), id(home_icon_kitchen), reading(id(temp_kitchen), id(hum_kitchen)),
+          set(id(home_temp_guestroom), id(home_hum_guestroom), id(home_icon_guestroom), temperature(id(temp_guestroom)), humidity(id(hum_guestroom)), aggregate({id(state_guest_ceiling)}));
+          set(id(home_temp_office), id(home_hum_office), id(home_icon_office), temperature(id(temp_office)), humidity(id(hum_office)), aggregate({id(state_office_ceiling)}));
+          set(id(home_temp_kitchen), id(home_hum_kitchen), id(home_icon_kitchen), temperature(id(temp_kitchen)), humidity(id(hum_kitchen)),
               aggregate({id(state_kitchen_counter), id(state_kitchen_window), id(state_kitchen_stove), id(state_kitchen_table), id(state_kitchen_relay)}));
-          set(id(home_env_foyer), id(home_icon_foyer), "", aggregate({id(state_foyer_ceiling), id(state_foyer_outside)}));
-          set(id(home_env_guest_wc), id(home_icon_guest_wc), reading(id(temp_guest_wc), id(hum_guest_wc)), aggregate({id(state_guest_wc_light)}));
-          set(id(home_env_entrance), id(home_icon_entrance), reading(id(temp_entrance), id(hum_entrance)),
+          set(id(home_temp_foyer), id(home_hum_foyer), id(home_icon_foyer), "", "", aggregate({id(state_foyer_ceiling), id(state_foyer_outside)}));
+          set(id(home_temp_guest_wc), id(home_hum_guest_wc), id(home_icon_guest_wc), temperature(id(temp_guest_wc)), humidity(id(hum_guest_wc)), aggregate({id(state_guest_wc_light)}));
+          set(id(home_temp_entrance), id(home_hum_entrance), id(home_icon_entrance), temperature(id(temp_entrance)), humidity(id(hum_entrance)),
               aggregate({id(state_entrance_spot), id(state_entrance_human)}));
-          set(id(home_env_living), id(home_icon_living), reading(id(temp_living), id(hum_living)),
+          set(id(home_temp_living), id(home_hum_living), id(home_icon_living), temperature(id(temp_living)), humidity(id(hum_living)),
               aggregate({id(state_living_right), id(state_living_left), id(state_living_hive), id(state_living_corner)}));
-          set(id(home_env_cinema), id(home_icon_cinema), reading(id(temp_cinema), id(hum_cinema)),
+          set(id(home_temp_cinema), id(home_hum_cinema), id(home_icon_cinema), temperature(id(temp_cinema)), humidity(id(hum_cinema)),
               aggregate({id(state_cinema_ceiling), id(state_cinema_table), id(state_cinema_stairs),
                          id(state_cinema_right), id(state_cinema_left), id(state_cinema_sofa)}));
-          set(id(home_env_laundry), id(home_icon_laundry), reading(id(temp_laundry), id(hum_laundry)),
+          set(id(home_temp_laundry), id(home_hum_laundry), id(home_icon_laundry), temperature(id(temp_laundry)), humidity(id(hum_laundry)),
               aggregate({id(state_laundry_shower), id(state_laundry_board), id(state_laundry_counter)}));
-          set(id(home_env_hobby), id(home_icon_hobby), "", aggregate({id(state_hobby_ceiling)}));
-          set(id(home_env_altan), id(home_icon_altan), temperature(id(temp_altan)),
+          set(id(home_temp_hobby), id(home_hum_hobby), id(home_icon_hobby), "", "", aggregate({id(state_hobby_ceiling)}));
+          set(id(home_temp_altan), id(home_hum_altan), id(home_icon_altan), temperature(id(temp_altan)), "",
               aggregate({id(state_altan_left), id(state_altan_door), id(state_altan_right)}));
-          set(id(home_env_garage), id(home_icon_garage), reading(id(temp_garage), id(hum_garage)), aggregate({id(state_garage_door)}));
+          set(id(home_temp_garage), id(home_hum_garage), id(home_icon_garage), temperature(id(temp_garage)), humidity(id(hum_garage)), aggregate({id(state_garage_door)}));
 
           esphome::text_sensor::TextSensor *menu_lights[] = {
             id(state_bed_spots), id(state_bed_bed), id(state_bed_cozy),
@@ -1635,8 +1770,9 @@ script:
               title = "${str_garage}";
               labels[0] = "${str_garage_door}"; labels[1] = "${str_outdoor_socket}";
               labels[2] = "${str_pax}"; labels[3] = "${str_wifi}";
-              icons[0] = "󱁑"; icons[1] = "󱄇"; icons[2] = ""; icons[3] = "";
-              visible = 4; door = true;
+              labels[4] = id(state_neighbourhood_tire).has_state() ? id(state_neighbourhood_tire).state.c_str() : "-";
+              icons[0] = "󱁑"; icons[1] = "󱄇"; icons[2] = ""; icons[3] = ""; icons[4] = "󰱍";
+              visible = 5; door = true;
               break;
           }
           lv_label_set_text(id(room_title), title);
@@ -1646,6 +1782,7 @@ script:
           for (int i = 0; i < 6; i++) {
             lv_label_set_text(slot_labels[i], labels[i]);
             lv_label_set_text(slot_icons[i], icons[i]);
+            lv_obj_set_style_text_font(slot_labels[i], id(roboto_14), LV_PART_MAIN);
             int column = i % 3;
             int row = i / 3;
             if (visible == 1) column = 1;
@@ -1656,10 +1793,23 @@ script:
             if (i < visible) lv_obj_clear_flag(slots[i], LV_OBJ_FLAG_HIDDEN);
             else lv_obj_add_flag(slots[i], LV_OBJ_FLAG_HIDDEN);
           }
+          if (id(selected_room) == 14) {
+            lv_obj_set_style_text_font(id(slot_label_5), id(roboto_12), LV_PART_MAIN);
+          }
           if (awning) lv_obj_clear_flag(id(awning_controls), LV_OBJ_FLAG_HIDDEN);
           else lv_obj_add_flag(id(awning_controls), LV_OBJ_FLAG_HIDDEN);
           if (door) lv_obj_clear_flag(id(room_door), LV_OBJ_FLAG_HIDDEN);
           else lv_obj_add_flag(id(room_door), LV_OBJ_FLAG_HIDDEN);
+          if (id(selected_room) == 14) lv_obj_clear_flag(id(room_garage_contact), LV_OBJ_FLAG_HIDDEN);
+          else lv_obj_add_flag(id(room_garage_contact), LV_OBJ_FLAG_HIDDEN);
+          if (id(selected_room) == 14) {
+            std::string count = id(state_neighbourhood_tire_count).has_state()
+              ? id(state_neighbourhood_tire_count).state + "/h" : "?/h";
+            lv_label_set_text(id(room_tire_count), count.c_str());
+            lv_obj_clear_flag(id(room_tire_count), LV_OBJ_FLAG_HIDDEN);
+          } else {
+            lv_obj_add_flag(id(room_tire_count), LV_OBJ_FLAG_HIDDEN);
+          }
           bool has_presence = id(selected_room) == 2 || id(selected_room) == 3 || id(selected_room) == 4 ||
                               id(selected_room) == 5 || id(selected_room) == 6 || id(selected_room) == 8 ||
                               id(selected_room) == 10 || id(selected_room) == 12;
@@ -1821,30 +1971,26 @@ script:
             }
             if (sensor == nullptr) return std::string("");
             if (!sensor->has_state()) return std::string("-");
-            auto value = str_sprintf("%.1f °C", sensor->state);
-            if (id(selected_room) == 0 && id(hum_bedroom).has_state())
-              value += str_sprintf(" · %.0f%%", id(hum_bedroom).state);
-            else if (id(selected_room) == 2 && id(hum_bathroom).has_state())
-              value += str_sprintf(" · %.0f%%", id(hum_bathroom).state);
-            else if (id(selected_room) == 4 && id(hum_guestroom).has_state())
-              value += str_sprintf(" · %.0f%%", id(hum_guestroom).state);
-            else if (id(selected_room) == 5 && id(hum_office).has_state())
-              value += str_sprintf(" · %.0f%%", id(hum_office).state);
-            else if (id(selected_room) == 6 && id(hum_kitchen).has_state())
-              value += str_sprintf(" · %.0f%%", id(hum_kitchen).state);
-            else if (id(selected_room) == 8 && id(hum_guest_wc).has_state())
-              value += str_sprintf(" · %.0f%%", id(hum_guest_wc).state);
-            else if (id(selected_room) == 9 && id(hum_entrance).has_state())
-              value += str_sprintf(" · %.0f%%", id(hum_entrance).state);
-            else if (id(selected_room) == 10 && id(hum_living).has_state())
-              value += str_sprintf(" · %.0f%%", id(hum_living).state);
-            else if (id(selected_room) == 11 && id(hum_cinema).has_state())
-              value += str_sprintf(" · %.0f%%", id(hum_cinema).state);
-            else if (id(selected_room) == 12 && id(hum_laundry).has_state())
-              value += str_sprintf(" · %.0f%%", id(hum_laundry).state);
-            else if (id(selected_room) == 14 && id(hum_garage).has_state())
-              value += str_sprintf(" · %.0f%%", id(hum_garage).state);
-            return value;
+            return str_sprintf("%.1f °C", sensor->state);
+      - lvgl.label.update:
+          id: room_humidity
+          text: !lambda |-
+            esphome::sensor::Sensor *sensor = nullptr;
+            switch (id(selected_room)) {
+              case 0: sensor = id(hum_bedroom); break;
+              case 2: sensor = id(hum_bathroom); break;
+              case 4: sensor = id(hum_guestroom); break;
+              case 5: sensor = id(hum_office); break;
+              case 6: sensor = id(hum_kitchen); break;
+              case 8: sensor = id(hum_guest_wc); break;
+              case 9: sensor = id(hum_entrance); break;
+              case 10: sensor = id(hum_living); break;
+              case 11: sensor = id(hum_cinema); break;
+              case 12: sensor = id(hum_laundry); break;
+              case 14: sensor = id(hum_garage); break;
+            }
+            if (sensor == nullptr) return std::string("");
+            return sensor->has_state() ? str_sprintf("%.0f%%", sensor->state) : std::string("-");
       - lambda: |-
           bool door_known = false;
           bool door_open = false;
@@ -1862,6 +2008,10 @@ script:
           }
           lv_label_set_text(id(room_door), door_open ? "" : "");
           lv_obj_set_style_text_color(id(room_door), lv_color_hex(!door_known || door_open ? 0xFF453A : 0x3A3A3C), 0);
+          bool garage_known = id(security_garage_door).has_state();
+          bool garage_open = garage_known && id(security_garage_door).state;
+          lv_label_set_text(id(room_garage_contact), "󱋓");
+          lv_obj_set_style_text_color(id(room_garage_contact), lv_color_hex(!garage_known || garage_open ? 0xFF453A : 0x3A3A3C), 0);
 
           auto state_color = [](text_sensor::TextSensor *state, uint32_t active) {
             if (state == nullptr || !state->has_state()) return lv_color_hex(0x3A3A3C);
@@ -2349,7 +2499,7 @@ script:
             "${str_kitchen_counter}", "${str_kitchen_window}", "${str_stove}", "${str_dining_table}", "${str_relay}",
             "${str_ceiling}", "${str_outside_light}", "${str_toilet_light}",
             "${str_spots}", "${str_human}",
-            "${str_ceiling_right}", "${str_ceiling_left}", "${str_hive}",
+            "${str_ceiling_left}", "${str_hive}", "${str_ceiling_right}",
             "${str_cinema_stairs}", "${str_screen_left}", "${str_screen_right}", "${str_ceiling_spots_short}", "${str_up_table}", "${str_sofa_bed}",
             "${str_shower}", "${str_ironing_board}", "${str_counter}", "${str_hobby_ceiling}", "${str_garage_door}"
           };
@@ -2375,7 +2525,7 @@ script:
             "󱁑", "󱣝", "󰤝", "󱇡", "󱄇",
             "󱉓", "󱀠", "󰝈",
             "󱇡", "󰋦",
-            "󱐞", "󱐞", "󱩠",
+            "󱐞", "󱩠", "󱐞",
             "󰝈", "󰤞", "󰤞", "󱇡", "", "󱝇",
             "󱞟", "󱐞", "󱐞", "󱐞", "󱁑"
           };
@@ -2388,7 +2538,7 @@ script:
             false, false, false, true, false,
             true, false, false,
             true, false,
-            true, true, false,
+            true, false, true,
             false, false, false, false, false, false,
             false, false, false, false, false
           };
@@ -2401,7 +2551,7 @@ script:
             id(state_kitchen_counter), id(state_kitchen_window), id(state_kitchen_stove), id(state_kitchen_table), id(state_kitchen_relay),
             id(state_foyer_ceiling), id(state_foyer_outside), id(state_guest_wc_light),
             id(state_entrance_spot), id(state_entrance_human),
-            id(state_living_right), id(state_living_left), id(state_living_hive),
+            id(state_living_left), id(state_living_hive), id(state_living_right),
             id(state_cinema_stairs), id(state_cinema_left), id(state_cinema_right), id(state_cinema_ceiling), id(state_cinema_table), id(state_cinema_sofa),
             id(state_laundry_shower), id(state_laundry_board), id(state_laundry_counter), id(state_hobby_ceiling), id(state_garage_door)
           };
@@ -2654,16 +2804,12 @@ script:
           lv_obj_add_flag(id(category_next), LV_OBJ_FLAG_HIDDEN);
           lv_obj_add_flag(id(category_page_number), LV_OBJ_FLAG_HIDDEN);
           const char *rooms[] = {
-            "${str_alarm}", "${str_altan}", "${str_entrance}", "${str_basement}",
-            "${str_hobby}", "${str_upstairs}", "${str_living}"
-          };
-          const char *names[] = {
-            "${str_alarm}", "${str_door}", "${str_door}", "${str_door}",
-            "${str_door}", "${str_smoke}", "${str_smoke}"
+            "${str_alarm}", "${str_hall} · ${str_smoke}", "${str_foyer} · ${str_door}", "${str_living} · ${str_smoke}",
+            "${str_hobby} · ${str_door}", "${str_altan} · ${str_door}", "${str_garage} · ${str_door}", "${str_garage} · ${str_contact}"
           };
           esphome::binary_sensor::BinarySensor *states[] = {
-            nullptr, id(door_altan), id(security_entrance_door), id(security_basement_door),
-            id(security_bedroom_contact), id(security_upstairs_smoke), id(security_living_smoke)
+            nullptr, id(security_upstairs_smoke), id(security_entrance_door), id(security_living_smoke),
+            id(security_bedroom_contact), id(door_altan), id(security_basement_door), id(security_garage_door)
           };
           lv_obj_t *cards[] = {id(category_item_1), id(category_item_2), id(category_item_3), id(category_item_4),
                                id(category_item_5), id(category_item_6), id(category_item_7), id(category_item_8)};
@@ -2674,12 +2820,9 @@ script:
           lv_obj_t *icons[] = {id(category_icon_1), id(category_icon_2), id(category_icon_3), id(category_icon_4),
                                id(category_icon_5), id(category_icon_6), id(category_icon_7), id(category_icon_8)};
           for (int item = 0; item < 8; item++) {
-            if (item >= 7) {
-              lv_obj_add_flag(cards[item], LV_OBJ_FLAG_HIDDEN);
-              continue;
-            }
             lv_obj_clear_flag(cards[item], LV_OBJ_FLAG_HIDDEN);
-            lv_obj_set_style_bg_color(cards[item], lv_color_hex(item == 1 ? 0x17232D : 0x1C1C1E), LV_PART_MAIN);
+            const bool outside = item >= 5;
+            lv_obj_set_style_bg_color(cards[item], lv_color_hex(outside ? 0x17232D : 0x1C1C1E), LV_PART_MAIN);
             lv_label_set_text(room_labels[item], rooms[item]);
             bool active = false;
             bool known = false;
@@ -2692,10 +2835,10 @@ script:
               known = states[item]->has_state();
               active = known && states[item]->state;
               if (!known) value = "-";
-              else if (item >= 5) value = active ? "${str_alarm}" : "${str_clear}";
+              else if (item == 1 || item == 3) value = active ? "${str_alarm}" : "${str_clear}";
               else value = active ? "${str_open}" : "${str_closed}";
             }
-            lv_label_set_text(icons[item], item == 0 ? "" : (item >= 5 ? "" : (active ? "" : "")));
+            lv_label_set_text(icons[item], item == 0 ? "" : ((item == 1 || item == 3) ? "" : (item == 7 ? "󱋓" : (active ? "" : ""))));
             lv_label_set_text(value_labels[item], value.c_str());
             uint32_t color = !known ? 0x8E8E93 : (active ? 0xFF453A : 0x30D158);
             if (item == 0 && known && id(security_alarm).state == "disarmed") color = 0x8E8E93;
@@ -2952,6 +3095,9 @@ interval:
             id(category_page) = 2;
             id(render_category).execute();
             id(main_lvgl).show_page(id(page_category)->index, LV_SCREEN_LOAD_ANIM_NONE, 0);
+          } else if (target == 118) {
+            id(category_active) = false;
+            id(main_lvgl).show_page(id(page_tire_history)->index, LV_SCREEN_LOAD_ANIM_NONE, 0);
           }
 
   - interval: 5s
@@ -3068,26 +3214,26 @@ lvgl:
             scrollbar_mode: "OFF"
             widgets:
               - label: { text: "${str_upstairs}", x: 16, y: 0, text_color: 0x8E8E93, text_font: roboto_14 }
-              - obj: { x: 10, y: 20, width: 86, height: 86, styles: card, on_press: { then: [lambda: "id(selected_room)=0;", script.execute: render_room, lvgl.page.show: page_room] }, widgets: [{ label: { id: home_icon_bedroom, text: "󰿒", align: TOP_MID, y: 5, text_color: 0x3A3A3C, text_font: roboto_18 } }, { label: { id: home_env_bedroom, text: "-", align: CENTER, y: 5, text_color: 0xFFD60A, text_font: roboto_12 } }, { label: { text: "${str_bedroom}", align: BOTTOM_MID, y: -5, text_color: 0xFFFFFF, text_font: roboto_12 } }] }
-              - obj: { x: 100, y: 20, width: 86, height: 86, styles: card, on_press: { then: [lambda: "id(selected_room)=2;", script.execute: render_room, lvgl.page.show: page_room] }, widgets: [{ label: { id: home_icon_bathroom, text: "", align: TOP_MID, y: 5, text_color: 0x3A3A3C, text_font: roboto_18 } }, { label: { id: home_env_bathroom, text: "-", align: CENTER, y: 5, text_color: 0xFFD60A, text_font: roboto_12 } }, { label: { text: "${str_bathroom}", align: BOTTOM_MID, y: -5, text_color: 0xFFFFFF, text_font: roboto_12 } }] }
-              - obj: { x: 190, y: 20, width: 86, height: 86, styles: card, on_press: { then: [lambda: "id(selected_room)=3;", script.execute: render_room, lvgl.page.show: page_room] }, widgets: [{ label: { id: home_icon_hall, text: "󰓍", align: TOP_MID, y: 5, text_color: 0x3A3A3C, text_font: roboto_18 } }, { label: { id: home_env_hall, text: "", align: CENTER, y: 5, text_color: 0xFFD60A, text_font: roboto_12 } }, { label: { text: "${str_hall}", align: BOTTOM_MID, y: -5, text_color: 0xFFFFFF, text_font: roboto_12 } }] }
-              - obj: { x: 280, y: 20, width: 86, height: 86, styles: card, on_press: { then: [lambda: "id(selected_room)=4;", script.execute: render_room, lvgl.page.show: page_room] }, widgets: [{ label: { id: home_icon_guestroom, text: "󱁭", align: TOP_MID, y: 5, text_color: 0x3A3A3C, text_font: roboto_18 } }, { label: { id: home_env_guestroom, text: "-", align: CENTER, y: 5, text_color: 0xFFD60A, text_font: roboto_12 } }, { label: { text: "${str_guestroom}", align: BOTTOM_MID, y: -5, text_color: 0xFFFFFF, text_font: roboto_12 } }] }
-              - obj: { x: 370, y: 20, width: 86, height: 86, styles: card, on_press: { then: [lambda: "id(selected_room)=5;", script.execute: render_room, lvgl.page.show: page_room] }, widgets: [{ label: { id: home_icon_office, text: "󱈹", align: TOP_MID, y: 5, text_color: 0x3A3A3C, text_font: roboto_18 } }, { label: { id: home_env_office, text: "-", align: CENTER, y: 5, text_color: 0xFFD60A, text_font: roboto_12 } }, { label: { text: "${str_office}", align: BOTTOM_MID, y: -5, text_color: 0xFFFFFF, text_font: roboto_12 } }] }
+              - obj: { x: 10, y: 20, width: 86, height: 86, styles: card, on_press: { then: [lambda: "id(selected_room)=0;", script.execute: render_room, lvgl.page.show: page_room] }, widgets: [{ label: { id: home_icon_bedroom, text: "󰿒", align: TOP_MID, y: 5, text_color: 0x3A3A3C, text_font: roboto_18 } }, { label: { id: home_temp_bedroom, text: "-", align: LEFT_MID, x: 8, y: 5, text_color: 0xFFD60A, text_font: roboto_12 } }, { label: { id: home_hum_bedroom, text: "", align: RIGHT_MID, x: -8, y: 5, text_color: 0x5AC8FA, text_font: roboto_12 } }, { label: { text: "${str_bedroom}", align: BOTTOM_MID, y: -5, text_color: 0xFFFFFF, text_font: roboto_12 } }] }
+              - obj: { x: 100, y: 20, width: 86, height: 86, styles: card, on_press: { then: [lambda: "id(selected_room)=2;", script.execute: render_room, lvgl.page.show: page_room] }, widgets: [{ label: { id: home_icon_bathroom, text: "", align: TOP_MID, y: 5, text_color: 0x3A3A3C, text_font: roboto_18 } }, { label: { id: home_temp_bathroom, text: "-", align: LEFT_MID, x: 8, y: 5, text_color: 0xFFD60A, text_font: roboto_12 } }, { label: { id: home_hum_bathroom, text: "", align: RIGHT_MID, x: -8, y: 5, text_color: 0x5AC8FA, text_font: roboto_12 } }, { label: { text: "${str_bathroom}", align: BOTTOM_MID, y: -5, text_color: 0xFFFFFF, text_font: roboto_12 } }] }
+              - obj: { x: 190, y: 20, width: 86, height: 86, styles: card, on_press: { then: [lambda: "id(selected_room)=3;", script.execute: render_room, lvgl.page.show: page_room] }, widgets: [{ label: { id: home_icon_hall, text: "󰓍", align: TOP_MID, y: 5, text_color: 0x3A3A3C, text_font: roboto_18 } }, { label: { id: home_temp_hall, text: "", align: LEFT_MID, x: 8, y: 5, text_color: 0xFFD60A, text_font: roboto_12 } }, { label: { id: home_hum_hall, text: "", align: RIGHT_MID, x: -8, y: 5, text_color: 0x5AC8FA, text_font: roboto_12 } }, { label: { text: "${str_hall}", align: BOTTOM_MID, y: -5, text_color: 0xFFFFFF, text_font: roboto_12 } }] }
+              - obj: { x: 280, y: 20, width: 86, height: 86, styles: card, on_press: { then: [lambda: "id(selected_room)=4;", script.execute: render_room, lvgl.page.show: page_room] }, widgets: [{ label: { id: home_icon_guestroom, text: "󱁭", align: TOP_MID, y: 5, text_color: 0x3A3A3C, text_font: roboto_18 } }, { label: { id: home_temp_guestroom, text: "-", align: LEFT_MID, x: 8, y: 5, text_color: 0xFFD60A, text_font: roboto_12 } }, { label: { id: home_hum_guestroom, text: "", align: RIGHT_MID, x: -8, y: 5, text_color: 0x5AC8FA, text_font: roboto_12 } }, { label: { text: "${str_guestroom}", align: BOTTOM_MID, y: -5, text_color: 0xFFFFFF, text_font: roboto_12 } }] }
+              - obj: { x: 370, y: 20, width: 86, height: 86, styles: card, on_press: { then: [lambda: "id(selected_room)=5;", script.execute: render_room, lvgl.page.show: page_room] }, widgets: [{ label: { id: home_icon_office, text: "󱈹", align: TOP_MID, y: 5, text_color: 0x3A3A3C, text_font: roboto_18 } }, { label: { id: home_temp_office, text: "-", align: LEFT_MID, x: 8, y: 5, text_color: 0xFFD60A, text_font: roboto_12 } }, { label: { id: home_hum_office, text: "", align: RIGHT_MID, x: -8, y: 5, text_color: 0x5AC8FA, text_font: roboto_12 } }, { label: { text: "${str_office}", align: BOTTOM_MID, y: -5, text_color: 0xFFFFFF, text_font: roboto_12 } }] }
 
               - label: { text: "${str_ground_floor}", x: 16, y: 120, text_color: 0x8E8E93, text_font: roboto_14 }
-              - obj: { x: 10, y: 140, width: 86, height: 86, styles: card, on_press: { then: [lambda: "id(selected_room)=6;", script.execute: render_room, lvgl.page.show: page_room] }, widgets: [{ label: { id: home_icon_kitchen, text: "", align: TOP_MID, y: 5, text_color: 0x3A3A3C, text_font: roboto_18 } }, { label: { id: home_env_kitchen, text: "-", align: CENTER, y: 5, text_color: 0xFFD60A, text_font: roboto_12 } }, { label: { text: "${str_kitchen}", align: BOTTOM_MID, y: -5, text_color: 0xFFFFFF, text_font: roboto_12 } }] }
-              - obj: { x: 100, y: 140, width: 86, height: 86, styles: card, on_press: { then: [lambda: "id(selected_room)=7;", script.execute: render_room, lvgl.page.show: page_room] }, widgets: [{ label: { id: home_icon_foyer, text: "", align: TOP_MID, y: 5, text_color: 0x3A3A3C, text_font: roboto_18 } }, { label: { id: home_env_foyer, text: "", align: CENTER, y: 5, text_color: 0xFFD60A, text_font: roboto_12 } }, { label: { text: "${str_foyer}", align: BOTTOM_MID, y: -5, text_color: 0xFFFFFF, text_font: roboto_12 } }] }
-              - obj: { x: 190, y: 140, width: 86, height: 86, styles: card, on_press: { then: [lambda: "id(selected_room)=8;", script.execute: render_room, lvgl.page.show: page_room] }, widgets: [{ label: { id: home_icon_guest_wc, text: "", align: TOP_MID, y: 5, text_color: 0x3A3A3C, text_font: roboto_18 } }, { label: { id: home_env_guest_wc, text: "-", align: CENTER, y: 5, text_color: 0xFFD60A, text_font: roboto_12 } }, { label: { text: "${str_guest_wc}", align: BOTTOM_MID, y: -5, text_color: 0xFFFFFF, text_font: roboto_12 } }] }
-              - obj: { x: 280, y: 140, width: 86, height: 86, styles: card, on_press: { then: [lambda: "id(selected_room)=9;", script.execute: render_room, lvgl.page.show: page_room] }, widgets: [{ label: { id: home_icon_entrance, text: "󰾐", align: TOP_MID, y: 5, text_color: 0x3A3A3C, text_font: roboto_18 } }, { label: { id: home_env_entrance, text: "-", align: CENTER, y: 5, text_color: 0xFFD60A, text_font: roboto_12 } }, { label: { text: "${str_entrance}", align: BOTTOM_MID, y: -5, text_color: 0xFFFFFF, text_font: roboto_12 } }] }
-              - obj: { x: 370, y: 140, width: 86, height: 86, styles: card, on_press: { then: [lambda: "id(selected_room)=10;", script.execute: render_room, lvgl.page.show: page_room] }, widgets: [{ label: { id: home_icon_living, text: "", align: TOP_MID, y: 5, text_color: 0x3A3A3C, text_font: roboto_18 } }, { label: { id: home_env_living, text: "-", align: CENTER, y: 5, text_color: 0xFFD60A, text_font: roboto_12 } }, { label: { text: "${str_living}", align: BOTTOM_MID, y: -5, text_color: 0xFFFFFF, text_font: roboto_12 } }] }
+              - obj: { x: 10, y: 140, width: 86, height: 86, styles: card, on_press: { then: [lambda: "id(selected_room)=6;", script.execute: render_room, lvgl.page.show: page_room] }, widgets: [{ label: { id: home_icon_kitchen, text: "", align: TOP_MID, y: 5, text_color: 0x3A3A3C, text_font: roboto_18 } }, { label: { id: home_temp_kitchen, text: "-", align: LEFT_MID, x: 8, y: 5, text_color: 0xFFD60A, text_font: roboto_12 } }, { label: { id: home_hum_kitchen, text: "", align: RIGHT_MID, x: -8, y: 5, text_color: 0x5AC8FA, text_font: roboto_12 } }, { label: { text: "${str_kitchen}", align: BOTTOM_MID, y: -5, text_color: 0xFFFFFF, text_font: roboto_12 } }] }
+              - obj: { x: 100, y: 140, width: 86, height: 86, styles: card, on_press: { then: [lambda: "id(selected_room)=7;", script.execute: render_room, lvgl.page.show: page_room] }, widgets: [{ label: { id: home_icon_foyer, text: "", align: TOP_MID, y: 5, text_color: 0x3A3A3C, text_font: roboto_18 } }, { label: { id: home_temp_foyer, text: "", align: LEFT_MID, x: 8, y: 5, text_color: 0xFFD60A, text_font: roboto_12 } }, { label: { id: home_hum_foyer, text: "", align: RIGHT_MID, x: -8, y: 5, text_color: 0x5AC8FA, text_font: roboto_12 } }, { label: { text: "${str_foyer}", align: BOTTOM_MID, y: -5, text_color: 0xFFFFFF, text_font: roboto_12 } }] }
+              - obj: { x: 190, y: 140, width: 86, height: 86, styles: card, on_press: { then: [lambda: "id(selected_room)=8;", script.execute: render_room, lvgl.page.show: page_room] }, widgets: [{ label: { id: home_icon_guest_wc, text: "", align: TOP_MID, y: 5, text_color: 0x3A3A3C, text_font: roboto_18 } }, { label: { id: home_temp_guest_wc, text: "-", align: LEFT_MID, x: 8, y: 5, text_color: 0xFFD60A, text_font: roboto_12 } }, { label: { id: home_hum_guest_wc, text: "", align: RIGHT_MID, x: -8, y: 5, text_color: 0x5AC8FA, text_font: roboto_12 } }, { label: { text: "${str_guest_wc}", align: BOTTOM_MID, y: -5, text_color: 0xFFFFFF, text_font: roboto_12 } }] }
+              - obj: { x: 280, y: 140, width: 86, height: 86, styles: card, on_press: { then: [lambda: "id(selected_room)=9;", script.execute: render_room, lvgl.page.show: page_room] }, widgets: [{ label: { id: home_icon_entrance, text: "󰾐", align: TOP_MID, y: 5, text_color: 0x3A3A3C, text_font: roboto_18 } }, { label: { id: home_temp_entrance, text: "-", align: LEFT_MID, x: 8, y: 5, text_color: 0xFFD60A, text_font: roboto_12 } }, { label: { id: home_hum_entrance, text: "", align: RIGHT_MID, x: -8, y: 5, text_color: 0x5AC8FA, text_font: roboto_12 } }, { label: { text: "${str_entrance}", align: BOTTOM_MID, y: -5, text_color: 0xFFFFFF, text_font: roboto_12 } }] }
+              - obj: { x: 370, y: 140, width: 86, height: 86, styles: card, on_press: { then: [lambda: "id(selected_room)=10;", script.execute: render_room, lvgl.page.show: page_room] }, widgets: [{ label: { id: home_icon_living, text: "", align: TOP_MID, y: 5, text_color: 0x3A3A3C, text_font: roboto_18 } }, { label: { id: home_temp_living, text: "-", align: LEFT_MID, x: 8, y: 5, text_color: 0xFFD60A, text_font: roboto_12 } }, { label: { id: home_hum_living, text: "", align: RIGHT_MID, x: -8, y: 5, text_color: 0x5AC8FA, text_font: roboto_12 } }, { label: { text: "${str_living}", align: BOTTOM_MID, y: -5, text_color: 0xFFFFFF, text_font: roboto_12 } }] }
 
               - label: { text: "${str_basement}", x: 16, y: 240, text_color: 0x8E8E93, text_font: roboto_14 }
               - label: { text: "${str_outside}", x: 286, y: 240, text_color: 0x8E8E93, text_font: roboto_14 }
-              - obj: { x: 10, y: 260, width: 86, height: 86, styles: card, on_press: { then: [lambda: "id(selected_room)=11;", script.execute: render_room, lvgl.page.show: page_room] }, widgets: [{ label: { id: home_icon_cinema, text: "", align: TOP_MID, y: 5, text_color: 0x3A3A3C, text_font: roboto_18 } }, { label: { id: home_env_cinema, text: "-", align: CENTER, y: 5, text_color: 0xFFD60A, text_font: roboto_12 } }, { label: { text: "${str_cinema}", align: BOTTOM_MID, y: -5, text_color: 0xFFFFFF, text_font: roboto_12 } }] }
-              - obj: { x: 100, y: 260, width: 86, height: 86, styles: card, on_press: { then: [lambda: "id(selected_room)=12;", script.execute: render_room, lvgl.page.show: page_room] }, widgets: [{ label: { id: home_icon_laundry, text: "󰜪", align: TOP_MID, y: 5, text_color: 0x3A3A3C, text_font: roboto_18 } }, { label: { id: home_env_laundry, text: "-", align: CENTER, y: 5, text_color: 0xFFD60A, text_font: roboto_12 } }, { label: { text: "${str_laundry}", align: BOTTOM_MID, y: -5, text_color: 0xFFFFFF, text_font: roboto_12 } }] }
-              - obj: { x: 190, y: 260, width: 86, height: 86, styles: card, on_press: { then: [lambda: "id(selected_room)=13;", script.execute: render_room, lvgl.page.show: page_room] }, widgets: [{ label: { id: home_icon_hobby, text: "󱁤", align: TOP_MID, y: 5, text_color: 0x3A3A3C, text_font: roboto_18 } }, { label: { id: home_env_hobby, text: "", align: CENTER, y: 5, text_color: 0xFFD60A, text_font: roboto_12 } }, { label: { text: "${str_hobby}", align: BOTTOM_MID, y: -5, text_color: 0xFFFFFF, text_font: roboto_12 } }] }
-              - obj: { x: 280, y: 260, width: 86, height: 86, styles: card, bg_color: 0x17232D, on_press: { then: [lambda: "id(selected_room)=1;", script.execute: render_room, lvgl.page.show: page_room] }, widgets: [{ label: { id: home_icon_altan, text: "󱢊", align: TOP_MID, y: 5, text_color: 0x3A3A3C, text_font: roboto_18 } }, { label: { id: home_env_altan, text: "-", align: CENTER, y: 5, text_color: 0xFFD60A, text_font: roboto_12 } }, { label: { text: "${str_altan}", align: BOTTOM_MID, y: -5, text_color: 0xFFFFFF, text_font: roboto_12 } }] }
-              - obj: { x: 370, y: 260, width: 86, height: 86, styles: card, bg_color: 0x17232D, on_press: { then: [lambda: "id(selected_room)=14;", script.execute: render_room, lvgl.page.show: page_room] }, widgets: [{ label: { id: home_icon_garage, text: "", align: TOP_MID, y: 5, text_color: 0x3A3A3C, text_font: roboto_18 } }, { label: { id: home_env_garage, text: "-", align: CENTER, y: 5, text_color: 0xFFD60A, text_font: roboto_12 } }, { label: { text: "${str_garage}", align: BOTTOM_MID, y: -5, text_color: 0xFFFFFF, text_font: roboto_12 } }] }
+              - obj: { x: 10, y: 260, width: 86, height: 86, styles: card, on_press: { then: [lambda: "id(selected_room)=11;", script.execute: render_room, lvgl.page.show: page_room] }, widgets: [{ label: { id: home_icon_cinema, text: "", align: TOP_MID, y: 5, text_color: 0x3A3A3C, text_font: roboto_18 } }, { label: { id: home_temp_cinema, text: "-", align: LEFT_MID, x: 8, y: 5, text_color: 0xFFD60A, text_font: roboto_12 } }, { label: { id: home_hum_cinema, text: "", align: RIGHT_MID, x: -8, y: 5, text_color: 0x5AC8FA, text_font: roboto_12 } }, { label: { text: "${str_cinema}", align: BOTTOM_MID, y: -5, text_color: 0xFFFFFF, text_font: roboto_12 } }] }
+              - obj: { x: 100, y: 260, width: 86, height: 86, styles: card, on_press: { then: [lambda: "id(selected_room)=12;", script.execute: render_room, lvgl.page.show: page_room] }, widgets: [{ label: { id: home_icon_laundry, text: "󰜪", align: TOP_MID, y: 5, text_color: 0x3A3A3C, text_font: roboto_18 } }, { label: { id: home_temp_laundry, text: "-", align: LEFT_MID, x: 8, y: 5, text_color: 0xFFD60A, text_font: roboto_12 } }, { label: { id: home_hum_laundry, text: "", align: RIGHT_MID, x: -8, y: 5, text_color: 0x5AC8FA, text_font: roboto_12 } }, { label: { text: "${str_laundry}", align: BOTTOM_MID, y: -5, text_color: 0xFFFFFF, text_font: roboto_12 } }] }
+              - obj: { x: 190, y: 260, width: 86, height: 86, styles: card, on_press: { then: [lambda: "id(selected_room)=13;", script.execute: render_room, lvgl.page.show: page_room] }, widgets: [{ label: { id: home_icon_hobby, text: "󱁤", align: TOP_MID, y: 5, text_color: 0x3A3A3C, text_font: roboto_18 } }, { label: { id: home_temp_hobby, text: "", align: LEFT_MID, x: 8, y: 5, text_color: 0xFFD60A, text_font: roboto_12 } }, { label: { id: home_hum_hobby, text: "", align: RIGHT_MID, x: -8, y: 5, text_color: 0x5AC8FA, text_font: roboto_12 } }, { label: { text: "${str_hobby}", align: BOTTOM_MID, y: -5, text_color: 0xFFFFFF, text_font: roboto_12 } }] }
+              - obj: { x: 280, y: 260, width: 86, height: 86, styles: card, bg_color: 0x17232D, on_press: { then: [lambda: "id(selected_room)=1;", script.execute: render_room, lvgl.page.show: page_room] }, widgets: [{ label: { id: home_icon_altan, text: "󱢊", align: TOP_MID, y: 5, text_color: 0x3A3A3C, text_font: roboto_18 } }, { label: { id: home_temp_altan, text: "-", align: LEFT_MID, x: 8, y: 5, text_color: 0xFFD60A, text_font: roboto_12 } }, { label: { id: home_hum_altan, text: "", align: RIGHT_MID, x: -8, y: 5, text_color: 0x5AC8FA, text_font: roboto_12 } }, { label: { text: "${str_altan}", align: BOTTOM_MID, y: -5, text_color: 0xFFFFFF, text_font: roboto_12 } }] }
+              - obj: { x: 370, y: 260, width: 86, height: 86, styles: card, bg_color: 0x17232D, on_press: { then: [lambda: "id(selected_room)=14;", script.execute: render_room, lvgl.page.show: page_room] }, widgets: [{ label: { id: home_icon_garage, text: "", align: TOP_MID, y: 5, text_color: 0x3A3A3C, text_font: roboto_18 } }, { label: { id: home_temp_garage, text: "-", align: LEFT_MID, x: 8, y: 5, text_color: 0xFFD60A, text_font: roboto_12 } }, { label: { id: home_hum_garage, text: "", align: RIGHT_MID, x: -8, y: 5, text_color: 0x5AC8FA, text_font: roboto_12 } }, { label: { text: "${str_garage}", align: BOTTOM_MID, y: -5, text_color: 0xFFFFFF, text_font: roboto_12 } }] }
 
               # Media: upper right, blue when active. Presence: upper left, yellow when active.
               - obj: { id: home_media_bedroom, x: 80, y: 26, width: 6, height: 6, radius: 3, bg_color: 0x1C1C1E, bg_opa: COVER, border_width: 0, pad_all: 0 }
@@ -3256,7 +3402,8 @@ lvgl:
       widgets:
         - obj: { x: 12, y: 10, width: 40, height: 40, styles: back, on_press: { lvgl.page.show: page_home }, widgets: [{ label: { text: "<", align: CENTER, text_color: 0x30D158, text_font: roboto_24 } }] }
         - label: { id: room_title, text: "-", align: TOP_MID, y: 14, text_color: 0xFFFFFF, text_font: roboto_28 }
-        - label: { id: room_temperature, text: "-", align: TOP_MID, y: 52, text_color: 0xFFFFFF, text_font: roboto_24 }
+        - label: { id: room_temperature, text: "-", align: TOP_MID, x: -30, y: 52, text_color: 0xFFFFFF, text_font: roboto_24 }
+        - label: { id: room_humidity, text: "", align: TOP_MID, x: 52, y: 57, text_color: 0x5AC8FA, text_font: roboto_18 }
         - obj:
             id: room_scene_on_button
             x: 16
@@ -3290,6 +3437,7 @@ lvgl:
               - label: { text: "", x: 8, align: LEFT_MID, text_color: 0x8E8E93, text_font: roboto_18 }
               - label: { id: room_scene_off_label, text: "-", x: 36, align: LEFT_MID, width: 82, long_mode: DOT, text_color: 0xFFFFFF, text_font: roboto_12 }
         - label: { id: room_door, text: "", align: TOP_RIGHT, x: -18, y: 18, text_color: 0x3A3A3C, text_font: roboto_18 }
+        - label: { id: room_garage_contact, text: "󱋓", align: TOP_RIGHT, x: -52, y: 18, text_color: 0x3A3A3C, text_font: roboto_18, hidden: true }
         - label: { id: room_presence, text: "", align: TOP_RIGHT, x: -52, y: 18, text_color: 0x3A3A3C, text_font: roboto_18 }
         - label: { id: room_smoke, text: "", align: TOP_RIGHT, x: -86, y: 18, text_color: 0x3A3A3C, text_font: roboto_18, hidden: true }
         - obj:
@@ -3354,10 +3502,15 @@ lvgl:
                   pressed: { bg_color: 0x2C2C2E }
                   grid_cell_column_pos: 1
                   grid_cell_row_pos: 1
-                  on_short_click: { script.execute: { id: activate_room_slot, slot: 4 } }
+                  on_short_click:
+                    - if:
+                        condition: { lambda: 'return id(selected_room) == 14;' }
+                        then: { lvgl.page.show: page_tire_history }
+                        else: { script.execute: { id: activate_room_slot, slot: 4 } }
                   on_long_press: { then: [lambda: 'id(light_return_category) = false;', { script.execute: { id: open_light_control, slot: 4 } }] }
                   widgets:
                     - label: { id: slot_icon_5, text: "S", align: TOP_MID, y: 14, text_color: 0x8E8E93, text_font: roboto_24 }
+                    - label: { id: room_tire_count, text: "-/h", align: TOP_RIGHT, x: -8, y: 8, text_color: 0x8E8E93, text_font: roboto_12, hidden: true }
                     - label: { id: slot_label_5, text: "-", align: BOTTOM_MID, y: -12, text_color: 0xFFFFFF, text_font: roboto_14 }
               - obj:
                   id: slot_6
@@ -3467,6 +3620,22 @@ lvgl:
               - obj: { width: 142, height: 58, styles: card, on_press: { homeassistant.service: { service: cover.open_cover, data: { entity_id: cover.rfhub_7c2c67b18c28_somfy_rts_fbec30_roller_shutter_0 } } }, widgets: [{ label: { text: "${str_awning_in}", align: CENTER, text_color: 0xFFFFFF, text_font: roboto_14 } }] }
               - obj: { width: 142, height: 58, styles: card, on_press: { homeassistant.service: { service: cover.stop_cover, data: { entity_id: cover.rfhub_7c2c67b18c28_somfy_rts_fbec30_roller_shutter_0 } } }, widgets: [{ label: { text: "${str_awning_stop}", align: CENTER, text_color: 0xFFFFFF, text_font: roboto_14 } }] }
               - obj: { width: 142, height: 58, styles: card, on_press: { homeassistant.service: { service: cover.close_cover, data: { entity_id: cover.rfhub_7c2c67b18c28_somfy_rts_fbec30_roller_shutter_0 } } }, widgets: [{ label: { text: "${str_awning_out}", align: CENTER, text_color: 0xFFFFFF, text_font: roboto_14 } }] }
+
+    - id: page_tire_history
+      bg_color: 0x000000
+      skip: true
+      widgets:
+        - obj: { x: 12, y: 10, width: 40, height: 40, styles: back, on_press: { lvgl.page.show: page_room }, widgets: [{ label: { text: "<", align: CENTER, text_color: 0x30D158, text_font: roboto_24 } }] }
+        - label: { text: "${str_neighbourhood_tire}", align: TOP_MID, y: 14, text_color: 0xFFFFFF, text_font: roboto_28 }
+        - obj:
+            x: 16
+            y: 70
+            width: 448
+            height: 300
+            styles: card
+            widgets:
+              - label: { text: "󰅐", x: 18, y: 18, text_color: 0x8E8E93, text_font: roboto_18 }
+              - label: { id: room_tire_history, text: "-", x: 64, y: 18, width: 360, long_mode: WRAP, text_color: 0xFFFFFF, text_font: roboto_18 }
 
     - id: page_scenes
       bg_color: 0x000000

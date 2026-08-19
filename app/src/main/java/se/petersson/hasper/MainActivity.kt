@@ -23,6 +23,8 @@ import androidx.lifecycle.lifecycleScope
 import com.google.android.material.snackbar.Snackbar
 import se.petersson.hasper.databinding.ActivityMainBinding
 import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.launch
@@ -34,6 +36,7 @@ class MainActivity : AppCompatActivity() {
 
     companion object {
         private const val TAG = "ESPAway-Main"
+        private const val HISTORY_REFRESH_MS = 60 * 60 * 1000L
     }
 
     private lateinit var binding: ActivityMainBinding
@@ -48,6 +51,17 @@ class MainActivity : AppCompatActivity() {
     private val demoMedia = DemoMediaController()
     private val demoEntityStates = mutableMapOf<String, String>() // entityId → "on"/"off"
     private val clockHandler = Handler(Looper.getMainLooper())
+    private val historyHandler = Handler(Looper.getMainLooper())
+    private val historyLoader = DisplayHistoryLoader()
+    private var historyJob: Job? = null
+    private var displayLambdaParser: DisplayLambdaParser? = null
+    private var activeHistoryParser: DisplayLambdaParser? = null
+    private val historyRunnable = object : Runnable {
+        override fun run() {
+            refreshDisplayHistory()
+            historyHandler.postDelayed(this, HISTORY_REFRESH_MS)
+        }
+    }
     private val clockRunnable = object : Runnable {
         private val fmt = SimpleDateFormat("HH:mm", Locale.ROOT)
         override fun run() {
@@ -94,6 +108,7 @@ class MainActivity : AppCompatActivity() {
 
         // Load and parse YAML layout
         loadLayout()
+        showDebugPage(intent)
 
         // Wire LVGL widget actions to HA
         binding.lvglSurface.onAction = { type, entityId, domain, service, data ->
@@ -368,6 +383,8 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun loadLayout() {
+        stopDisplayHistory()
+        displayLambdaParser = null
         val layoutId = layoutManager.activeLayoutId
         currentLayoutId = layoutId
         val yamlContent = layoutManager.getLayoutContent(layoutId)
@@ -392,6 +409,7 @@ class MainActivity : AppCompatActivity() {
             } else if (yamlContent.contains("\ndisplay:") && yamlContent.contains("lambda:")) {
                 val parser = DisplayLambdaParser()
                 warnings = parser.parse(yamlContent)
+                displayLambdaParser = parser
                 clockWidgetIds = parser.timeWidgetIds.ifEmpty { listOf("lbl_time") }
                 parser.pushDemoData()
             } else {
@@ -404,6 +422,7 @@ class MainActivity : AppCompatActivity() {
             if (warnings.isNotEmpty()) {
                 showSnackbar(getString(R.string.parse_warnings, warnings.size))
             }
+            startDisplayHistory()
         } catch (e: Exception) {
             Log.e(TAG, "Layout parse error: ${e.message}", e)
             WarningLog.add("Parse error: ${e.message}")
@@ -447,16 +466,70 @@ class MainActivity : AppCompatActivity() {
                 binding.lvglSurface.onResume()
             }
             clockRunnable.run()
+            startDisplayHistory()
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        showDebugPage(intent)
+    }
+
+    private fun showDebugPage(intent: Intent?) {
+        if (!BuildConfig.DEBUG) return
+        intent?.getStringExtra("debug_page")?.let { pageId ->
+            if (!NativeBridge.layoutShowPage(pageId)) {
+                Log.w(TAG, "Unknown debug page: $pageId")
+            }
         }
     }
 
     override fun onPause() {
         super.onPause()
         clockHandler.removeCallbacks(clockRunnable)
+        stopDisplayHistory()
         if (::binding.isInitialized) {
             binding.lvglSurface.onPause()
         }
         demoMedia.stop()
+    }
+
+    private fun startDisplayHistory() {
+        val parser = displayLambdaParser ?: return
+        if (parser.historyPath == null || activeHistoryParser === parser) return
+        stopDisplayHistory()
+        activeHistoryParser = parser
+        refreshDisplayHistory()
+        historyHandler.postDelayed(historyRunnable, HISTORY_REFRESH_MS)
+    }
+
+    private fun stopDisplayHistory() {
+        historyHandler.removeCallbacks(historyRunnable)
+        historyJob?.cancel()
+        historyJob = null
+        activeHistoryParser = null
+    }
+
+    private fun refreshDisplayHistory() {
+        val parser = displayLambdaParser ?: return
+        val path = parser.historyPath ?: return
+        val host = settings.host
+        if (host.isBlank()) return
+        historyJob?.cancel()
+        historyJob = lifecycleScope.launch {
+            try {
+                val payload = historyLoader.load(host, path, settings.token)
+                if (displayLambdaParser === parser) {
+                    parser.applyHistoryPayload(payload)
+                    Log.i(TAG, "Loaded ${payload.size}-byte display history")
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w(TAG, "History refresh failed: ${e.message}")
+            }
+        }
     }
 
     private fun demoToggleEntity(entityId: String) {

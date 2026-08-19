@@ -4,11 +4,12 @@ import android.util.Log
 import org.yaml.snakeyaml.LoaderOptions
 import org.yaml.snakeyaml.Yaml
 import org.yaml.snakeyaml.constructor.SafeConstructor
+import kotlin.math.roundToInt
 
 /**
  * Best-effort parser for ESPHome display: lambda YAML files.
  * Converts C++ pixel-drawing lambdas into LVGL pages with labels and entity bindings.
- * Graphs are skipped; sensor values are shown as text.
+ * Declarative display histories are rendered without executing device-side C++.
  */
 class DisplayLambdaParser {
 
@@ -22,6 +23,8 @@ class DisplayLambdaParser {
     private val fontSizeMap = mutableMapOf<String, Int>()
     // color variable name → RGB int
     private val colorMap = mutableMapOf<String, Int>()
+    // local value_or_history variable → ESPHome sensor id
+    private val valueVariableSensorMap = mutableMapOf<String, String>()
 
     private var displayWidth = 240
     private var displayHeight = 240
@@ -30,8 +33,26 @@ class DisplayLambdaParser {
     private var widgetCounter = 0
     val timeWidgetIds = mutableListOf<String>()
     private val _warnings = mutableListOf<String>()
+    private var historyConfig: DisplayHistoryConfig? = null
+    private val historyBindings = mutableMapOf<Int, HistoryBinding>()
+
+    val historyPath: String?
+        get() = historyConfig?.path
+
+    private data class HistoryBinding(
+        val series: DisplayHistorySeries,
+        val graph: Long,
+        val trendOutline: Long?,
+        val trendColor: Long?,
+    )
 
     fun parse(yamlContent: String): List<String> {
+        historyConfig = try {
+            DisplayHistoryConfigParser.parse(yamlContent)
+        } catch (e: Exception) {
+            _warnings += "Display history config error: ${e.message}"
+            null
+        }
         val cleaned = yamlContent
             .replace(Regex("!lambda\\s+"), "")
             .replace(Regex("!secret\\s+"), "")
@@ -67,6 +88,7 @@ class DisplayLambdaParser {
         }
 
         extractColors(lambda)
+        extractValueVariables(lambda)
 
         val header = extractHeader(lambda)
         val pageBlocks = extractPageBlocks(lambda)
@@ -136,6 +158,15 @@ class DisplayLambdaParser {
             colorMap[name] = (r shl 16) or (g shl 8) or b
         }
         Log.d(TAG, "Colors: $colorMap")
+    }
+
+    private fun extractValueVariables(lambda: String) {
+        val pattern = Regex(
+            """(?:float|auto)\s+(\w+)\s*=\s*value_or_history\(\d+,\s*id\((\w+)\)\.state\)""",
+        )
+        for (match in pattern.findAll(lambda)) {
+            valueVariableSensorMap[match.groupValues[1]] = match.groupValues[2]
+        }
     }
 
     private fun extractHeader(lambda: String): String {
@@ -229,6 +260,28 @@ class DisplayLambdaParser {
                 continue
             }
 
+            // it.printf(..., local_value) where local_value was assigned through
+            // value_or_history(series, id(sensor).state).
+            val variablePrintfMatch = Regex(
+                """it\.printf\((\d+),\s*(\d+),\s*id\((\w+)\),\s*(\w+),\s*(?:TextAlign::(\w+),\s*)?"([^"]+)",\s*(\w+)\)""",
+            ).find(trimmed)
+            if (variablePrintfMatch != null) {
+                val variable = variablePrintfMatch.groupValues[7]
+                val sensorId = valueVariableSensorMap[variable]
+                if (sensorId != null) {
+                    elements += Element.SensorLabel(
+                        x = variablePrintfMatch.groupValues[1].toInt(),
+                        y = variablePrintfMatch.groupValues[2].toInt(),
+                        fontId = variablePrintfMatch.groupValues[3],
+                        colorName = variablePrintfMatch.groupValues[4],
+                        format = variablePrintfMatch.groupValues[6],
+                        sensorId = sensorId,
+                        rightAlign = variablePrintfMatch.groupValues[5] == "TOP_RIGHT",
+                    )
+                    continue
+                }
+            }
+
             // it.printf with icon/static text (no sensor reference)
             // e.g. it.printf(120, 185, id(mdi40), gray, TextAlign::TOP_CENTER, "\U000F01EE");
             val iconPrintfMatch = Regex(
@@ -278,6 +331,15 @@ class DisplayLambdaParser {
 
             // Warn about unrecognized it.* calls
             if (trimmed.contains("it.")) {
+                if (trimmed.startsWith("//") || trimmed.startsWith("it.fill(")) continue
+                if (historyConfig != null && trimmed.contains("it.line(")) continue
+                if (trimmed.startsWith("it.draw_pixel_at(") ||
+                    trimmed.startsWith("it.get_text_bounds(") ||
+                    trimmed.startsWith("it.print(")
+                ) {
+                    Log.d(TAG, "Ignoring dynamic display call: $trimmed")
+                    continue
+                }
                 val call = Regex("""it\.(\w+)\(""").find(trimmed)?.groupValues?.get(1) ?: "?"
                 val msg = "Unsupported display call: it.$call — $trimmed"
                 _warnings.add(msg)
@@ -294,6 +356,7 @@ class DisplayLambdaParser {
 
         NativeBridge.layoutCreatePage("page_0", 0x000000)
         val handle = NativeBridge.layoutGetPageHandle("page_0")
+        renderHistory(handle, 0)
         renderElements(handle, allElements, 0)
         NativeBridge.layoutFinalize("page_0")
     }
@@ -313,6 +376,8 @@ class DisplayLambdaParser {
             val handle = NativeBridge.layoutGetPageHandle("page_$idx")
             if (handle == 0L) continue
 
+            renderHistory(handle, idx)
+
             // Render header elements on every page
             renderElements(handle, headerElements, idx)
 
@@ -327,6 +392,84 @@ class DisplayLambdaParser {
         }
 
         NativeBridge.layoutFinalize("page_${pageBlocks.first().first}")
+    }
+
+    private fun renderHistory(parentHandle: Long, pageIndex: Int) {
+        val config = historyConfig ?: return
+        for (series in config.series.filter { it.page == pageIndex }) {
+            val displayColor = adjustedHistoryColor(series.color)
+            val graph = NativeBridge.layoutCreateLine(parentHandle, displayColor, 2)
+            val trendOutline = if (series.trendX != null && series.trendY != null && series.deadband != null) {
+                NativeBridge.layoutCreateLine(parentHandle, 0xFFFFFF, 3)
+            } else null
+            val trendColor = if (trendOutline != null) {
+                NativeBridge.layoutCreateLine(parentHandle, displayColor, 1)
+            } else null
+            historyBindings[series.index] = HistoryBinding(series, graph, trendOutline, trendColor)
+        }
+    }
+
+    private fun adjustedHistoryColor(color: Int): Int {
+        val red = color shr 16 and 0xff
+        val green = color shr 8 and 0xff
+        val blue = color and 0xff
+        return if (blue > red * 2 && blue > green * 2 && blue < 0xcc) {
+            red shl 16 or (green shl 8) or 0xcc
+        } else {
+            color
+        }
+    }
+
+    fun applyHistoryPayload(payload: ByteArray): Boolean {
+        val config = historyConfig ?: return false
+        if (config.format.lowercase() != "gmh1") return false
+        val values = Gmh1HistoryDecoder.decode(payload, config.seriesCount, config.sampleCount)
+        for ((seriesIndex, binding) in historyBindings) {
+            val samples = values[seriesIndex]
+            val xPoints = mutableListOf<Int>()
+            val yPoints = mutableListOf<Int>()
+            samples.forEachIndexed { sample, value ->
+                if (value.isNaN()) return@forEachIndexed
+                val normalized = ((value - binding.series.minimum) /
+                    (binding.series.maximum - binding.series.minimum)).coerceIn(0f, 1f)
+                xPoints += binding.series.x + sample * (binding.series.width - 1) /
+                    (samples.size - 1).coerceAtLeast(1)
+                yPoints += binding.series.y + binding.series.height - 1 -
+                    (normalized * (binding.series.height - 1)).roundToInt()
+            }
+            NativeBridge.layoutSetLinePoints(binding.graph, xPoints.toIntArray(), yPoints.toIntArray())
+            updateTrend(binding, samples)
+        }
+        return true
+    }
+
+    private fun updateTrend(binding: HistoryBinding, samples: FloatArray) {
+        val outline = binding.trendOutline ?: return
+        val color = binding.trendColor ?: return
+        val trendX = binding.series.trendX ?: return
+        val trendY = binding.series.trendY ?: return
+        val deadband = binding.series.deadband ?: return
+        val current = samples.lastOrNull() ?: Float.NaN
+        val reference = samples.getOrNull((samples.size - 4).coerceAtLeast(0)) ?: Float.NaN
+        if (current.isNaN() || reference.isNaN()) {
+            NativeBridge.layoutSetLinePoints(outline, intArrayOf(), intArrayOf())
+            NativeBridge.layoutSetLinePoints(color, intArrayOf(), intArrayOf())
+            return
+        }
+        val direction = when {
+            current - reference > deadband -> 1
+            current - reference < -deadband -> -1
+            else -> 0
+        }
+        val (xs, ys) = trendPoints(trendX, trendY, direction)
+        NativeBridge.layoutSetLinePoints(outline, xs, ys)
+        NativeBridge.layoutSetLinePoints(color, xs, ys)
+    }
+
+    private fun trendPoints(x: Int, y: Int, direction: Int): Pair<IntArray, IntArray> = when (direction) {
+        1 -> intArrayOf(x, x, x - 4, x, x + 4) to intArrayOf(y + 6, y - 6, y - 2, y - 6, y - 2)
+        -1 -> intArrayOf(x, x, x - 4, x, x + 4) to intArrayOf(y - 6, y + 6, y + 2, y + 6, y + 2)
+        else -> intArrayOf(x - 6, x + 6, x + 2, x + 6, x + 2) to intArrayOf(y, y, y - 4, y, y + 4)
     }
 
     private fun renderElements(parentHandle: Long, elements: List<Element>, pageIndex: Int) {

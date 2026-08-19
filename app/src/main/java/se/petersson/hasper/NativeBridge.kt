@@ -15,6 +15,7 @@ object NativeBridge {
     external fun navigateBack(): Boolean
     external fun navigateNext()
     external fun navigatePrev()
+    external fun layoutShowPage(pageId: String): Boolean
     external fun isInteractiveWidgetPressed(): Boolean
     external fun destroy()
     external fun resetLayout()
@@ -33,6 +34,8 @@ object NativeBridge {
         parentHandle: Long, text: String, textColor: Int,
         fontSize: Int, align: Int, x: Int, y: Int
     ): Long
+    external fun layoutCreateLine(parentHandle: Long, color: Int, width: Int): Long
+    external fun layoutSetLinePoints(handle: Long, xPoints: IntArray, yPoints: IntArray)
     external fun layoutSetGradient(handle: Long, gradColor: Int, gradDir: Int)
     external fun layoutSetFlex(handle: Long, flow: Int)
     external fun layoutSetGrid(handle: Long, columns: IntArray, rows: IntArray, padColumn: Int, padRow: Int)
@@ -45,15 +48,19 @@ object NativeBridge {
     external fun layoutSetClickable(handle: Long)
     external fun layoutSetClickThrough(handle: Long)
     external fun layoutSetPageNav(handle: Long, pageId: String)
+    external fun layoutSetPageParent(pageHandle: Long, pageId: String)
+    external fun layoutSetLongPressPageNav(handle: Long, pageId: String)
     external fun layoutSetCubeNav(handle: Long, entityId: String)
     external fun layoutSetServiceAction(handle: Long, domain: String, service: String, entityId: String)
     external fun layoutSetLongPressAction(handle: Long, domain: String, service: String, entityId: String)
     external fun layoutSetWidgetAction(handle: Long, domain: String, service: String, entityId: String, dataKey: String, widgetType: Int)
     external fun layoutSetWidgetId(handle: Long, widgetId: String)
     external fun layoutBindEntityLabel(entityId: String, widgetId: String)
+    external fun layoutBindEntityValue(entityId: String, widgetId: String)
     external fun layoutBindEntityButton(entityId: String, widgetId: String)
     external fun layoutBindEntityIcon(entityId: String, widgetId: String)
     external fun layoutBindEntityDot(entityId: String, widgetId: String)
+    external fun layoutBindEntityActiveVisibility(entityId: String, widgetId: String)
     external fun layoutSetEntityTypeHint(entityId: String, typeHint: String)
     external fun layoutSetWidgetFormat(widgetId: String, format: String)
     external fun layoutSetMediaDisplayName(entityId: String, displayName: String)

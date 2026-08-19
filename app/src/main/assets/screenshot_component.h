@@ -95,7 +95,7 @@ class ScreenshotHandler final : public AsyncWebHandler {
            url == "/navigate/lights/last" || url == "/navigate/lights/bedroom-spots" || url == "/navigate/sleep" ||
            url == "/navigate/climate" || url == "/navigate/climate/last" || url == "/navigate/climate/2" || url == "/navigate/security" ||
            url == "/navigate/energy" || url == "/navigate/media" || url == "/navigate/media/last" ||
-           url == "/navigate/postbox" || url == "/navigate/scenes";
+           url == "/navigate/postbox" || url == "/navigate/scenes" || url == "/navigate/tire-history";
   }
 
   void handleRequest(AsyncWebServerRequest *request) override {
@@ -136,6 +136,7 @@ class ScreenshotHandler final : public AsyncWebHandler {
       else if (url == "/navigate/lights/4") target = 115;
       else if (url == "/navigate/scenes") target = 116;
       else if (url == "/navigate/climate/2") target = 117;
+      else if (url == "/navigate/tire-history") target = 118;
       navigation_requested.store(target);
       request->send(200, "text/plain", "Navigation queued");
       return;

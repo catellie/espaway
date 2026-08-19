@@ -5,6 +5,10 @@ data class HasperSchemaV2(
     val sections: List<RoomSection>,
     val rooms: List<Room>,
     val coverActions: CoverActions,
+    val homeLabel: String,
+    val menuLabel: String,
+    val deviceLabels: DeviceLabels,
+    val overview: Overview,
 ) {
     data class CoverActions(val open: String, val stop: String, val close: String)
 
@@ -20,6 +24,46 @@ data class HasperSchemaV2(
 
     data class RoomSection(val key: String, val name: String)
 
+    data class DeviceLabels(
+        val lights: String,
+        val climate: String,
+        val media: String,
+        val security: String,
+        val energy: String,
+        val postbox: String,
+        val alarm: String,
+        val heating: String,
+        val power: String,
+        val average: String,
+        val maximum: String,
+        val price: String,
+        val cost: String,
+        val month: String,
+        val hour: String,
+        val consumption: String,
+        val phases: String,
+        val flap: String,
+        val door: String,
+        val scenes: String,
+        val group: String,
+    )
+
+    data class Overview(
+        val alarmEntity: String?,
+        val energyPowerEntity: String?,
+        val energyAverageEntity: String?,
+        val energyMaximumEntity: String?,
+        val energyPriceEntity: String?,
+        val energyMonthEntity: String?,
+        val energyHourEntity: String?,
+        val energyConsumptionEntity: String?,
+        val energyCostEntity: String?,
+        val energyPhaseEntities: List<String>,
+        val heatingEntity: String?,
+        val postboxEntities: List<String>,
+        val mediaEntities: List<String>,
+    )
+
     data class Room(
         val key: String,
         val section: String,
@@ -29,8 +73,11 @@ data class HasperSchemaV2(
         val humidityEntity: String?,
         val presenceEntity: String?,
         val doorEntities: List<String>,
+        val smokeEntities: List<String>,
         val controls: List<Control>,
         val media: List<Control>,
+        val scenes: List<Scene>,
+        val specials: List<Special>,
     )
 
     data class Control(
@@ -40,6 +87,26 @@ data class HasperSchemaV2(
         val icon: String,
         val entity: String,
         val service: String?,
+        val group: Boolean = false,
+    )
+
+    data class Special(
+        val key: String,
+        val name: String,
+        val icon: String,
+        val entities: List<String>,
+        val typeHints: List<String>,
+        val format: String?,
+        val actionEntity: String?,
+        val actionService: String?,
+        val historyEntity: String? = null,
+    )
+
+    data class Scene(
+        val key: String,
+        val name: String,
+        val entity: String,
+        val role: String,
     )
 
     enum class ControlType {
@@ -108,6 +175,8 @@ object HasperSchemaV2Parser {
             val section = room.string("section") ?: "other"
             val controls = parseControls(room.list("controls"), controlNames, key, warnings)
             val media = parseControls(room.list("media"), controlNames, key, warnings)
+            val scenes = parseScenes(room.list("scenes"), key, warnings)
+            val specials = parseSpecials(room.list("specials"), controlNames, key, warnings)
             HasperSchemaV2.Room(
                 key = key,
                 section = section,
@@ -117,8 +186,11 @@ object HasperSchemaV2Parser {
                 humidityEntity = room.string("humidity"),
                 presenceEntity = room.string("presence"),
                 doorEntities = room.list("doors").map { it.toString() }.filter { it.isNotBlank() },
+                smokeEntities = room.list("smoke").map { it.toString() }.filter { it.isNotBlank() },
                 controls = controls,
                 media = media,
+                scenes = scenes,
+                specials = specials,
             )
         }
 
@@ -133,7 +205,57 @@ object HasperSchemaV2Parser {
             stop = coverActionNames["stop"] ?: "Stop",
             close = coverActionNames["close"] ?: "Close",
         )
-        return SchemaParseResult(HasperSchemaV2(profile, sections, rooms, coverActions), warnings)
+        val displayStrings = config.stringMap("display_strings")
+        val rawOverview = config.map("overview")
+        return SchemaParseResult(
+            HasperSchemaV2(
+                profile = profile,
+                sections = sections,
+                rooms = rooms,
+                coverActions = coverActions,
+                homeLabel = displayStrings["home"] ?: "Home",
+                menuLabel = displayStrings["menu"] ?: "Devices",
+                deviceLabels = HasperSchemaV2.DeviceLabels(
+                    lights = displayStrings["lights"] ?: "Lights",
+                    climate = displayStrings["climate"] ?: "Climate",
+                    media = displayStrings["media"] ?: "Media",
+                    security = displayStrings["security"] ?: "Security",
+                    energy = displayStrings["energy"] ?: "Energy",
+                    postbox = displayStrings["postbox"] ?: "Postbox",
+                    alarm = displayStrings["alarm"] ?: "Alarm",
+                    heating = displayStrings["heating"] ?: "Heating",
+                    power = displayStrings["power"] ?: "Power",
+                    average = displayStrings["average"] ?: "Average",
+                    maximum = displayStrings["maximum"] ?: "Maximum",
+                    price = displayStrings["price"] ?: "Price",
+                    cost = displayStrings["cost"] ?: "Cost",
+                    month = displayStrings["month"] ?: "Month",
+                    hour = displayStrings["hour"] ?: "This hour",
+                    consumption = displayStrings["consumption"] ?: "Consumption",
+                    phases = displayStrings["phases"] ?: "Phases",
+                    flap = displayStrings["flap"] ?: "Flap",
+                    door = displayStrings["door"] ?: "Door",
+                    scenes = displayStrings["scenes"] ?: "Scenes",
+                    group = displayStrings["group"] ?: "Group",
+                ),
+                overview = HasperSchemaV2.Overview(
+                    alarmEntity = rawOverview?.string("alarm"),
+                    energyPowerEntity = rawOverview?.string("energy_power"),
+                    energyAverageEntity = rawOverview?.string("energy_average"),
+                    energyMaximumEntity = rawOverview?.string("energy_maximum"),
+                    energyPriceEntity = rawOverview?.string("energy_price"),
+                    energyMonthEntity = rawOverview?.string("energy_month"),
+                    energyHourEntity = rawOverview?.string("energy_hour"),
+                    energyConsumptionEntity = rawOverview?.string("energy_consumption"),
+                    energyCostEntity = rawOverview?.string("energy_cost"),
+                    energyPhaseEntities = rawOverview?.list("energy_phases")?.map { it.toString() }?.filter { it.isNotBlank() }.orEmpty(),
+                    heatingEntity = rawOverview?.string("heating"),
+                    postboxEntities = rawOverview?.list("postbox")?.map { it.toString() }?.filter { it.isNotBlank() }.orEmpty(),
+                    mediaEntities = rawOverview?.list("media")?.map { it.toString() }?.filter { it.isNotBlank() }.orEmpty(),
+                ),
+            ),
+            warnings,
+        )
     }
 
     private fun parseControls(
@@ -157,6 +279,53 @@ object HasperSchemaV2Parser {
             icon = item.string("icon") ?: defaultIcon(type),
             entity = entity,
             service = item.string("service"),
+            group = item["group"] as? Boolean ?: false,
+        )
+    }
+
+    private fun parseSpecials(
+        values: List<Any>,
+        names: Map<String, String>,
+        roomKey: String,
+        warnings: MutableList<String>,
+    ): List<HasperSchemaV2.Special> = values.mapNotNull { raw ->
+        val item = raw.asStringMap() ?: return@mapNotNull null
+        val key = item.string("key")
+        val entities = item.list("entities").map { it.toString() }.filter { it.isNotBlank() }
+        if (key.isNullOrBlank() || entities.isEmpty()) {
+            warnings += "Invalid special in room $roomKey"
+            return@mapNotNull null
+        }
+        HasperSchemaV2.Special(
+            key = key,
+            name = names[key] ?: item.string("name") ?: key,
+            icon = item.string("icon") ?: "\uF05A",
+            entities = entities,
+            typeHints = item.list("type_hints").map { it.toString() },
+            format = item.string("format"),
+            actionEntity = item.string("action_entity"),
+            actionService = item.string("action_service"),
+            historyEntity = item.string("history_entity"),
+        )
+    }
+
+    private fun parseScenes(
+        values: List<Any>,
+        roomKey: String,
+        warnings: MutableList<String>,
+    ): List<HasperSchemaV2.Scene> = values.mapNotNull { raw ->
+        val item = raw.asStringMap() ?: return@mapNotNull null
+        val key = item.string("key")
+        val entity = item.string("entity")
+        if (key.isNullOrBlank() || entity.isNullOrBlank()) {
+            warnings += "Invalid scene in room $roomKey"
+            return@mapNotNull null
+        }
+        HasperSchemaV2.Scene(
+            key = key,
+            name = item.string("name") ?: key,
+            entity = entity,
+            role = item.string("role") ?: "off",
         )
     }
 

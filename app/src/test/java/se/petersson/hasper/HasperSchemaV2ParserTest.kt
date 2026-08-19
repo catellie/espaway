@@ -27,16 +27,41 @@ class HasperSchemaV2ParserTest {
                 "room_names" to mapOf("altan" to "Altan"),
                 "control_names" to mapOf("awning" to "Markis"),
                 "cover_actions" to mapOf("open" to "IN", "stop" to "STOPP", "close" to "UT"),
+                "display_strings" to mapOf("home" to "Hem", "menu" to "Enheter", "scenes" to "Scener"),
+                "overview" to mapOf(
+                    "alarm" to "alarm_control_panel.home",
+                    "energy_consumption" to "sensor.energy_today",
+                    "media" to listOf("media_player.stereo"),
+                ),
                 "rooms" to listOf(
                     mapOf(
                         "key" to "altan",
                         "section" to "outside",
                         "temperature" to "sensor.altan_temperature",
+                        "smoke" to listOf("binary_sensor.altan_smoke"),
                         "controls" to listOf(
                             mapOf(
                                 "key" to "awning",
                                 "type" to "cover",
                                 "entity" to "cover.markis",
+                            ),
+                        ),
+                        "specials" to listOf(
+                            mapOf(
+                                "key" to "pressure",
+                                "name" to "Lufttryck",
+                                "icon" to "P",
+                                "entities" to listOf("sensor.altan_pressure"),
+                                "type_hints" to listOf("pressure"),
+                                "format" to "%.0f hPa",
+                            ),
+                        ),
+                        "scenes" to listOf(
+                            mapOf(
+                                "key" to "patio_evening",
+                                "name" to "Kväll",
+                                "entity" to "scene.altan_kvall",
+                                "role" to "on",
                             ),
                         ),
                     ),
@@ -48,11 +73,25 @@ class HasperSchemaV2ParserTest {
         val schema = assertNotNull(result.schema)
         assertEquals("compact", schema.profile.name)
         assertEquals(320, schema.profile.contentHeight)
+        assertEquals("Hem", schema.homeLabel)
+        assertEquals("Enheter", schema.menuLabel)
+        assertEquals("Scener", schema.deviceLabels.scenes)
+        assertEquals("Lights", schema.deviceLabels.lights)
+        assertEquals("alarm_control_panel.home", schema.overview.alarmEntity)
+        assertEquals("sensor.energy_today", schema.overview.energyConsumptionEntity)
+        assertEquals(listOf("media_player.stereo"), schema.overview.mediaEntities)
         assertEquals("Ute", schema.sections.single().name)
         assertEquals("Altan", schema.rooms.single().name)
         assertEquals("Markis", schema.rooms.single().controls.single().name)
         assertEquals(HasperSchemaV2.CoverActions("IN", "STOPP", "UT"), schema.coverActions)
         assertEquals(HasperSchemaV2.ControlType.COVER, schema.rooms.single().controls.single().type)
+        assertEquals(listOf("binary_sensor.altan_smoke"), schema.rooms.single().smokeEntities)
+        assertEquals("Lufttryck", schema.rooms.single().specials.single().name)
+        assertEquals(listOf("pressure"), schema.rooms.single().specials.single().typeHints)
+        assertEquals("%.0f hPa", schema.rooms.single().specials.single().format)
+        assertEquals("Kväll", schema.rooms.single().scenes.single().name)
+        assertEquals("scene.altan_kvall", schema.rooms.single().scenes.single().entity)
+        assertEquals("on", schema.rooms.single().scenes.single().role)
     }
 
     @Test

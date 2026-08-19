@@ -1,0 +1,177 @@
+package se.petersson.hasper
+
+import java.io.File
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
+import org.yaml.snakeyaml.LoaderOptions
+import org.yaml.snakeyaml.Yaml
+import org.yaml.snakeyaml.constructor.SafeConstructor
+
+class DisplayV2ParityTest {
+    private val schema by lazy { loadSchema() }
+    private val manifest by lazy { SemanticLayoutRenderer().categoryManifest(schema) }
+
+    @Test
+    fun categoryInventoryMatchesDisplayV2() {
+        assertEquals(
+            mapOf("lights" to 38, "climate" to 17, "media" to 16, "security" to 8, "energy" to 8, "postbox" to 2),
+            manifest.mapValues { it.value.size },
+        )
+        manifest.values.flatten().forEach { item ->
+            assertTrue(item.name.isNotBlank())
+            assertTrue(item.icon.isNotBlank())
+            assertTrue(item.entities.isNotEmpty())
+        }
+    }
+
+    @Test
+    fun mediaIsFullWidthUniqueAndOrderedByRoom() {
+        val media = assertNotNull(manifest["media"])
+        assertTrue(media.all { it.fullWidth && it.actionable })
+        assertEquals(
+            listOf(
+                "media_player.clock",
+                "media_player.gastrum",
+                "media_player.top_point",
+                "media_player.entre",
+                "media_player.nest",
+                "media_player.tvn_i_koket_3",
+                "media_player.pixel_tablet",
+                "media_player.kok_point",
+                "media_player.vardagsrum_2",
+                "media_player.vardagsrum_home",
+                "media_player.stereo",
+                "media_player.bio",
+                "media_player.kallare",
+                "media_player.marantz_sr5015",
+                "media_player.kontor_mini",
+                "media_player.garage_point",
+            ),
+            media.map { it.entities.single() },
+        )
+        assertEquals(
+            listOf("Clock", "Mini", "Top Point", "Entre", "Nest", "TV", "Pixel Tablet", "Kök Point", "TV", "Home", "Stereo", "Bio", "Källare", "Marantz", "Kontor Mini", "Garage Point"),
+            media.map { it.name.substringAfter(" · ") },
+        )
+        assertEquals(2, media.count { it.icon == "" })
+        assertEquals(1, media.count { it.icon == "" })
+        assertEquals(1, media.count { it.icon == "" })
+        assertEquals(2, media.count { it.icon == "" })
+    }
+
+    @Test
+    fun securityIncludesBothGarageDoorsAndSmokeAlarms() {
+        val security = assertNotNull(manifest["security"])
+        assertTrue(security.none { it.actionable })
+        assertEquals(
+            listOf(
+                "alarm_control_panel.partition1",
+                "binary_sensor.entredorr",
+                "binary_sensor.vardagsrum_rokdetektor",
+                "binary_sensor.sensor_3_contact",
+                "binary_sensor.altandorr",
+                "binary_sensor.kallardorr",
+                "binary_sensor.10021217b7_2",
+                "binary_sensor.overvaning_rokdetektor",
+            ).sorted(),
+            security.flatMap { it.entities }.sorted(),
+        )
+        assertEquals(3, security.count { it.outside })
+    }
+
+    @Test
+    fun downloadableDisplayDefinesGarageEntitiesUsedByNativeLayout() {
+        val yaml = assetFile().readText()
+        assertTrue(yaml.contains("id: security_garage_door, entity_id: binary_sensor.10021217b7_2"))
+        assertTrue(yaml.contains("id: state_neighbourhood_tire, entity_id: sensor.kvarterets_senaste_dack"))
+        assertTrue(yaml.contains("id: state_neighbourhood_tire_count, entity_id: sensor.kvarterets_dack_senaste_timmen"))
+        assertTrue(yaml.contains("id(room_garage_contact)"))
+        assertFalse(yaml.contains("id(security_garage_contact)"))
+    }
+
+    @Test
+    fun compactCategoriesRetainTheirCompleteEntitySets() {
+        val energy = assertNotNull(manifest["energy"])
+        assertEquals(10, energy.sumOf { it.entities.size })
+        assertTrue(energy.none { it.actionable || it.fullWidth })
+
+        val postbox = assertNotNull(manifest["postbox"])
+        assertEquals(listOf("sensor.postladans_lucka", "sensor.postladans_dorr"), postbox.flatMap { it.entities })
+        assertTrue(postbox.none { it.actionable || it.fullWidth })
+
+        val climate = assertNotNull(manifest["climate"])
+        assertEquals(17, climate.size)
+        assertEquals(2, climate.count { it.actionable })
+        assertEquals(3, climate.count { it.outside })
+
+        val lights = assertNotNull(manifest["lights"])
+        assertTrue(lights.all { it.actionable })
+        assertEquals(4, lights.count { it.outside })
+        assertEquals(10, lights.count { it.group })
+        assertFalse(lights.any { it.fullWidth })
+    }
+
+    @Test
+    fun roomInventoryMatchesDisplayV2() {
+        val expected = listOf(
+            "bedroom" to listOf(6, 1, 1, 0, 0, 0),
+            "bathroom" to listOf(3, 1, 2, 2, 0, 0),
+            "hall" to listOf(5, 1, 0, 1, 0, 1),
+            "guestroom" to listOf(2, 1, 0, 0, 0, 0),
+            "office" to listOf(3, 1, 2, 2, 0, 0),
+            "kitchen" to listOf(5, 3, 2, 1, 0, 0),
+            "foyer" to listOf(2, 0, 1, 1, 1, 0),
+            "guest_wc" to listOf(2, 0, 1, 1, 0, 0),
+            "entrance" to listOf(3, 1, 0, 0, 0, 0),
+            "living" to listOf(5, 3, 1, 2, 0, 1),
+            "cinema" to listOf(6, 3, 0, 0, 0, 0),
+            "laundry" to listOf(3, 1, 0, 2, 0, 0),
+            "hobby" to listOf(1, 0, 0, 0, 1, 0),
+            "altan" to listOf(4, 0, 0, 0, 1, 0),
+            "garage" to listOf(4, 1, 3, 0, 1, 0),
+        )
+        assertEquals(
+            expected,
+            schema.rooms.map { room ->
+                room.key to listOf(
+                    room.controls.size,
+                    room.media.size,
+                    room.specials.size,
+                    room.scenes.size,
+                    room.doorEntities.size,
+                    room.smokeEntities.size,
+                )
+            },
+        )
+        assertEquals(listOf("ceiling_left", "hive", "ceiling_right"), schema.rooms.single { it.key == "living" }.controls.take(3).map { it.key })
+        assertEquals(listOf("neighbourhood_tire", "garage_contact", "neighbourhood_tire_count"), schema.rooms.single { it.key == "garage" }.specials.map { it.key })
+        assertEquals(
+            "sensor.kvarterets_senaste_dackhandelser",
+            schema.rooms.single { it.key == "garage" }.specials.single { it.key == "neighbourhood_tire" }.historyEntity,
+        )
+    }
+
+    private fun loadSchema(): HasperSchemaV2 {
+        val asset = assetFile()
+        val lines = asset.readLines()
+        val start = lines.indexOfFirst { it.trimStart() == "# hasper:" }
+        val config = lines.drop(start + 1)
+            .takeWhile { !it.trimStart().startsWith("# --- End Hasper") }
+            .map { it.trimStart().removePrefix("#").removePrefix(" ") }
+            .joinToString("\n")
+        val yaml = Yaml(SafeConstructor(LoaderOptions()))
+        val map = yaml.load<Map<String, Any>>(config)
+        val result = HasperSchemaV2Parser.parse(map)
+        assertTrue(result.warnings.isEmpty(), result.warnings.joinToString())
+        return assertNotNull(result.schema)
+    }
+
+    private fun assetFile(): File =
+        sequenceOf(
+            File("src/main/assets/esp-display2.yaml"),
+            File("app/src/main/assets/esp-display2.yaml"),
+        ).first { it.isFile }
+}

@@ -91,6 +91,7 @@ class YamlLayoutParser {
 
         // Apply locale overrides to substitutions before resolving
         val localized = applyLocaleOverrides(yamlContent)
+        applySemanticSubstitutions(localized)
 
         val semanticResult = HasperSchemaV2Parser.parse(_hasperConfig)
         _warnings.addAll(semanticResult.warnings)
@@ -243,6 +244,120 @@ class YamlLayoutParser {
         return _warnings
     }
 
+    private fun applySemanticSubstitutions(yaml: String) {
+        val substitutions = mutableMapOf<String, String>()
+        var inSubstitutions = false
+        for (line in yaml.lineSequence()) {
+            if (!inSubstitutions) {
+                if (line.trim() == "substitutions:") inSubstitutions = true
+                continue
+            }
+            if (line.isNotBlank() && !line.first().isWhitespace()) break
+            val trimmed = line.trim()
+            if (trimmed.isEmpty() || trimmed.startsWith("#") || ':' !in trimmed) continue
+            val key = trimmed.substringBefore(':').trim()
+            val value = trimmed.substringAfter(':').trim().removeSurrounding("\"").removeSurrounding("'")
+            substitutions[key] = value
+        }
+
+        fun localizedMap(section: String, keys: Map<String, String>) {
+            val existing = (_hasperConfig[section] as? Map<*, *>)
+                ?.entries
+                ?.associate { it.key.toString() to it.value.toString() }
+                ?.toMutableMap()
+                ?: mutableMapOf()
+            keys.forEach { (name, substitution) ->
+                substitutions[substitution]?.let { existing[name] = it }
+            }
+            _hasperConfig[section] = existing
+        }
+
+        localizedMap(
+            "section_names",
+            mapOf(
+                "upstairs" to "str_upstairs",
+                "ground_floor" to "str_ground_floor",
+                "basement" to "str_basement",
+                "outside" to "str_outside",
+            ),
+        )
+        localizedMap(
+            "room_names",
+            mapOf(
+                "bedroom" to "str_bedroom",
+                "bathroom" to "str_bathroom",
+                "hall" to "str_hall",
+                "guestroom" to "str_guestroom",
+                "office" to "str_office",
+                "kitchen" to "str_kitchen",
+                "foyer" to "str_foyer",
+                "guest_wc" to "str_guest_wc",
+                "entrance" to "str_entrance",
+                "living" to "str_living",
+                "cinema" to "str_cinema",
+                "laundry" to "str_laundry",
+                "hobby" to "str_hobby",
+                "altan" to "str_altan",
+                "garage" to "str_garage",
+            ),
+        )
+
+        val controls = (_hasperConfig["control_names"] as? Map<*, *>)
+            ?.keys
+            ?.associate { key -> key.toString() to "str_${key.toString()}" }
+            .orEmpty() + mapOf(
+                "fridge_door" to "str_door",
+                "postbox_status" to "str_postbox",
+            )
+        localizedMap("control_names", controls)
+
+        val displayStrings = (_hasperConfig["display_strings"] as? Map<*, *>)
+            ?.entries
+            ?.associate { it.key.toString() to it.value.toString() }
+            ?.toMutableMap()
+            ?: mutableMapOf()
+        substitutions["str_home"]?.let { displayStrings["home"] = it }
+        substitutions["str_menu"]?.let { displayStrings["menu"] = it }
+        substitutions["str_lights"]?.let { displayStrings["lights"] = it }
+        substitutions["str_climate"]?.let { displayStrings["climate"] = it }
+        substitutions["str_media"]?.let { displayStrings["media"] = it }
+        substitutions["str_security"]?.let { displayStrings["security"] = it }
+        substitutions["str_energy"]?.let { displayStrings["energy"] = it }
+        substitutions["str_postbox"]?.let { displayStrings["postbox"] = it }
+        substitutions["str_alarm"]?.let { displayStrings["alarm"] = it }
+        substitutions["str_heating"]?.let { displayStrings["heating"] = it }
+        substitutions["str_power"]?.let { displayStrings["power"] = it }
+        substitutions["str_average"]?.let { displayStrings["average"] = it }
+        substitutions["str_maximum"]?.let { displayStrings["maximum"] = it }
+        substitutions["str_price"]?.let { displayStrings["price"] = it }
+        substitutions["str_cost"]?.let { displayStrings["cost"] = it }
+        substitutions["str_month"]?.let { displayStrings["month"] = it }
+        substitutions["str_hour"]?.let { displayStrings["hour"] = it }
+        substitutions["str_consumption"]?.let { displayStrings["consumption"] = it }
+        substitutions["str_phases"]?.let { displayStrings["phases"] = it }
+        substitutions["str_flap"]?.let { displayStrings["flap"] = it }
+        substitutions["str_door"]?.let { displayStrings["door"] = it }
+        substitutions["str_scenes"]?.let { displayStrings["scenes"] = it }
+        substitutions["str_open"]?.let { displayStrings["door_open"] = it }
+        substitutions["str_closed"]?.let { displayStrings["door_closed"] = it }
+        substitutions["str_clear"]?.let { displayStrings["smoke_ok"] = it }
+        substitutions["str_alarm"]?.let { displayStrings["smoke_alarm"] = it }
+        substitutions["str_fan_light"]?.let { displayStrings["fan_light"] = it }
+        substitutions["str_fan_humidity"]?.let { displayStrings["fan_humidity"] = it }
+        substitutions["str_fan_boost"]?.let { displayStrings["fan_boost"] = it }
+        substitutions["str_armed"]?.let { displayStrings["alarm_armed"] = it }
+        substitutions["str_off"]?.let {
+            displayStrings["alarm_disarmed"] = it
+            displayStrings["off"] = it.lowercase()
+            displayStrings["media_off"] = it
+            displayStrings["climate_off"] = it
+        }
+        substitutions["str_idle"]?.let { displayStrings["idle"] = it.lowercase() }
+        substitutions["str_playing"]?.let { displayStrings["playing"] = it.lowercase() }
+        substitutions["str_no_media"]?.let { displayStrings["nothing_playing"] = it }
+        _hasperConfig["display_strings"] = displayStrings
+    }
+
     /** All entity IDs referenced by this layout (available after parse()) */
     val allEntityIds: Set<String> get() = _allEntityIds
     private val _allEntityIds = mutableSetOf<String>()
@@ -259,39 +374,49 @@ class YamlLayoutParser {
 
     private fun generateDemoValue(entityId: String): String {
         val id = entityId.lowercase()
+        val seed = (id.hashCode().toLong() and 0x7fffffff).toInt()
+        fun sample(min: Int, max: Int) = min + seed % (max - min + 1)
         return when {
+            id.contains("postladans_lucka") -> java.time.Instant.now().minus(5, java.time.temporal.ChronoUnit.DAYS).toString()
+            id.contains("postladans_dorr") -> java.time.Instant.now().minus(9, java.time.temporal.ChronoUnit.HOURS).toString()
+            id.startsWith("input_datetime.") -> java.time.Instant.now().minus(8, java.time.temporal.ChronoUnit.HOURS).toString()
+            id.contains("kvarterets_senaste_dackhandelser") -> "22:11 Hyundai-V 241 kPa\n21:31 Toyota 234 kPa\n20:47 Abarth-124 346 kPa\n19:54 Hyundai-V 245 kPa\n18:38 Toyota 231 kPa\n17:46 Renault 238 kPa\n16:29 Schrader 242 kPa\n15:17 Ford 236 kPa\n14:08 BMW 247 kPa\n13:42 Volvo 239 kPa"
+            id.contains("kvarterets_senaste_dack") -> "Toyota · 234 kPa"
+            id.contains("kvarterets_dack_senaste_timmen") -> "2"
+            id.endsWith("_side") -> "4"
+            id.startsWith("select.") -> "4"
             // Climate / temperature
-            id.contains("temperature") || id.contains("_temp") -> "21.${(3..8).random()}"
-            id.contains("humidity") -> "${(38..65).random()}"
-            id.contains("climate.") -> "22.${(0..9).random()}"  // climate sensors report temperature
+            id.contains("temperature") || id.contains("_temp") -> "21.${sample(3, 8)}"
+            id.contains("humidity") -> "${sample(38, 65)}"
+            id.contains("climate.") -> "22.${sample(0, 9)}"  // climate sensors report temperature
             // Lights
-            id.startsWith("light.") -> listOf("on", "off").random()
+            id.startsWith("light.") -> if (seed % 2 == 0) "on" else "off"
             // Switches
-            id.startsWith("switch.") -> listOf("on", "off").random()
+            id.startsWith("switch.") -> if (seed % 2 == 0) "on" else "off"
             // Media players
-            id.startsWith("media_player.") -> listOf("playing", "idle", "paused").random()
+            id.startsWith("media_player.") -> listOf("playing", "idle", "paused")[seed % 3]
             // Binary sensors (doors, motion, presence)
-            id.contains("door") || id.contains("lock") -> listOf("on", "off").random()
-            id.contains("motion") || id.contains("presence") || id.contains("occupancy") -> listOf("on", "off").random()
-            id.startsWith("binary_sensor.") -> listOf("on", "off").random()
+            id.contains("door") || id.contains("lock") -> "off"
+            id.contains("motion") || id.contains("presence") || id.contains("occupancy") -> "off"
+            id.startsWith("binary_sensor.") -> "off"
             // Alarm
             id.contains("alarm") -> "disarmed"
             // Energy / power
-            id.contains("power") || id.contains("watt") -> "${(50..2500).random()}"
-            id.contains("energy") || id.contains("kwh") -> "${(1..150).random()}.${(0..9).random()}"
-            id.contains("cost") -> "${(0..50).random()}.${(10..99).random()}"
+            id.contains("power") || id.contains("watt") -> "${sample(50, 2500)}"
+            id.contains("energy") || id.contains("kwh") -> "${sample(1, 150)}.${sample(0, 9)}"
+            id.contains("cost") -> "${sample(0, 50)}.${sample(10, 99)}"
             // Air quality
-            id.contains("pm2") || id.contains("pm25") -> "${(3..35).random()}"
-            id.contains("air_quality") || id.contains("aqi") -> "${(20..80).random()}"
+            id.contains("pm2") || id.contains("pm25") -> "${sample(3, 35)}"
+            id.contains("air_quality") || id.contains("aqi") -> "${sample(20, 80)}"
             // Fan / RPM
-            id.contains("fan") || id.contains("rpm") -> "${(800..2200).random()}"
+            id.contains("fan") || id.contains("rpm") -> "${sample(800, 2200)}"
             // Sensors with units
             id.startsWith("sensor.") -> when {
                 id.contains("now_playing") || id.contains("media") -> "Bohemian Rhapsody - Queen"
-                id.contains("battery") -> "${(40..100).random()}"
-                id.contains("illumin") || id.contains("lux") -> "${(50..500).random()}"
-                id.contains("pressure") -> "1013.${(0..9).random()}"
-                else -> "${(15..25).random()}.${(0..9).random()}"
+                id.contains("battery") -> "${sample(40, 100)}"
+                id.contains("illumin") || id.contains("lux") -> "${sample(50, 500)}"
+                id.contains("pressure") -> "1013.${sample(0, 9)}"
+                else -> "${sample(15, 25)}.${sample(0, 9)}"
             }
             // Default
             else -> "on"
@@ -511,7 +636,8 @@ class YamlLayoutParser {
      */
     private fun applyLocaleOverrides(yaml: String): String {
         val localeMap = _hasperConfig["locale"] as? Map<*, *> ?: return yaml
-        val lang = java.util.Locale.getDefault().language
+        val lang = _hasperConfig["language"]?.toString()?.takeIf { it.isNotBlank() }
+            ?: java.util.Locale.getDefault().language
         val overrides = localeMap[lang] as? Map<*, *>
         if (overrides == null) {
             Log.d(TAG, "No locale overrides for '$lang'")
