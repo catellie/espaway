@@ -214,7 +214,7 @@ class SettingsActivity : AppCompatActivity() {
     ) {
         val names = devices.map { dev ->
             val label = dev.friendlyName.ifBlank { dev.name }
-            if (dev.version.isNotBlank()) "$label (${dev.version})" else label
+            "$label — ${dev.configuration}"
         }.toTypedArray()
 
         AlertDialog.Builder(this, androidx.appcompat.R.style.Theme_AppCompat_Dialog)
@@ -234,6 +234,7 @@ class SettingsActivity : AppCompatActivity() {
                     }
                     val info = layoutManager.importFromDashboard(device.configuration, yaml)
                     if (info != null) {
+                        layoutManager.setActiveLayoutId(info.id)
                         txtDashboardStatus.text = getString(R.string.dashboard_imported, device.configuration)
                         refreshLayoutList()
                     } else {
