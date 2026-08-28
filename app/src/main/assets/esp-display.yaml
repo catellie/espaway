@@ -1323,7 +1323,7 @@ text_sensor:
     internal: true
   - platform: homeassistant
     id: cl_ngenic
-    entity_id: climate.ngenic_tune_kneippgatan_3
+    entity_id: climate.ngenic_tune_kneippen
     internal: true
   # --- Room extras ---
   - platform: homeassistant
