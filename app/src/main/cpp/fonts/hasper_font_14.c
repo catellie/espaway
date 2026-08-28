@@ -10,6 +10,8 @@
 #include "lvgl/lvgl.h"
 #endif
 
+extern const lv_font_t hasper_subscript_14;
+
 #ifndef HASPER_FONT_14
 #define HASPER_FONT_14 1
 #endif
@@ -2893,7 +2895,7 @@ lv_font_t hasper_font_14 = {
 #endif
     .dsc = &font_dsc,          /*The custom font data. Will be accessed by `get_glyph_bitmap/dsc` */
 #if LV_VERSION_CHECK(8, 2, 0) || LVGL_VERSION_MAJOR >= 9
-    .fallback = NULL,
+    .fallback = &hasper_subscript_14,
 #endif
     .user_data = NULL,
 };
@@ -2901,4 +2903,3 @@ lv_font_t hasper_font_14 = {
 
 
 #endif /*#if HASPER_FONT_14*/
-

@@ -13,9 +13,25 @@ import org.yaml.snakeyaml.constructor.SafeConstructor
 class DisplayV2ParityTest {
     private val schema by lazy { loadSchema() }
     private val manifest by lazy { SemanticLayoutRenderer().categoryManifest(schema) }
+    private val visualSpec by lazy {
+        YamlVisualSpec.from(
+            loadRoot(),
+            mapOf(
+                "roboto_10" to 10,
+                "roboto_12" to 12,
+                "roboto_14" to 14,
+                "roboto_18" to 18,
+                "roboto_24" to 24,
+                "roboto_28" to 28,
+            ),
+        )
+    }
 
     @Test
     fun categoryInventoryMatchesDisplayV2() {
+        assertEquals(listOf(8), schema.categoryPageSizes["lights"])
+        assertEquals(listOf(7, 8), schema.categoryPageSizes["climate"])
+        assertEquals(listOf(8), schema.categoryPageSizes["media"])
         assertEquals(
             mapOf("lights" to 38, "climate" to 17, "media" to 16, "security" to 8, "energy" to 8, "postbox" to 2),
             manifest.mapValues { it.value.size },
@@ -63,6 +79,42 @@ class DisplayV2ParityTest {
     }
 
     @Test
+    fun mediaGeometryRemainsFullWidthForBothDisplayProfiles() {
+        val renderer = SemanticLayoutRenderer()
+        val comfortable = renderer.categoryTileGeometry(schema, "media", 7, null)
+        assertEquals(listOf(16, 349, 448, 36), listOf(comfortable.x, comfortable.y, comfortable.width, comfortable.height))
+
+        val compactSchema = schema.copy(
+            profile = schema.profile.copy(name = "compact", contentHeight = 320),
+            categoryLayouts = mapOf("media" to schema.categoryLayouts.getValue("media").copy(y = 52)),
+        )
+        val compact = renderer.categoryTileGeometry(compactSchema, "media", 5, null)
+        assertEquals(listOf(16, 257, 448, 36), listOf(compact.x, compact.y, compact.width, compact.height))
+        assertTrue(compact.y + compact.height <= compactSchema.profile.contentHeight)
+    }
+
+    @Test
+    fun cinemaKeepsPrimaryAndSecondaryMediaRows() {
+        val cinema = schema.rooms.single { it.key == "cinema" }
+        assertEquals(
+            listOf("media_player.bio", "media_player.kallare", "media_player.marantz_sr5015"),
+            cinema.media.map { it.entity },
+        )
+        val yaml = assetFile().readText()
+        assertTrue(yaml.contains("id(room_media_entity) = \"media_player.bio\""))
+        assertTrue(yaml.contains("Källare · \" + media_detail(id(media_basement))"))
+        assertTrue(yaml.contains("bad ? \"${'$'}{str_unavailable}\""))
+    }
+
+    @Test
+    fun ordinaryClimateReadingsUseCombinedBlueTemperatureHumidityIcon() {
+        val climate = assertNotNull(manifest["climate"])
+        val bedroom = climate.single { "sensor.8003_temperature" in it.entities }
+        assertEquals("󱪀", bedroom.icon)
+        assertEquals(0x5AC8FA, bedroom.color)
+    }
+
+    @Test
     fun securityIncludesBothGarageDoorsAndSmokeAlarms() {
         val security = assertNotNull(manifest["security"])
         assertTrue(security.none { it.actionable })
@@ -90,6 +142,50 @@ class DisplayV2ParityTest {
         assertTrue(yaml.contains("id: state_neighbourhood_tire_count, entity_id: sensor.kvarterets_dack_senaste_timmen"))
         assertTrue(yaml.contains("id(room_garage_contact)"))
         assertFalse(yaml.contains("id(security_garage_contact)"))
+    }
+
+    @Test
+    fun sharedShellUsesStableYamlIds() {
+        val yaml = assetFile().readText()
+        listOf(
+            "home_title",
+            "home_alarm_badge",
+            "home_energy_badge",
+            "home_postbox_badge",
+            "home_menu_badge",
+            "home_menu_label",
+            "home_clock_badge",
+            "home_section_upstairs",
+            "home_section_ground_floor",
+            "home_section_basement",
+            "home_section_outside",
+            "home_media_strip",
+            "home_media_icon",
+            "home_media_summary",
+            "menu_back",
+            "menu_back_label",
+            "menu_title",
+            "category_back",
+            "category_back_label",
+            "category_title",
+            "room_back",
+            "room_back_label",
+            "room_title",
+        ).forEach { id ->
+            assertTrue(yaml.contains("id: $id"), "Missing stable YAML widget id: $id")
+        }
+    }
+
+    @Test
+    fun homeMediaStripUsesNestedYamlGeometryAndTypography() {
+        val strip = assertNotNull(visualSpec.widget("home_media_strip"))
+        assertEquals(listOf(10, 412, 446, 58), listOf(strip.absoluteX, strip.absoluteY, strip.width, strip.height))
+
+        val icon = assertNotNull(visualSpec.widget("home_media_icon"))
+        assertEquals(listOf(16, 24, 0x5AC8FA), listOf(icon.x, icon.fontSize, icon.textColor))
+
+        val summary = assertNotNull(visualSpec.widget("home_media_summary"))
+        assertEquals(listOf(54, 370, 14, 0x5AC8FA), listOf(summary.x, summary.width, summary.fontSize, summary.textColor))
     }
 
     @Test
@@ -168,6 +264,13 @@ class DisplayV2ParityTest {
         assertTrue(result.warnings.isEmpty(), result.warnings.joinToString())
         return assertNotNull(result.schema)
     }
+
+    private fun loadRoot(): Map<String, Any> =
+        Yaml(SafeConstructor(LoaderOptions())).load(
+            assetFile().readText()
+                .replace(Regex("!lambda\\s+"), "")
+                .replace(Regex("!secret\\s+"), ""),
+        )
 
     private fun assetFile(): File =
         sequenceOf(

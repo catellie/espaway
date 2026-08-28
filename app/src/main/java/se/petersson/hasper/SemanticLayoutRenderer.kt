@@ -1,10 +1,13 @@
 package se.petersson.hasper
 
 class SemanticLayoutRenderer {
+    private var visualSpec = YamlVisualSpec.EMPTY
+
     internal data class CategoryManifestItem(
         val name: String,
         val entities: List<String>,
         val icon: String,
+        val color: Int,
         val fullWidth: Boolean,
         val outside: Boolean,
         val actionable: Boolean,
@@ -18,7 +21,8 @@ class SemanticLayoutRenderer {
                     name = item.name,
                     entities = item.entities,
                     icon = item.icon,
-                    fullWidth = category.key == "media",
+                    color = item.color,
+                    fullWidth = schema.categoryLayouts[category.key]?.columns == 1 || category.key == "media",
                     outside = item.outside,
                     actionable = item.control != null,
                     group = item.group,
@@ -26,7 +30,8 @@ class SemanticLayoutRenderer {
             }
         }
 
-    fun render(schema: HasperSchemaV2): Set<String> {
+    internal fun render(schema: HasperSchemaV2, visualSpec: YamlVisualSpec = YamlVisualSpec.EMPTY): Set<String> {
+        this.visualSpec = visualSpec
         val entities = linkedSetOf<String>()
         val categories = categoryDefinitions(schema)
         val tyreSpecial = schema.rooms.flatMap { it.specials }.firstOrNull { it.key == "neighbourhood_tire" }
@@ -42,7 +47,7 @@ class SemanticLayoutRenderer {
             }
         }
         categories.forEach { category ->
-            category.items.chunked(CATEGORY_PAGE_SIZE).forEachIndexed { index, _ ->
+            categoryPages(schema, category).forEachIndexed { index, _ ->
                 NativeBridge.layoutCreatePage(category.pageId(index), BLACK)
             }
         }
@@ -59,7 +64,7 @@ class SemanticLayoutRenderer {
     private fun createHome(schema: HasperSchemaV2, entities: MutableSet<String>) {
         val profile = schema.profile
         val page = NativeBridge.layoutGetPageHandle("page_home")
-        label(page, schema.homeLabel, WHITE, scaled(28, profile), 1, 16, 10)
+        hintedPageLabel(page, schema.homeLabel, WHITE, 28, profile, visualSpec.widget("home_title"), 1, 16, 10)
         createOverviewBadges(page, schema, entities)
 
         val columns = 5
@@ -70,9 +75,19 @@ class SemanticLayoutRenderer {
         val sectionRows = listOf(76, 196, 316)
         val firstSections = schema.sections.take(2)
         firstSections.forEachIndexed { row, section ->
-            label(page, section.name, MUTED, scaled(14, profile), 1, 16, sectionRows[row] - 20)
+            hintedPageLabel(page, section.name, MUTED, 14, profile, visualSpec.widget("home_section_${section.key}"), 1, 16, sectionRows[row] - 20)
             schema.rooms.filter { it.section == section.key }.forEachIndexed { column, room ->
-                createHomeRoomCard(page, room, startX + column * (tileWidth + gap), sectionRows[row], tileWidth, tileHeight, profile, entities)
+                val box = visualSpec.widget("home_icon_${room.key}")?.parent
+                createHomeRoomCard(
+                    page,
+                    room,
+                    box?.x ?: startX + column * (tileWidth + gap),
+                    box?.y ?: sectionRows[row],
+                    box?.width ?: tileWidth,
+                    box?.height ?: tileHeight,
+                    profile,
+                    entities,
+                )
             }
         }
 
@@ -80,20 +95,51 @@ class SemanticLayoutRenderer {
         schema.sections.drop(2).forEach { section ->
             val rooms = schema.rooms.filter { it.section == section.key }
             if (rooms.isEmpty()) return@forEach
-            label(page, section.name, MUTED, scaled(14, profile), 1, startX + bottomColumn * (tileWidth + gap) + 6, sectionRows[2] - 20)
+            hintedPageLabel(
+                page,
+                section.name,
+                MUTED,
+                14,
+                profile,
+                visualSpec.widget("home_section_${section.key}"),
+                1,
+                startX + bottomColumn * (tileWidth + gap) + 6,
+                sectionRows[2] - 20,
+            )
             rooms.forEach { room ->
-                createHomeRoomCard(page, room, startX + bottomColumn * (tileWidth + gap), sectionRows[2], tileWidth, tileHeight, profile, entities)
+                val box = visualSpec.widget("home_icon_${room.key}")?.parent
+                createHomeRoomCard(
+                    page,
+                    room,
+                    box?.x ?: startX + bottomColumn * (tileWidth + gap),
+                    box?.y ?: sectionRows[2],
+                    box?.width ?: tileWidth,
+                    box?.height ?: tileHeight,
+                    profile,
+                    entities,
+                )
                 bottomColumn++
             }
         }
 
         if (schema.overview.mediaEntities.isNotEmpty()) {
-            val strip = card(page, 10, 432, 446, 40)
+            val stripHint = visualSpec.widget("home_media_strip")
+            val strip = card(
+                page,
+                stripHint?.absoluteX ?: 10,
+                stripHint?.absoluteY ?: profile.contentHeight - 48,
+                stripHint?.width ?: 446,
+                stripHint?.height ?: 40,
+                radius = stripHint?.radius ?: 12,
+                background = stripHint?.backgroundColor ?: CARD,
+            )
             NativeBridge.layoutSetWidgetId(strip, "home_media_strip")
             NativeBridge.layoutSetHidden(strip)
-            iconLabel(strip, "\uF028", BLUE, 20, profile, 7, 14, 0)
+            hintedIconLabel(strip, "\uF028", BLUE, 20, profile, visualSpec.widget("home_media_icon"), 7, 14, 0)
             val id = "lbl_home_np"
-            widgetLabel(strip, id, "", BLUE, scaled(14, profile), 7, 48, 0)
+            val summaryHint = visualSpec.widget("home_media_summary")
+            val summary = hintedWidgetLabel(strip, id, "", BLUE, 14, profile, summaryHint, 7, 48, 0)
+            summaryHint?.width?.let { NativeBridge.layoutSetWidth(summary, it) }
             schema.overview.mediaEntities.forEach { entity ->
                 NativeBridge.layoutBindEntityLabel(entity, id)
                 NativeBridge.layoutSetEntityTypeHint(entity, "media_player")
@@ -110,43 +156,43 @@ class SemanticLayoutRenderer {
     ) {
         val profile = schema.profile
         schema.overview.alarmEntity?.let { entity ->
-            val badge = card(page, 76, 8, 92, 36)
+            val badge = hintedPageCard(page, visualSpec.widget("home_alarm_badge"), profile, 76, 8, 92, 36)
             NativeBridge.layoutSetWidgetId(badge, "home_alarm_badge")
             NativeBridge.layoutSetHidden(badge)
-            iconLabel(badge, "\uF3ED", ACCENT, 18, profile, 7, 10, 0)
+            hintedIconWidgetLabel(badge, "home_alarm_icon", "\uF3ED", ACCENT, 18, profile, visualSpec.widget("home_alarm_icon"), 7, 10, 0)
             val id = "home_alarm_label"
-            widgetLabel(badge, id, "-", ACCENT, scaled(12, profile), 8, -8, 0)
+            hintedWidgetLabel(badge, id, "-", ACCENT, 12, profile, visualSpec.widget(id), 8, -8, 0)
             NativeBridge.layoutBindEntityLabel(entity, id)
             NativeBridge.layoutSetEntityTypeHint(entity, "alarm")
             NativeBridge.layoutBindEntityActiveVisibility(entity, "home_alarm_badge")
             entities += entity
         }
 
-        val energy = card(page, 174, 8, 54, 36)
+        val energy = hintedPageCard(page, visualSpec.widget("home_energy_badge"), profile, 174, 8, 54, 36)
         NativeBridge.layoutSetClickable(energy)
         NativeBridge.layoutSetPageNav(energy, "page_category_energy_0")
         schema.overview.energyPowerEntity?.let { entity ->
             val id = "home_energy_power"
-            widgetLabel(energy, id, "-", YELLOW, scaled(12, profile), 2, 0, 3)
+            hintedWidgetLabel(energy, id, "-", YELLOW, 12, profile, visualSpec.widget(id), 2, 0, 3)
             NativeBridge.layoutBindEntityLabel(entity, id)
             NativeBridge.layoutSetWidgetFormat(id, "%.0f W")
             entities += entity
         }
         schema.overview.energyCostEntity?.let { entity ->
             val id = "home_energy_cost"
-            widgetLabel(energy, id, "-", MUTED, scaled(12, profile), 5, 0, -3)
+            hintedWidgetLabel(energy, id, "-", MUTED, 12, profile, visualSpec.widget(id), 5, 0, -3)
             NativeBridge.layoutBindEntityLabel(entity, id)
             NativeBridge.layoutSetWidgetFormat(id, "%.0f kr")
             entities += entity
         }
 
         if (schema.overview.postboxEntities.isNotEmpty()) {
-            val postbox = card(page, 234, 8, 58, 36)
+            val postbox = hintedPageCard(page, visualSpec.widget("home_postbox_badge"), profile, 234, 8, 58, 36)
             NativeBridge.layoutSetClickable(postbox)
             NativeBridge.layoutSetPageNav(postbox, "page_category_postbox_0")
-            widgetLabel(postbox, "ico_postbox", "\uF0E0", PAPER, scaled(18, profile), 7, 7, 0)
+            hintedIconWidgetLabel(postbox, "ico_postbox", "\uF0E0", PAPER, 18, profile, visualSpec.widget("home_postbox_icon"), 7, 7, 0)
             val id = "home_postbox_age"
-            widgetLabel(postbox, id, "-", MUTED, scaled(10, profile), 8, -6, 0)
+            hintedWidgetLabel(postbox, id, "-", MUTED, 10, profile, visualSpec.widget(id), 8, -6, 0)
             NativeBridge.layoutSetWidgetFormat(id, "timestamp_compact")
             schema.overview.postboxEntities.forEach { entity ->
                 NativeBridge.layoutBindEntityLabel(entity, id)
@@ -155,12 +201,12 @@ class SemanticLayoutRenderer {
             }
         }
 
-        val menu = card(page, 298, 8, 82, 36)
-        label(menu, schema.menuLabel, ACCENT, scaled(14, profile), 9, 0, 0)
+        val menu = hintedPageCard(page, visualSpec.widget("home_menu_badge"), profile, 298, 8, 82, 36)
+        hintedLabel(menu, schema.menuLabel, WHITE, 14, profile, visualSpec.widget("home_menu_label"), 9, 0, 0)
         NativeBridge.layoutSetClickable(menu)
         NativeBridge.layoutSetPageNav(menu, "page_menu")
-        val clock = card(page, 388, 8, 82, 36)
-        widgetLabel(clock, "lbl_time", "--:--", MUTED, scaled(18, profile), 9, 0, 0)
+        val clock = hintedPageCard(page, visualSpec.widget("home_clock_badge"), profile, 388, 8, 82, 36)
+        hintedWidgetLabel(clock, "lbl_time", "--:--", MUTED, 18, profile, visualSpec.widget("home_sleep_time"), 9, 0, 0)
     }
 
     private fun createMenu(
@@ -171,24 +217,26 @@ class SemanticLayoutRenderer {
         val profile = schema.profile
         val page = NativeBridge.layoutGetPageHandle("page_menu")
         NativeBridge.layoutSetPageParent(page, "page_home")
-        val back = card(page, profile.margin, 8, 40, 40, 20)
-        label(back, "<", ACCENT, scaled(20, profile), 9, 0, 0)
+        val back = hintedPageCard(page, visualSpec.widget("menu_back"), profile, profile.margin, 8, 40, 40)
+        hintedLabel(back, "<", ACCENT, 20, profile, visualSpec.widget("menu_back_label"), 9, 0, 0)
         NativeBridge.layoutSetClickable(back)
         NativeBridge.layoutSetPageNav(back, "page_home")
-        label(page, schema.menuLabel, WHITE, scaled(28, profile), 2, 0, 14)
+        hintedLabel(page, schema.menuLabel, WHITE, 28, profile, visualSpec.widget("menu_title"), 2, 0, 14)
         categories.forEachIndexed { index, category ->
-            val tile = card(page, 16, 60 + index * 66, 448, 60)
+            val summaryHint = visualSpec.widget("menu_${category.key}_summary")
+            val tileHint = summaryHint?.parent
+            val tile = hintedCard(page, tileHint?.asWidgetSpec(), 16, 60 + index * 66, 448, 60)
             if (category.key == "postbox") {
-                iconWidgetLabel(tile, "ico_postbox_menu", category.icon, menuIconColor(category.key), 24, profile, 7, 18, 0)
+                hintedIconWidgetLabel(tile, "ico_postbox_menu", category.icon, menuIconColor(category.key), 24, profile, null, 7, 18, 0)
             } else {
-                iconLabel(tile, category.icon, menuIconColor(category.key), 24, profile, 7, 18, 0)
+                hintedIconLabel(tile, category.icon, menuIconColor(category.key), 24, profile, null, 7, 18, 0)
             }
-            label(tile, category.title, WHITE, scaled(18, profile), 7, 60, 0)
+            hintedLabel(tile, category.title, WHITE, 18, profile, null, 7, 60, 0)
             if (category.items.isNotEmpty()) {
                 NativeBridge.layoutSetClickable(tile)
                 NativeBridge.layoutSetPageNav(tile, category.pageId(0))
             }
-            createMenuSummary(tile, category, schema, profile, entities)
+            createMenuSummary(tile, category, schema, profile, summaryHint, entities)
         }
     }
 
@@ -197,10 +245,14 @@ class SemanticLayoutRenderer {
         category: CategoryDefinition,
         schema: HasperSchemaV2,
         profile: HasperSchemaV2.DisplayProfile,
+        hint: YamlWidgetSpec?,
         entities: MutableSet<String>,
     ) {
         fun summaryLabel(id: String, y: Int = 0): Long =
-            widgetLabel(tile, id, "-", MUTED, scaled(13, profile), 8, -18, y)
+            hintedWidgetLabel(tile, id, "-", MUTED, 13, profile, hint, 8, -18, y).also { label ->
+                hint?.width?.let { NativeBridge.layoutSetWidth(label, it) }
+                hint?.textAlign?.let { NativeBridge.layoutSetTextAlign(label, it) }
+            }
 
         when (category.key) {
             "lights" -> {
@@ -287,49 +339,88 @@ class SemanticLayoutRenderer {
         category: CategoryDefinition,
         entities: MutableSet<String>,
     ) {
-        val pages = if (category.key == "climate") {
-            listOf(
-                category.items.take(7),
-                category.items.drop(7).take(8),
-                category.items.drop(15),
-            ).filter { it.isNotEmpty() }
-        } else {
-            category.items.chunked(CATEGORY_PAGE_SIZE)
-        }
+        val pages = categoryPages(schema, category)
         pages.forEachIndexed { pageIndex, items ->
             val page = NativeBridge.layoutGetPageHandle(category.pageId(pageIndex))
             NativeBridge.layoutSetPageParent(page, "page_menu")
-            val back = card(page, 12, 10, 40, 40, 20)
-            label(back, "<", ACCENT, scaled(24, schema.profile), 9, 0, 0)
+            val back = hintedPageCard(page, visualSpec.widget("category_back"), schema.profile, 12, 10, 40, 40)
+            hintedLabel(back, "<", ACCENT, 24, schema.profile, visualSpec.widget("category_back_label"), 9, 0, 0)
             NativeBridge.layoutSetClickable(back)
             NativeBridge.layoutSetPageNav(back, "page_menu")
-            label(page, category.title, WHITE, scaled(28, schema.profile), 2, 0, 14)
+            val headerIcon = visualSpec.widget("category_header_icon")
+            hintedIconLabel(page, category.icon, menuIconColor(category.key), 24, schema.profile, headerIcon?.withoutContentStyle(), 1, 64, 18)
+            val titleHint = visualSpec.widget("category_title")
+            val title = hintedLabel(page, category.title, WHITE, 28, schema.profile, titleHint, 1, 96, 14)
+            titleHint?.width?.let { NativeBridge.layoutSetWidth(title, it) }
 
             items.forEachIndexed { index, item ->
                 val mediaLayout = category.key == "media"
                 val lightsLayout = category.key == "lights"
-                val tile = if (mediaLayout) {
-                    card(page, 16, 62 + index * 41, 448, 36, background = if (item.outside) OUTSIDE_CARD else CARD)
-                } else {
-                    card(page, if (index % 2 == 0) 16 else 247, 66 + (index / 2) * 80, 217, 70, background = if (item.outside) OUTSIDE_CARD else CARD)
-                }
+                val categoryLayout = schema.categoryLayouts[category.key]
+                val slot = index + 1
+                val tileHint = visualSpec.widget("category_item_$slot")
+                val geometry = categoryTileGeometry(schema, category.key, index, tileHint)
+                val tile = card(
+                    page,
+                    geometry.x,
+                    geometry.y,
+                    geometry.width,
+                    geometry.height,
+                    radius = geometry.radius,
+                    background = if (item.outside) OUTSIDE_CARD else geometry.background,
+                )
                 val iconId = "category_icon_${category.key}_${pageIndex}_$index"
-                iconWidgetLabel(tile, iconId, item.icon, item.color, 24, schema.profile, 7, 14, 0)
+                hintedIconWidgetLabel(
+                    tile,
+                    iconId,
+                    item.icon,
+                    item.color,
+                    24,
+                    schema.profile,
+                    visualSpec.widget("category_icon_$slot")
+                        ?.withoutContentStyle()
+                        ?.copy(x = categoryLayout?.iconX ?: visualSpec.widget("category_icon_$slot")?.x),
+                    7,
+                    14,
+                    0,
+                )
                 val id = "category_${category.key}_${pageIndex}_$index"
                 if (mediaLayout) {
-                    val value = widgetLabel(tile, id, "-", WHITE, scaled(14, schema.profile), 1, 52, 9)
-                    NativeBridge.layoutSetWidth(value, 378)
+                    val value = hintedWidgetLabel(
+                        tile,
+                        id,
+                        "-",
+                        BLUE,
+                        14,
+                        schema.profile,
+                        null,
+                        1,
+                        categoryLayout?.valueX ?: 52,
+                        categoryLayout?.valueY ?: 9,
+                    )
+                    NativeBridge.layoutSetWidth(value, categoryLayout?.valueWidth ?: 378)
                     NativeBridge.layoutSetWidgetFormat(id, "media_named_room|${item.name.substringBefore(" · ")}")
                 } else if (lightsLayout) {
                     val roomName = item.name.substringBefore(" · ")
                     val lightName = item.name.substringAfter(" · ")
                     val roomLine = if (item.group) "$roomName · ${schema.deviceLabels.group}" else roomName
-                    label(tile, roomLine, MUTED, scaled(12, schema.profile), 1, 52, 13)
-                    label(tile, lightName, WHITE, scaled(14, schema.profile), 1, 52, 36)
+                    hintedLabel(tile, roomLine, MUTED, 12, schema.profile, visualSpec.widget("category_room_$slot"), 1, 52, 13)
+                    hintedLabel(tile, lightName, WHITE, 14, schema.profile, visualSpec.widget("category_label_$slot"), 1, 52, 36)
                 } else {
-                    label(tile, item.heading ?: item.name, MUTED, scaled(12, schema.profile), 1, 52, 13)
-                    val value = widgetLabel(tile, id, "-", WHITE, scaled(14, schema.profile), 1, 52, 36)
-                    NativeBridge.layoutSetWidth(value, 150)
+                    hintedLabel(
+                        tile,
+                        item.heading ?: item.name,
+                        MUTED,
+                        12,
+                        schema.profile,
+                        visualSpec.widget("category_room_$slot"),
+                        1,
+                        52,
+                        13,
+                    )
+                    val valueHint = visualSpec.widget("category_label_$slot")
+                    val value = hintedWidgetLabel(tile, id, "-", WHITE, 14, schema.profile, valueHint, 1, 52, 36)
+                    valueHint?.width?.let { NativeBridge.layoutSetWidth(value, it) }
                 }
                 item.entities.forEachIndexed { entityIndex, entity ->
                     if (!lightsLayout) NativeBridge.layoutBindEntityLabel(entity, id)
@@ -355,15 +446,20 @@ class SemanticLayoutRenderer {
 
             if (pages.size > 1) {
                 if (pageIndex > 0) {
-                    val previous = card(page, 16, 398, 142, 54)
-                    label(previous, "<", ACCENT, scaled(16, schema.profile), 9, 0, 0)
+                    val hint = visualSpec.widget("category_previous")
+                    val previous = hintedCard(page, hint, 16, 398, 142, 54)
+                    hintedLabel(previous, hint?.childLabels?.firstOrNull()?.text ?: "<", WHITE, 18, schema.profile, hint?.childLabels?.firstOrNull(), 9, 0, 0)
                     NativeBridge.layoutSetClickable(previous)
                     NativeBridge.layoutSetPageNav(previous, category.pageId(pageIndex - 1))
                 }
-                label(page, "${pageIndex + 1} / ${pages.size}", MUTED, scaled(14, schema.profile), 5, 0, -44)
+                val pageHint = visualSpec.widget("category_page_number")
+                val pageNumber = hintedLabel(page, "${pageIndex + 1} / ${pages.size}", MUTED, 14, schema.profile, pageHint, 5, 0, -44)
+                pageHint?.width?.let { NativeBridge.layoutSetWidth(pageNumber, it) }
+                pageHint?.textAlign?.let { NativeBridge.layoutSetTextAlign(pageNumber, it) }
                 if (pageIndex < pages.lastIndex) {
-                    val next = card(page, 322, 398, 142, 54)
-                    label(next, ">", ACCENT, scaled(16, schema.profile), 9, 0, 0)
+                    val hint = visualSpec.widget("category_next")
+                    val next = hintedCard(page, hint, 322, 398, 142, 54)
+                    hintedLabel(next, hint?.childLabels?.firstOrNull()?.text ?: ">", WHITE, 18, schema.profile, hint?.childLabels?.firstOrNull(), 9, 0, 0)
                     NativeBridge.layoutSetClickable(next)
                     NativeBridge.layoutSetPageNav(next, category.pageId(pageIndex + 1))
                 }
@@ -402,8 +498,8 @@ class SemanticLayoutRenderer {
             if (entities.isEmpty()) return@let null
             CategoryItem(
                 name = room.name,
-                icon = "°",
-                color = RED_STATUS,
+                icon = "󱪀",
+                color = BLUE,
                 entities = entities,
                 typeHints = listOfNotNull(
                     room.temperatureEntity?.let { "temperature" },
@@ -537,6 +633,66 @@ class SemanticLayoutRenderer {
         )
     }
 
+    private fun <T> paginate(items: List<T>, requestedSizes: List<Int>): List<List<T>> {
+        val sizes = requestedSizes.filter { it > 0 }.ifEmpty { listOf(CATEGORY_PAGE_SIZE) }
+        val pages = mutableListOf<List<T>>()
+        var offset = 0
+        var page = 0
+        while (offset < items.size) {
+            val size = sizes.getOrElse(page) { sizes.last() }
+            pages += items.drop(offset).take(size)
+            offset += size
+            page++
+        }
+        return pages
+    }
+
+    private fun categoryPages(schema: HasperSchemaV2, category: CategoryDefinition): List<List<CategoryItem>> {
+        val defaultSizes = if (category.key == "climate") listOf(7, 8) else listOf(CATEGORY_PAGE_SIZE)
+        return paginate(category.items, schema.categoryPageSizes[category.key] ?: defaultSizes)
+    }
+
+    internal data class CategoryTileGeometry(
+        val x: Int,
+        val y: Int,
+        val width: Int,
+        val height: Int,
+        val radius: Int,
+        val background: Int,
+    )
+
+    internal fun categoryTileGeometry(
+        schema: HasperSchemaV2,
+        categoryKey: String,
+        index: Int,
+        hint: YamlWidgetSpec?,
+    ): CategoryTileGeometry {
+        schema.categoryLayouts[categoryKey]?.let { layout ->
+            val column = index % layout.columns
+            val row = index / layout.columns
+            return CategoryTileGeometry(
+                x = layout.x + column * (layout.width + layout.rowGap),
+                y = layout.y + row * (layout.height + layout.rowGap),
+                width = layout.width,
+                height = layout.height,
+                radius = hint?.radius ?: 12,
+                background = hint?.backgroundColor ?: CARD,
+            )
+        }
+        if (categoryKey == "media") {
+            val firstRowY = if (schema.profile.name == "compact") 52 else 62
+            return CategoryTileGeometry(16, firstRowY + index * 41, 448, 36, 12, CARD)
+        }
+        return CategoryTileGeometry(
+            x = hint?.x ?: if (index % 2 == 0) 16 else 247,
+            y = hint?.y ?: 66 + (index / 2) * 80,
+            width = hint?.width ?: 217,
+            height = hint?.height ?: 70,
+            radius = hint?.radius ?: 12,
+            background = hint?.backgroundColor ?: CARD,
+        )
+    }
+
     private fun createHomeRoomCard(
         page: Long,
         room: HasperSchemaV2.Room,
@@ -552,7 +708,8 @@ class SemanticLayoutRenderer {
         NativeBridge.layoutSetClickable(roomCard)
         NativeBridge.layoutSetPageNav(roomCard, "page_room_${room.key}")
         val iconId = "home_icon_${room.key}"
-        iconWidgetLabel(roomCard, iconId, room.icon, ICON_IDLE, 18, profile, 2, 0, 5)
+        val iconHint = visualSpec.widget(iconId)
+        hintedIconWidgetLabel(roomCard, iconId, iconHint?.text ?: room.icon, ICON_IDLE, 18, profile, iconHint, 2, 0, 5)
         room.controls.filter { it.type == HasperSchemaV2.ControlType.LIGHT }.forEach { control ->
             NativeBridge.layoutBindEntityIcon(control.entity, iconId)
             NativeBridge.layoutSetEntityTypeHint(control.entity, "light")
@@ -561,14 +718,16 @@ class SemanticLayoutRenderer {
         label(roomCard, room.name, WHITE, scaled(12, profile), 5, 0, -5)
         room.temperatureEntity?.let { entity ->
             val id = "home_temp_${room.key}"
-            widgetLabel(roomCard, id, "-", YELLOW, scaled(10, profile), 7, 8, 4)
+            val hint = visualSpec.widget(id)
+            hintedWidgetLabel(roomCard, id, "-", YELLOW, 10, profile, hint, 7, 8, 4)
             NativeBridge.layoutBindEntityLabel(entity, id)
             NativeBridge.layoutSetWidgetFormat(id, "%.0f°")
             entities += entity
         }
         room.humidityEntity?.let { entity ->
             val id = "home_humidity_${room.key}"
-            widgetLabel(roomCard, id, "-", BLUE, scaled(10, profile), 8, -8, 4)
+            val hint = visualSpec.widget("home_hum_${room.key}")
+            hintedWidgetLabel(roomCard, id, "-", BLUE, 10, profile, hint, 8, -8, 4)
             NativeBridge.layoutBindEntityLabel(entity, id)
             NativeBridge.layoutSetWidgetFormat(id, "%.0f%%")
             entities += entity
@@ -603,22 +762,26 @@ class SemanticLayoutRenderer {
         val pageId = "page_room_${room.key}"
         val page = NativeBridge.layoutGetPageHandle(pageId)
         NativeBridge.layoutSetPageParent(page, "page_home")
-        val back = card(page, profile.margin, 8, 40, 40, 20)
-        label(back, "<", ACCENT, scaled(20, profile), 9, 0, 0)
+        val back = hintedPageCard(page, visualSpec.widget("room_back"), profile, profile.margin, 8, 40, 40)
+        hintedLabel(back, "<", ACCENT, 20, profile, visualSpec.widget("room_back_label"), 9, 0, 0)
         NativeBridge.layoutSetClickable(back)
         NativeBridge.layoutSetPageNav(back, "page_home")
-        label(page, room.name, WHITE, scaled(28, profile), 2, 0, 14)
+        val roomIcon = visualSpec.widget("home_icon_${room.key}")?.text ?: room.icon
+        hintedIconLabel(page, roomIcon, MUTED, 24, profile, visualSpec.widget("room_header_icon"), 1, 64, 18)
+        val titleHint = visualSpec.widget("room_title")
+        val title = hintedLabel(page, room.name, WHITE, 28, profile, titleHint, 1, 96, 14)
+        titleHint?.width?.let { NativeBridge.layoutSetWidth(title, it) }
 
         room.temperatureEntity?.let { entity ->
             val id = "room_temp_${room.key}"
-            widgetLabel(page, id, "-", WHITE, scaled(20, profile), 2, -30, 54)
+            hintedWidgetLabel(page, id, "-", YELLOW, 24, profile, visualSpec.widget("room_temperature"), 1, 16, 58)
             NativeBridge.layoutBindEntityLabel(entity, id)
             NativeBridge.layoutSetWidgetFormat(id, "%.1f °C")
             entities += entity
         }
         room.humidityEntity?.let { entity ->
             val id = "room_humidity_${room.key}"
-            widgetLabel(page, id, "-", BLUE, scaled(16, profile), 2, 48, 58)
+            hintedWidgetLabel(page, id, "-", BLUE, 24, profile, visualSpec.widget("room_humidity"), 1, 100, 58)
             NativeBridge.layoutBindEntityLabel(entity, id)
             NativeBridge.layoutSetWidgetFormat(id, "%.0f%%")
             entities += entity
@@ -628,7 +791,7 @@ class SemanticLayoutRenderer {
         var indicatorX = -18
         if (room.doorEntities.isNotEmpty()) {
             val id = "room_door_${room.key}"
-            iconWidgetLabel(page, id, "\uF52B", ICON_IDLE, 18, profile, 3, indicatorX, 18)
+            hintedIconWidgetLabel(page, id, "\uF52B", ICON_IDLE, 18, profile, visualSpec.widget("room_door"), 3, indicatorX, 18)
             room.doorEntities.forEach {
                 NativeBridge.layoutBindEntityIcon(it, id)
                 NativeBridge.layoutSetEntityTypeHint(it, "door")
@@ -638,7 +801,7 @@ class SemanticLayoutRenderer {
         }
         room.specials.firstOrNull { it.key == "garage_contact" }?.entities?.firstOrNull()?.let { entity ->
             val id = "room_garage_door_${room.key}"
-            iconWidgetLabel(page, id, "󱋓", ICON_IDLE, 18, profile, 3, indicatorX, 18)
+            hintedIconWidgetLabel(page, id, "󱋓", ICON_IDLE, 18, profile, visualSpec.widget("room_garage_contact"), 3, indicatorX, 18)
             NativeBridge.layoutBindEntityIcon(entity, id)
             NativeBridge.layoutSetEntityTypeHint(entity, "garage_door")
             entities += entity
@@ -646,14 +809,14 @@ class SemanticLayoutRenderer {
         }
         room.presenceEntity?.let {
             val id = "room_presence_${room.key}"
-            iconWidgetLabel(page, id, "\uF554", ICON_IDLE, 18, profile, 3, indicatorX, 18)
+            hintedIconWidgetLabel(page, id, "\uF554", ICON_IDLE, 18, profile, visualSpec.widget("room_presence"), 3, indicatorX, 18)
             NativeBridge.layoutBindEntityIcon(it, id)
             entities += it
             indicatorX -= 34
         }
         if (room.smokeEntities.isNotEmpty()) {
             val id = "room_smoke_${room.key}"
-            iconWidgetLabel(page, id, "\uF06D", ACCENT, 18, profile, 3, indicatorX, 18)
+            hintedIconWidgetLabel(page, id, "\uF06D", ACCENT, 18, profile, visualSpec.widget("room_smoke"), 3, indicatorX, 18)
             room.smokeEntities.forEach {
                 NativeBridge.layoutBindEntityIcon(it, id)
                 NativeBridge.layoutSetEntityTypeHint(it, "smoke")
@@ -718,12 +881,14 @@ class SemanticLayoutRenderer {
         if (room.media.isEmpty()) return
         val panel = card(page, 16, 366, 448, 44)
         val television = room.media.first().key.contains("tv") || room.media.first().entity.contains("tv")
-        iconLabel(panel, if (television) "\uF26C" else "\uF028", BLUE, 18, profile, 7, 12, 0)
+        val iconId = "room_media_icon_${room.key}"
+        iconWidgetLabel(panel, iconId, if (television) "\uF26C" else "\uF028", BLUE, 18, profile, 7, 12, 0)
         val id = "room_media_${room.key}"
         widgetLabel(panel, id, room.media.first().name, BLUE, scaled(12, profile), 7, 44, 0)
         NativeBridge.layoutSetWidgetFormat(id, "media_named")
         room.media.take(1).forEach {
             NativeBridge.layoutBindEntityLabel(it.entity, id)
+            NativeBridge.layoutBindEntityIcon(it.entity, iconId)
             NativeBridge.layoutSetEntityTypeHint(it.entity, "media_player")
             NativeBridge.layoutSetMediaDisplayName(it.entity, it.name)
             entities += it.entity
@@ -746,12 +911,14 @@ class SemanticLayoutRenderer {
         val secondary = room.media.drop(1)
         if (secondary.isEmpty()) return
         val panel = card(page, 16, 416, 448, 44)
-        iconLabel(panel, "\uF028", BLUE, 18, profile, 7, 12, 0)
+        val iconId = "room_secondary_media_icon_${room.key}"
+        iconWidgetLabel(panel, iconId, "\uF028", BLUE, 18, profile, 7, 12, 0)
         val id = "room_secondary_media_${room.key}"
         widgetLabel(panel, id, secondary.first().name, BLUE, scaled(12, profile), 7, 44, 0)
         NativeBridge.layoutSetWidgetFormat(id, "media_named")
         secondary.forEach {
             NativeBridge.layoutBindEntityLabel(it.entity, id)
+            NativeBridge.layoutBindEntityIcon(it.entity, iconId)
             NativeBridge.layoutSetEntityTypeHint(it.entity, "media_player")
             NativeBridge.layoutSetMediaDisplayName(it.entity, it.name)
             entities += it.entity
@@ -773,9 +940,12 @@ class SemanticLayoutRenderer {
     ) {
         room.scenes.take(2).forEach { scene ->
             val isOn = scene.role.equals("on", ignoreCase = true)
-            val button = card(page, if (isOn) 16 else 336, 54, 128, 38)
-            iconLabel(button, "󰏘", if (isOn) PURPLE else MUTED, 18, profile, 7, 8, 0)
-            label(button, scene.name, WHITE, scaled(11, profile), 7, 36, 0)
+            val hint = visualSpec.widget(if (isOn) "room_scene_on_button" else "room_scene_off_button")
+            val button = hintedCard(page, hint, if (isOn) 16 else 336, 54, 128, 38)
+            val iconHint = hint?.childLabels?.firstOrNull()
+            val labelHint = hint?.childLabels?.getOrNull(1)
+            hintedIconLabel(button, iconHint?.text ?: "󰏘", if (isOn) PURPLE else MUTED, 18, profile, iconHint, 7, 8, 0)
+            hintedLabel(button, scene.name, WHITE, 11, profile, labelHint, 7, 36, 0)
             NativeBridge.layoutSetServiceAction(button, "scene", "turn_on", scene.entity)
             NativeBridge.layoutSetLongPressPageNav(button, scenePageId(room, 0))
             entities += scene.entity
@@ -846,13 +1016,27 @@ class SemanticLayoutRenderer {
         val width = (448 - gap) / specials.size
         specials.forEachIndexed { index, special ->
             val panel = card(page, 16 + index * (width + gap), 416, width, 44)
+            val id = "room_special_${room.key}_${special.key}"
+            if (special.presentation == "status") {
+                val value = widgetLabel(panel, id, "-", MUTED, scaled(14, profile), 9, 0, 0)
+                NativeBridge.layoutSetWidth(value, width - 32)
+                NativeBridge.layoutSetTextAlign(value, 2)
+                special.entities.forEachIndexed { entityIndex, entity ->
+                    NativeBridge.layoutBindEntityLabel(entity, id)
+                    special.typeHints.getOrNull(entityIndex)?.let {
+                        NativeBridge.layoutSetEntityTypeHint(entity, it)
+                    }
+                    entities += entity
+                }
+                special.format?.let { NativeBridge.layoutSetWidgetFormat(id, it) }
+                return@forEachIndexed
+            }
             if (special.key == "postbox_status") {
                 iconWidgetLabel(panel, "ico_postbox_room", special.icon, PAPER, 18, profile, 7, 10, 0)
             } else {
                 iconLabel(panel, special.icon, MUTED, 18, profile, 7, 10, 0)
             }
             label(panel, special.name, MUTED, scaled(9, profile), 7, 40, -9)
-            val id = "room_special_${room.key}_${special.key}"
             widgetLabel(panel, id, "-", WHITE, scaled(11, profile), 7, 40, 9)
             special.entities.forEachIndexed { entityIndex, entity ->
                 NativeBridge.layoutBindEntityLabel(entity, id)
@@ -1052,6 +1236,158 @@ class SemanticLayoutRenderer {
         y: Int,
     ): Long = label(parent, text, color, size, align, x, y).also { NativeBridge.layoutSetWidgetId(it, id) }
 
+    private fun hintedCard(
+        parent: Long,
+        hint: YamlWidgetSpec?,
+        x: Int,
+        y: Int,
+        width: Int,
+        height: Int,
+        background: Int = CARD,
+    ): Long = card(
+        parent,
+        hint?.x ?: x,
+        hint?.y ?: y,
+        hint?.width ?: width,
+        hint?.height ?: height,
+        radius = hint?.radius ?: 12,
+        background = if (background != CARD) background else hint?.backgroundColor ?: background,
+    )
+
+    private fun hintedPageCard(
+        parent: Long,
+        hint: YamlWidgetSpec?,
+        profile: HasperSchemaV2.DisplayProfile,
+        x: Int,
+        y: Int,
+        width: Int,
+        height: Int,
+        background: Int = CARD,
+    ): Long {
+        val resolvedWidth = hint?.width ?: width
+        val resolvedHeight = hint?.height ?: height
+        val resolvedX = when (hint?.align) {
+            2, 5, 9 -> (profile.width - resolvedWidth) / 2 + (hint.x ?: 0)
+            3, 6, 8 -> profile.width - resolvedWidth + (hint.x ?: 0)
+            else -> hint?.x ?: x
+        }
+        val resolvedY = when (hint?.align) {
+            4, 5, 6 -> profile.contentHeight - resolvedHeight + (hint.y ?: 0)
+            7, 8, 9 -> (profile.contentHeight - resolvedHeight) / 2 + (hint.y ?: 0)
+            else -> hint?.y ?: y
+        }
+        return card(
+            parent,
+            resolvedX,
+            resolvedY,
+            resolvedWidth,
+            resolvedHeight,
+            radius = hint?.radius ?: 12,
+            background = if (background != CARD) background else hint?.backgroundColor ?: background,
+        )
+    }
+
+    private fun hintedLabel(
+        parent: Long,
+        text: String,
+        color: Int,
+        size: Int,
+        profile: HasperSchemaV2.DisplayProfile,
+        hint: YamlWidgetSpec?,
+        align: Int,
+        x: Int,
+        y: Int,
+    ): Long = label(
+        parent,
+        text,
+        hint?.textColor ?: color,
+        hint?.fontSize ?: scaled(size, profile),
+        hintedAlign(hint, align),
+        hint?.x ?: x,
+        hint?.y ?: y,
+    )
+
+    private fun hintedWidgetLabel(
+        parent: Long,
+        id: String,
+        text: String,
+        color: Int,
+        size: Int,
+        profile: HasperSchemaV2.DisplayProfile,
+        hint: YamlWidgetSpec?,
+        align: Int,
+        x: Int,
+        y: Int,
+    ): Long = hintedLabel(parent, text, color, size, profile, hint, align, x, y)
+        .also { NativeBridge.layoutSetWidgetId(it, id) }
+
+    private fun hintedPageLabel(
+        parent: Long,
+        text: String,
+        color: Int,
+        size: Int,
+        profile: HasperSchemaV2.DisplayProfile,
+        hint: YamlWidgetSpec?,
+        align: Int,
+        x: Int,
+        y: Int,
+    ): Long = label(
+        parent,
+        text,
+        hint?.textColor ?: color,
+        hint?.fontSize ?: scaled(size, profile),
+        hintedAlign(hint, align),
+        hint?.absoluteX ?: x,
+        hint?.absoluteY ?: y,
+    )
+
+    private fun hintedIconLabel(
+        parent: Long,
+        text: String,
+        color: Int,
+        size: Int,
+        profile: HasperSchemaV2.DisplayProfile,
+        hint: YamlWidgetSpec?,
+        align: Int,
+        x: Int,
+        y: Int,
+    ): Long {
+        val renderedText = nativeIconText(text)
+        val fontSize = hint?.fontSize ?: scaled(size, profile)
+        val nativeFontSize = if (renderedText.isNotEmpty() && renderedText.codePointAt(0) > 0xFFFF) -fontSize else fontSize
+        return label(
+            parent,
+            renderedText,
+            hint?.textColor ?: color,
+            nativeFontSize,
+            hintedAlign(hint, align),
+            hint?.x ?: x,
+            hint?.y ?: y,
+        )
+    }
+
+    private fun hintedIconWidgetLabel(
+        parent: Long,
+        id: String,
+        text: String,
+        color: Int,
+        size: Int,
+        profile: HasperSchemaV2.DisplayProfile,
+        hint: YamlWidgetSpec?,
+        align: Int,
+        x: Int,
+        y: Int,
+    ): Long = hintedIconLabel(parent, text, color, size, profile, hint, align, x, y)
+        .also { NativeBridge.layoutSetWidgetId(it, id) }
+
+    private fun hintedAlign(hint: YamlWidgetSpec?, fallback: Int): Int =
+        hint?.align ?: if (hint == null) fallback else 0
+
+    private fun nativeIconText(text: String): String = when (text) {
+        "\uF53F" -> String(Character.toChars(0xF03D8))
+        else -> text
+    }
+
     private fun iconLabel(
         parent: Long,
         text: String,
@@ -1082,6 +1418,19 @@ class SemanticLayoutRenderer {
 
     private fun scaled(size: Int, profile: HasperSchemaV2.DisplayProfile): Int =
         (size * profile.fontScale).toInt().coerceAtLeast(10)
+
+    private fun YamlWidgetSpec.withoutContentStyle(): YamlWidgetSpec =
+        copy(textColor = null, text = null)
+
+    private fun YamlBoxSpec.asWidgetSpec(): YamlWidgetSpec =
+        YamlWidgetSpec(
+            x = x,
+            y = y,
+            width = width,
+            height = height,
+            radius = radius,
+            backgroundColor = backgroundColor,
+        )
 
     private fun iconColor(type: HasperSchemaV2.ControlType): Int = when (type) {
         HasperSchemaV2.ControlType.LIGHT -> YELLOW

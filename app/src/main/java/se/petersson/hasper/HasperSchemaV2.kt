@@ -9,6 +9,8 @@ data class HasperSchemaV2(
     val menuLabel: String,
     val deviceLabels: DeviceLabels,
     val overview: Overview,
+    val categoryPageSizes: Map<String, List<Int>>,
+    val categoryLayouts: Map<String, CategoryLayout>,
 ) {
     data class CoverActions(val open: String, val stop: String, val close: String)
 
@@ -20,6 +22,19 @@ data class HasperSchemaV2(
         val columns: Int,
         val tileHeight: Int,
         val fontScale: Float,
+    )
+
+    data class CategoryLayout(
+        val columns: Int,
+        val x: Int,
+        val y: Int,
+        val width: Int,
+        val height: Int,
+        val rowGap: Int,
+        val iconX: Int,
+        val valueX: Int,
+        val valueY: Int,
+        val valueWidth: Int,
     )
 
     data class RoomSection(val key: String, val name: String)
@@ -97,6 +112,7 @@ data class HasperSchemaV2(
         val entities: List<String>,
         val typeHints: List<String>,
         val format: String?,
+        val presentation: String?,
         val actionEntity: String?,
         val actionService: String?,
         val historyEntity: String? = null,
@@ -207,6 +223,36 @@ object HasperSchemaV2Parser {
         )
         val displayStrings = config.stringMap("display_strings")
         val rawOverview = config.map("overview")
+        val categoryPageSizes = config.map("category_page_sizes")
+            ?.map(profileName)
+            ?.mapValues { (_, value) ->
+                when (value) {
+                    is List<*> -> value.mapNotNull { (it as? Number)?.toInt() }.filter { it > 0 }
+                    is Number -> listOf(value.toInt()).filter { it > 0 }
+                    else -> emptyList()
+                }
+            }
+            ?.filterValues { it.isNotEmpty() }
+            .orEmpty()
+        val categoryLayouts = config.map("category_layouts")
+            ?.map(profileName)
+            ?.mapNotNull { (key, value) ->
+                val layout = value.asStringMap() ?: return@mapNotNull null
+                key to HasperSchemaV2.CategoryLayout(
+                    columns = layout.int("columns")?.coerceAtLeast(1) ?: 2,
+                    x = layout.int("x") ?: 16,
+                    y = layout.int("y") ?: 66,
+                    width = layout.int("width") ?: 217,
+                    height = layout.int("height") ?: 70,
+                    rowGap = layout.int("row_gap") ?: 10,
+                    iconX = layout.int("icon_x") ?: 14,
+                    valueX = layout.int("value_x") ?: 52,
+                    valueY = layout.int("value_y") ?: 36,
+                    valueWidth = layout.int("value_width") ?: 150,
+                )
+            }
+            ?.toMap()
+            .orEmpty()
         return SchemaParseResult(
             HasperSchemaV2(
                 profile = profile,
@@ -253,6 +299,8 @@ object HasperSchemaV2Parser {
                     postboxEntities = rawOverview?.list("postbox")?.map { it.toString() }?.filter { it.isNotBlank() }.orEmpty(),
                     mediaEntities = rawOverview?.list("media")?.map { it.toString() }?.filter { it.isNotBlank() }.orEmpty(),
                 ),
+                categoryPageSizes = categoryPageSizes,
+                categoryLayouts = categoryLayouts,
             ),
             warnings,
         )
@@ -303,6 +351,7 @@ object HasperSchemaV2Parser {
             entities = entities,
             typeHints = item.list("type_hints").map { it.toString() },
             format = item.string("format"),
+            presentation = item.string("presentation"),
             actionEntity = item.string("action_entity"),
             actionService = item.string("action_service"),
             historyEntity = item.string("history_entity"),

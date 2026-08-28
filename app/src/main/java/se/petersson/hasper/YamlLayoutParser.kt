@@ -95,13 +95,6 @@ class YamlLayoutParser {
 
         val semanticResult = HasperSchemaV2Parser.parse(_hasperConfig)
         _warnings.addAll(semanticResult.warnings)
-        semanticResult.schema?.let { schema ->
-            pushConfigToNative()
-            _allEntityIds.clear()
-            _allEntityIds.addAll(SemanticLayoutRenderer().render(schema))
-            Log.i(TAG, "Semantic layout loaded: ${schema.rooms.size} rooms, ${_allEntityIds.size} entities")
-            return _warnings
-        }
 
         // Preprocess: resolve ESPHome substitutions
         val resolved = resolveSubstitutions(localized)
@@ -133,6 +126,16 @@ class YamlLayoutParser {
 
         // Extract style definitions
         extractStyles(root)
+
+        val forceYamlRenderer = _hasperConfig["layout_source"]?.toString() == "yaml"
+        if (!forceYamlRenderer) semanticResult.schema?.let { schema ->
+            pushConfigToNative()
+            _allEntityIds.clear()
+            val visualSpec = YamlVisualSpec.from(root, fontSizeMap)
+            _allEntityIds.addAll(SemanticLayoutRenderer().render(schema, visualSpec))
+            Log.i(TAG, "YAML-guided semantic layout loaded: ${schema.rooms.size} rooms, ${_allEntityIds.size} entities")
+            return _warnings
+        }
 
         // Extract entity → widget bindings from interval section
         extractIntervalBindings(root)

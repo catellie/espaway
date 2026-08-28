@@ -461,6 +461,22 @@ static std::string format_named_media(const std::string &eid, const std::string 
     return name + " · " + detail;
 }
 
+static bool media_state_is_fault(const std::string &state) {
+    return state == "unavailable" || state == "unknown";
+}
+
+static void update_media_label_color(lv_obj_t *label, const std::vector<std::string> &entities) {
+    bool fault = false;
+    for (const auto &eid : entities) {
+        auto state = entity_state_cache.find(eid);
+        if (state != entity_state_cache.end() && media_state_is_fault(state->second)) {
+            fault = true;
+            break;
+        }
+    }
+    lv_obj_set_style_text_color(label, lv_color_hex(fault ? 0xFF453A : 0x5AC8FA), LV_PART_MAIN);
+}
+
 /* ── Format a multi-entity label from cached values ── */
 static void format_multi_entity_label(lv_obj_t *label, const std::vector<std::string> &entities) {
     if (entities.empty()) return;
@@ -524,6 +540,7 @@ static void format_multi_entity_label(lv_obj_t *label, const std::vector<std::st
             summary += format_named_media(eid, sit->second);
         }
         lv_label_set_text(label, summary.empty() ? "..." : summary.c_str());
+        update_media_label_color(label, entities);
         return;
     }
 
@@ -553,6 +570,39 @@ static void format_multi_entity_label(lv_obj_t *label, const std::vector<std::st
             summary += part;
         }
         lv_label_set_text(label, summary.empty() ? "-" : summary.c_str());
+        return;
+    }
+
+    if (widget_format == "bedroom_air") {
+        double co2 = 0, nexus_temp = 0, nexus_hum = 0, bresser_temp = 0;
+        bool got_co2 = false, got_nexus_temp = false, got_nexus_hum = false, got_bresser_temp = false;
+        for (size_t i = 0; i < entities.size(); i++) {
+            auto sit = entity_state_cache.find(entities[i]);
+            if (sit == entity_state_cache.end() || !is_numeric_state(sit->second)) continue;
+            double value = atof(sit->second.c_str());
+            if (i == 0) { co2 = value; got_co2 = true; }
+            else if (i == 1) { nexus_temp = value; got_nexus_temp = true; }
+            else if (i == 2) { nexus_hum = value; got_nexus_hum = true; }
+            else if (i == 3) { bresser_temp = value; got_bresser_temp = true; }
+        }
+        std::string summary;
+        char part[40];
+        if (got_co2) { snprintf(part, sizeof(part), "CO\xe2\x82\x82 %.0f ppm", co2); summary = part; }
+        if (got_nexus_temp) {
+            snprintf(part, sizeof(part), got_nexus_hum ? "433 N %.1f°/%.0f%%" : "433 N %.1f°", nexus_temp, nexus_hum);
+            if (!summary.empty()) summary += " · ";
+            summary += part;
+        }
+        if (got_bresser_temp) {
+            snprintf(part, sizeof(part), "B %.1f°", bresser_temp);
+            if (!summary.empty()) summary += " ";
+            summary += part;
+        }
+        lv_label_set_text(label, summary.empty() ? "-" : summary.c_str());
+        lv_obj_set_style_text_color(
+            label,
+            lv_color_hex(!got_co2 ? 0x8E8E93 : (co2 > 1500 ? 0xFF453A : (co2 > 1000 ? 0xFF9F0A : 0x30D158))),
+            LV_PART_MAIN);
         return;
     }
 
@@ -1133,7 +1183,8 @@ static void update_icon_colors(const std::string &changed_entity) {
         else if (is_door || is_garage_door) on_color = err_color; // red for open door
         else on_color = lv_color_hex(0x30D158);                 // green default
 
-        lv_color_t color = any_on ? on_color : (any_unavail && !any_on) ? err_color : off_color;
+        lv_color_t color = is_media ? (any_unavail ? err_color : on_color)
+                                    : (any_on ? on_color : (any_unavail ? err_color : off_color));
         if (!any_on && !any_unavail && (is_door || is_garage_door || is_smoke)) {
             color = lv_color_hex(0x30D158);
         }
@@ -2152,10 +2203,6 @@ Java_se_petersson_hasper_NativeBridge_layoutSetTextAlign(JNIEnv *env, jobject th
     else if (align == 2) ta = LV_TEXT_ALIGN_CENTER;
     else if (align == 3) ta = LV_TEXT_ALIGN_RIGHT;
     lv_obj_set_style_text_align(obj, ta, LV_PART_MAIN);
-    // For centered text in grid cells, the label needs full width
-    if (ta == LV_TEXT_ALIGN_CENTER) {
-        lv_obj_set_width(obj, LV_PCT(100));
-    }
 }
 
 JNIEXPORT void JNICALL
@@ -2897,6 +2944,10 @@ Java_se_petersson_hasper_NativeBridge_updateEntityState(JNIEnv *env, jobject thi
                     }
                 }
                 lv_label_set_text(label, buf);
+                if (fmt_it != widget_ptr_format_map.end() &&
+                    (fmt_it->second == "media_named" || fmt_it->second.rfind("media_named_room|", 0) == 0)) {
+                    update_media_label_color(label, {eid});
+                }
             }
         }
     }

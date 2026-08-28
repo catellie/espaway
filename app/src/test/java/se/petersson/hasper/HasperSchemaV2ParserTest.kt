@@ -22,6 +22,22 @@ class HasperSchemaV2ParserTest {
                         "font_scale" to 0.85,
                     ),
                 ),
+                "category_layouts" to mapOf(
+                    "compact" to mapOf(
+                        "media" to mapOf(
+                            "columns" to 1,
+                            "x" to 16,
+                            "y" to 52,
+                            "width" to 448,
+                            "height" to 36,
+                            "row_gap" to 5,
+                            "icon_x" to 14,
+                            "value_x" to 52,
+                            "value_y" to 9,
+                            "value_width" to 378,
+                        ),
+                    ),
+                ),
                 "sections" to listOf("outside"),
                 "section_names" to mapOf("outside" to "Ute"),
                 "room_names" to mapOf("altan" to "Altan"),
@@ -54,6 +70,7 @@ class HasperSchemaV2ParserTest {
                                 "entities" to listOf("sensor.altan_pressure"),
                                 "type_hints" to listOf("pressure"),
                                 "format" to "%.0f hPa",
+                                "presentation" to "status",
                             ),
                         ),
                         "scenes" to listOf(
@@ -73,6 +90,8 @@ class HasperSchemaV2ParserTest {
         val schema = assertNotNull(result.schema)
         assertEquals("compact", schema.profile.name)
         assertEquals(320, schema.profile.contentHeight)
+        assertEquals(1, schema.categoryLayouts.getValue("media").columns)
+        assertEquals(378, schema.categoryLayouts.getValue("media").valueWidth)
         assertEquals("Hem", schema.homeLabel)
         assertEquals("Enheter", schema.menuLabel)
         assertEquals("Scener", schema.deviceLabels.scenes)
@@ -89,6 +108,7 @@ class HasperSchemaV2ParserTest {
         assertEquals("Lufttryck", schema.rooms.single().specials.single().name)
         assertEquals(listOf("pressure"), schema.rooms.single().specials.single().typeHints)
         assertEquals("%.0f hPa", schema.rooms.single().specials.single().format)
+        assertEquals("status", schema.rooms.single().specials.single().presentation)
         assertEquals("Kväll", schema.rooms.single().scenes.single().name)
         assertEquals("scene.altan_kvall", schema.rooms.single().scenes.single().entity)
         assertEquals("on", schema.rooms.single().scenes.single().role)
